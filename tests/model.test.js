@@ -15,6 +15,21 @@ test('four combat groups default to active entries while passive inventory is di
   assert.equal(itemsFor(actor('a', [item(null)]), {}).length, 0);
 });
 
+test('explicitly unequipped weapons default to hidden but remain editable', () => {
+  const equipped = item('sword', 'weapon', { equipped: true });
+  const stored = item('backup', 'weapon', { equipped: false });
+  const legacy = item('legacy-attack', 'weapon');
+  const hero = actor('a', [equipped, stored, legacy]);
+  const before = structuredClone(stored);
+  assert.deepEqual([equipped, stored, legacy].map(groupFor), ['Weapons', null, 'Weapons']);
+  assert.deepEqual(new Set(itemsFor(hero, {}).map(i => i.id)), new Set([equipped.id, legacy.id]));
+  assert.ok(itemsFor(hero, {}, { edit: true }).includes(stored));
+  assert.ok(itemsFor(hero, toggleVisibility({}, stored, hero)).includes(stored));
+  assert.equal(itemDisplayed(equipped, { hidden: [equipped.id] }, hero), false);
+  assert.equal(itemDisplayed({ ...stored, isHidden: true }, { shown: [stored.id] }, hero), false);
+  assert.deepEqual(stored, before);
+});
+
 test('character records never enter combat groups or edit mode, including pinned and ordered legacy entries', () => {
   const records = ['class', 'subclass', 'background', 'race', 'species', 'facility', 'unknown'].map(type => item(type, type));
   const hero = actor('a', records);

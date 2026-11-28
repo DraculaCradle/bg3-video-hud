@@ -160,6 +160,23 @@ try {
       assert(root().querySelector('[data-item-id=prepared-live-hook]')); equal(user.writes.length, before);
     } finally { await select(hero); }
   });
+  await test('native equipment updates refresh the weapons panel and unequipped weapons remain editable', async () => {
+    const weapon = item('backup-sword', 'weapon', { equipped: false });
+    const candidate = actor('equipment-hook', [weapon]);
+    const before = user.writes.length;
+    try {
+      await select(candidate); assert(!find('use', weapon.id));
+      await click('edit');
+      assert(find('use', weapon.id).closest('li').classList.contains('bg3-video-hud-item-hidden'));
+      await click('cancel-edit');
+      assert(!find('use', weapon.id));
+      weapon.system.equipped = true; await Hooks.emit('updateItem', weapon); await flush();
+      assert(find('use', weapon.id));
+      weapon.system.equipped = false; await Hooks.emit('updateItem', weapon); await flush();
+      assert(!find('use', weapon.id));
+      equal(user.writes.length, before);
+    } finally { await select(hero); }
+  });
   await test('standalone HUD needs no BG3 shell; optional HUDs may be disabled or present without writes', async () => {
     const shell = document.getElementById('bg3-hotbar'); shell.remove();
     const native = document.createElement('div'); native.id = 'hotbar'; native.textContent = 'Native interface fixture'; document.body.append(native);

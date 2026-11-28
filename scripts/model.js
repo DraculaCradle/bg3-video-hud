@@ -133,6 +133,7 @@ export function groupFor(item) {
   const group = editableGroupFor(item);
   const subtype = item?.system?.type?.value ?? item?.system?.consumableType;
   if (subtype === 'ammo') return null;
+  if (group === 'Weapons' && item.system?.equipped === false) return null;
   if (group === 'Items' || group === 'Features') return hasActiveUse(item) ? group : null;
   return group;
 }

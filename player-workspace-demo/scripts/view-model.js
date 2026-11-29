@@ -26,7 +26,7 @@ export function filterRows(rows,{tab='all',mode='type',query='',level='all',prep
     if(pinned&&!r.pinned)return false;
     if(q&&!r.name.toLocaleLowerCase().includes(q))return false;
     if(tab==='linked' && !r.linked)return false;
-    if(tab!=='all' && tab!=='linked' && (mode==='economy'?(tab==='other'?!r.types.some(t=>['action','bonus','reaction','none','special'].includes(t)):!r.types.includes(tab)):r.group!==tab))return false;
+    if(tab!=='all' && tab!=='linked' && (mode==='economy'?(tab==='other'?r.types.some(t=>['action','bonus','reaction','none','special'].includes(t)):!r.types.includes(tab)):r.group!==tab))return false;
     if(r.spell){
       if(level!=='all' && r.level!==Number(level))return false;
       if(prepared==='ready'&&!r.prepared)return false;

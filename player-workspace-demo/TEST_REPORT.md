@@ -1,20 +1,23 @@
-# 战术工作台 Demo v0.2.1 测试报告
+# 战术工作台 Demo v0.2.2 测试报告
 
 ## 运行结果
 
 | 范围 | 环境 | 结果 |
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
-| 独立模组单元测试 | `npm test` | 18 通过 |
-| 浏览器验收 | Chromium 156.0.8078.79，DPR 1，真实 CSS 与交互事件，本地 mock Foundry 与 DAS | 1280×720 和 1920×1080 各 7 组通过 |
+| 独立模组单元测试 | `npm test` | 20 通过 |
+| 浏览器验收 | Chromium 156.0.8078.79，DPR 1，真实 CSS 与交互事件，本地 mock Foundry 与 DAS | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 7 组，共 28 组通过 |
 | 仓库离线回归 | Node、Python、Chromium 及 WebGL2 启动检查 | 153 项 Node、77 项 Python、140 项浏览器回归通过 |
+| dnd5e 上游契约 | 6.1.1 与 6.1.2 发布源码 | 原生接口及聊天来源解析通过 |
 | DAS 上游契约 | v0.296.0 源码，直接读取 7 个实际规则条目及 2 种仪式判定 | 通过 |
 | 安装包 | ZIP 完整性检查、解压与运行文件比对 | 通过 |
-| Foundry 14.370／dnd5e 6.1.1 多客户端实机 | GM 与两名玩家的备份测试世界 | 未运行。当前环境没有已确认、可安全使用的备份测试世界。仓库的 ModsTest 说明记录自动实机验收已停止 |
+| Foundry 14.370／dnd5e 6.1.1 与 6.1.2 多客户端实机 | GM 与两名玩家的备份测试世界 | 未运行。当前环境没有已确认、可安全使用的备份测试世界。仓库的 ModsTest 说明记录自动实机验收已停止 |
 
 用例使用真实浏览器执行安装包同源的模组代码。模拟地图、角色、Token 与战斗数据用于复现交互。模拟方法记录调用、等待和取消，因此浏览器结果覆盖委派路径。实际施法、伤害、资源恢复与跨客户端同步仍需在备份世界验收。
 
 ## UI 与视口
+
+交付截图及视口测量来自 dnd5e 6.1.2 夹具。两个版本的回归输出均见模组测试日志。
 
 | CSS 视口 | 合成数据 | 常态行动栏 | 左右栏均展开 | 默认法术分页 |
 | --- | --- | --- | --- | --- |
@@ -31,7 +34,7 @@
 
 - 核对 `api.ui.budget`、`movement`、`multiattackLeft`、`cell`、`targeting`、`awaiting`、`ritual`，以及 `content.of`、`vanilla.use` 与 `basics.take` 的公开形状。完整档位之外的能力提示使用 DAS 自带目录。 [DAS v0.296.0 API](https://github.com/Darshyne/dnd5e-combat/blob/fea3013556ffa4331716a2f63a43ac18aef72b9b/docs/reference/API.md)
 - 浏览器在两档分辨率验证预算和移动更新、指挥官强袭仅调用一项已拥有的原生活动、偷袭及神圣斩引导到 DAS 攻击流程、未准备仪式委派、目标与选择等待期间的重复点击拦截、取消后重试，以及辅助档与 Midi-QOL 共存时的回退。
-- 对照 DAS 上游实际数据表核验偷袭、狡诈打击、神圣斩、绊摔攻击、精准攻击、反击和指挥官强袭；另执行 DAS 本身的仪式纯函数，核对备战状态与战斗中的判定。DAS 清单将 Foundry 标为 14.370、dnd5e 标为 6.1.0，联合运行 6.1.1 的实机结果仍待验证。 [DAS v0.296.0 清单](https://github.com/Darshyne/dnd5e-combat/blob/fea3013556ffa4331716a2f63a43ac18aef72b9b/module/module.json)
+- 对照 DAS 上游实际数据表核验偷袭、狡诈打击、神圣斩、绊摔攻击、精准攻击、反击和指挥官强袭；另执行 DAS 本身的仪式纯函数，核对备战状态与战斗中的判定。DAS 清单将 Foundry 标为 14.370、dnd5e 标为 6.1.0，联合运行 6.1.1 和 6.1.2 的实机结果仍待验证。 [DAS v0.296.0 清单](https://github.com/Darshyne/dnd5e-combat/blob/fea3013556ffa4331716a2f63a43ac18aef72b9b/module/module.json)
 
 ## 交付文件
 
@@ -42,8 +45,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.1.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.1.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.2.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.2.zip)
 
 ## 规则与实机验收边界
 
@@ -54,4 +57,4 @@
 
 ## 上游接口核验
 
-已对照 dnd5e 6.1.1 的 `Item5e.use`、`Activity.use`、法术消耗配置、各类 `Actor5e` 掷骰方法、`uses.rollRecharge`、原生聊天消息来源和 2024 徒手打击活动。Foundry 14.370 发版文档用于版本核对。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
+对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)

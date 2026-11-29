@@ -88,6 +88,24 @@ test('chat groups by native origin, handles incoming attacks, omits private and 
   assert.deepEqual(attackChoices(messages, actor, tokenUuid, 's1', token.id).map(message => message.id), ['enemy', 'attack']);
 });
 
+test('native chat origin links older rolls and preserves independent usage records', () => {
+  const actor = { id: 'pc' };
+  const speaker = { actor: actor.id };
+  const origin = { id: 'usage', type: 'usage', speaker, isContentVisible: true };
+  const legacyRoll = {
+    id: 'roll', type: 'attack', speaker, isContentVisible: true,
+    getOriginatingMessage() { return origin; }
+  };
+  const standalone = {
+    id: 'later', type: 'usage', speaker, isContentVisible: true,
+    system: { origin: { id: 'unrelated-data' } },
+    getOriginatingMessage() { return this; }
+  };
+  const groups = actorWorkflows([origin, legacyRoll, standalone], actor);
+  assert.deepEqual(groups.map(group => group.id), ['later', 'usage']);
+  assert.deepEqual(groups[1].entries, [legacyRoll]);
+});
+
 test('old layout data and queued writes keep per-actor favorites and settings', async () => {
   const actor = { uuid: 'Scene.map.Token.pc' }, other = { uuid: 'Actor.pc' };
   const saved = { [actorKey(actor)]: { pinned: ['first'], order: ['first'], attackLinked: ['a'] } };

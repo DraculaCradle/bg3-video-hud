@@ -54,7 +54,7 @@ export function checkRows(actor, config = globalThis.CONFIG?.DND5E ?? {}, locali
 
 export function rollCheck(actor, user, row, mode) {
   if (!canUseActor(actor, user)) throw new Error('当前角色没有掷骰权限。');
-  // Item5e.rollToolCheck only accepts an event in 6.1.1. Keep its native
+  // Item5e.rollToolCheck only accepts an event in dnd5e 6.1.x. Keep its native
   // chooser so mode and ability can both be set for a carried tool.
   if (row.check === 'toolItem') {
     const item = values(actor.items).find(item => item.id === row.key && nativeItemVisible(item, actor));

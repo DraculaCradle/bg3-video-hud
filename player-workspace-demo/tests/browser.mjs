@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const systemVersion = process.env.PW_DND5E_VERSION ?? '6.1.2';
+assert(['6.1.1', '6.1.2'].includes(systemVersion), 'Unsupported dnd5e fixture version: ' + systemVersion);
 const artifactDir = process.env.PW_ARTIFACT_DIR ?? resolve(root, 'artifacts');
 const mime = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html',
   '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
@@ -27,7 +29,7 @@ const results = [];
 const passed = (viewport, check) => console.log('PASS ' + viewport + ' · ' + check);
 try {
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
-  console.log('Chromium ' + browser.version());
+  console.log('Chromium ' + browser.version() + ' · dnd5e ' + systemVersion + ' fixture');
   await mkdir(artifactDir, { recursive: true });
   for (const [width, height, spells] of [[1280, 720, 120], [1920, 1080, 200]]) {
     const viewport = width + '×' + height;
@@ -37,7 +39,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('response', response => { if (!response.ok() && response.status() >= 400) errors.push(response.status() + ' ' + response.url()); });
-    const url = 'http://127.0.0.1:' + server.address().port + '/tests/fixture/index.html?spells=' + spells;
+    const query = new URLSearchParams({ spells: String(spells), system: systemVersion });
+    const url = 'http://127.0.0.1:' + server.address().port + '/tests/fixture/index.html?' + query;
     const hud = page.locator('#player-workspace-demo');
     const dock = hud.locator('.pw-dock');
     const sheet = hud.locator('.pw-sheet');
@@ -56,6 +59,7 @@ try {
     };
     await page.goto(url);
     await loaded();
+    assert.equal(await page.evaluate(() => game.system.version), systemVersion);
     await count(2);
     assert.match(await tile('rapier').getAttribute('title'), /动作/);
     assert.equal(await hud.locator('.pw-tab .pw-tab-title').count(), 1);
@@ -457,7 +461,7 @@ try {
     await page.close();
   }
   await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({
-    chromium: browser.version(), environment: 'Chromium with mock Foundry fixture', results
+    chromium: browser.version(), environment: 'Chromium with mock Foundry fixture', dnd5eFixture: systemVersion, results
   }, null, 2) + '\n');
 } finally {
   await browser?.close();

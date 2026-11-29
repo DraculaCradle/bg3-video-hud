@@ -14,8 +14,8 @@ export function actorWorkflows(messages, actor, token, sceneId) {
     if (origin) continue;
     groups.set(message.id, { id: message.id, message, entries: [] });
   }
-  // Native D&D5e roll message origin is a ChatMessage document. Some messages
-  // have no origin; they keep their own ID and are never grouped by actor name.
+  // Follow native message references, including older records with an
+  // originatingMessage flag. Ungrouped messages keep their own ID.
   for (const message of visible) {
     const group = groups.get(originId(message));
     if (group) group.entries.push(message);
@@ -24,8 +24,9 @@ export function actorWorkflows(messages, actor, token, sceneId) {
 }
 
 function originId(message) {
-  const origin = message.system?.origin;
-  return typeof origin === 'string' ? origin : origin?.id;
+  const origin = message.getOriginatingMessage?.() ?? message.system?.origin;
+  const id = typeof origin === 'string' ? origin : origin?.id;
+  return id !== message.id ? id : undefined;
 }
 
 export function logLabel(message) {

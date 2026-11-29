@@ -11,6 +11,7 @@ function emit(name, ...args) {
 
 const params = new URLSearchParams(location.search);
 const dasMode = params.get('das');
+const systemVersion = params.get('system') ?? '6.1.2';
 const spellCount = Number(params.get('spells') ?? 120);
 const flagsKey = 'player-workspace-fixture';
 const calls = [];
@@ -239,11 +240,17 @@ const combat = {
 const messages = new Map();
 const speaker = { actor: mage.id, token: mageToken.id, scene: 'fixture' };
 messages.set('usage-example', {
-  id: 'usage-example', type: 'usage', title: '火焰箭', speaker, isContentVisible: true, visible: true
+  id: 'usage-example', type: 'usage', title: '火焰箭', speaker, isContentVisible: true, visible: true,
+  getOriginatingMessage() { return this; }
 });
 messages.set('attack-example', {
   id: 'attack-example', type: 'attack', title: '火焰箭 · 攻击', speaker, isContentVisible: true, visible: true,
-  system: { origin: messages.get('usage-example') }
+  ...(systemVersion === '6.1.1' ? { system: { origin: messages.get('usage-example') } } : {
+    flags: { dnd5e: { originatingMessage: 'usage-example' } }
+  }),
+  getOriginatingMessage() {
+    return this.system?.origin ?? messages.get(this.flags?.dnd5e?.originatingMessage) ?? this;
+  }
 });
 messages.set('private-example', {
   id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
@@ -265,7 +272,7 @@ const user = {
   }
 };
 globalThis.game = {
-  user, modules: new Map([['player-workspace-demo', {}]]), combat, messages, system: { id: 'dnd5e', version: '6.1.1' },
+  user, modules: new Map([['player-workspace-demo', {}]]), combat, messages, system: { id: 'dnd5e', version: systemVersion },
   i18n: { localize: key => key }, keybindings: { register(scope, key, config) {
     window.addEventListener('keydown', event => {
       if (event.altKey && event.code === 'KeyW') { event.preventDefault(); config.onDown(); }

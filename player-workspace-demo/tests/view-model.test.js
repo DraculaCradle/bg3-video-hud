@@ -18,3 +18,10 @@ test('owned actor item groups use real documents',()=>{
  const a={items:[{id:'a',name:'法术',type:'spell',system:{level:0,activities:[],properties:new Set(['ritual'])}},{id:'b',name:'隐藏',type:'spell',isHidden:true,system:{}}]};
  assert.deepEqual(makeRows(a,{pinned:['a']}).map(r=>[r.id,r.pinned,r.ritual]),[['a',true,true]]);
 });
+
+test('action cost and attack-linked timing are independent classifications',()=>{
+ const rows=[{name:'偷袭',types:['none'],group:'Features',linked:true,spell:false},{name:'反击',types:['reaction'],group:'Features',linked:true,spell:false},{name:'未知',types:[],group:'Features',spell:false}];
+ assert.deepEqual(filterRows(rows,{mode:'economy',tab:'none'}).map(r=>r.name),['偷袭']);
+ assert.deepEqual(filterRows(rows,{mode:'type',tab:'linked'}).map(r=>r.name),['偷袭','反击']);
+ assert.deepEqual(filterRows(rows,{mode:'economy',tab:'other'}).map(r=>r.name),['未知']);
+});

@@ -27,7 +27,7 @@ export function normalizeLayout(data = {}) {
   return {
     version: 1, order: idList(data?.order), hidden: idList(data?.hidden),
     ...(data?.shown !== undefined ? { shown: idList(data.shown) } : {}),
-    pinned: idList(data?.pinned), pinnedOnly: data?.pinnedOnly === true,
+    pinned: idList(data?.pinned), attackLinked: idList(data?.attackLinked), pinnedOnly: data?.pinnedOnly === true,
     ...(data?.columnSizing === 'manual' && (validRatios(data?.ratios) || validRatios(data?.ratios, 3)) ? { columnSizing: 'manual' } : {}),
     ...(validRatios(data?.ratios) ? { ratios: [...data.ratios] }
       : validRatios(data?.ratios, 3) ? { ratios: [data.ratios[0] / 2, data.ratios[0] / 2, ...data.ratios.slice(1)] } : {})

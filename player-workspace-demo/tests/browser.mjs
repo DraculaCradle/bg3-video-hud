@@ -370,7 +370,90 @@ try {
       animations: 'disabled', scale: 'css' });
     assert.deepEqual(errors, []);
     passed(viewport, '探索和战斗显示、截图、无控制台与资源加载错误');
-    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, both, capture });
+    const dasUrl = url + '&das=full';
+    await page.goto(dasUrl);
+    await loaded();
+    await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 14'));
+    assert.match(await hud.locator('.pw-economy-label.pw-bonus').getAttribute('aria-label'), /DAS 预算 已用尽/);
+    await page.evaluate(() => fixture.setMovement(9));
+    await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 9'));
+    await key('portrait').click();
+    await sheet.getByText('DAS 剩余攻击次数').waitFor();
+    assert.match(await sheet.innerText(), /9 \/ 30 ft/);
+    await tab('linked').click();
+    await count(5);
+    if (width === 1920) {
+      await page.locator('#board').hover({ position: { x: 310, y: 300 } });
+      await page.evaluate(() => { document.activeElement?.blur(); });
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-das-1920x1080.png'),
+        animations: 'disabled', scale: 'css' });
+    }
+    const dasView = await geometry('DAS 完整档战斗');
+    await key('sheet-close').click();
+    await tile('smite').click();
+    await hud.locator('.pw-attack-preview').getByText(/由 DAS 按实际攻击和目标处理/).waitFor();
+    assert.equal(await key('linked-confirm').count(), 0);
+    await key('context-attack').selectOption('attack-example');
+    await key('linked-record').click();
+    assert.equal((await calls('item.use')).length, 0);
+    await key('linked-cancel').click();
+    await tile('sneak').click();
+    await hud.locator('.pw-attack-preview').getByText(/由 DAS 按实际攻击和目标处理/).waitFor();
+    assert.equal(await key('linked-confirm').count(), 0);
+    await key('linked-cancel').click();
+    await tile('das-command').click();
+    await key('linked-confirm').click();
+    assert.equal((await calls('activity.use')).at(-1).activity, 'activity-das-command');
+
+    await tab('Utility').click();
+    await tile('utility:dash').click();
+    await key('context-use').click();
+    assert.equal((await calls('activity.use')).at(-1).item, 'das-dash');
+    await tab('Weapons').click();
+    await count(2);
+    await tile('rapier').dblclick();
+    assert.equal((await calls('item.use')).length, 1);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => fixture.setDasAwaiting([{ actor: fixture.mage.uuid, token: fixture.tokens[0].document.uuid }]));
+    await tile('rapier').click();
+    assert.equal((await calls('item.use')).length, 1);
+    await page.evaluate(() => fixture.setDasAwaiting([]));
+    await tile('rapier').click();
+    assert.equal((await calls('item.use')).length, 2);
+    await page.keyboard.press('Escape');
+    assert.equal((await calls('item.use')).length, 2);
+
+    await tab('Spells').click();
+    await count(spells);
+    await key('search').click();
+    await key('quick-search').fill('迷踪步');
+    await count(1);
+    assert.match(await tile('spell-2').getAttribute('title'), /DAS 测试：附赠动作已用尽/);
+    await key('quick-search').fill('侦测魔法');
+    await count(1);
+    await tile('spell-21').click();
+    assert.equal(await key('context-use').innerText(), '由 DAS 以仪式施放');
+    const slotsBefore = await page.evaluate(() => JSON.stringify(fixture.mage.system.spells));
+    await key('context-use').click();
+    assert.equal((await calls('activity.use')).at(-1).item, 'spell-21');
+    assert.equal(await page.evaluate(() => JSON.stringify(fixture.mage.system.spells)), slotsBefore);
+    passed(viewport, 'DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重');
+
+    await page.goto(url + '&das=assisted');
+    await loaded();
+    await tab('linked').click();
+    await count(5);
+    await tile('das-command').click();
+    await hud.locator('.pw-attack-preview').getByText(/需要 DAS 完整档位/).waitFor();
+    assert.equal(await key('linked-confirm').count(), 0);
+    await page.goto(url + '&das=conflict');
+    await loaded();
+    await key('more').click();
+    assert.match(await hud.locator('.pw-engine').innerText(), /DAS 待机.*Midi-QOL/);
+    assert.doesNotMatch(await hud.locator('.pw-move').textContent(), /余/);
+    assert.deepEqual(errors, []);
+    passed(viewport, 'DAS 辅助档限制及 Midi-QOL 共存时降级');
+    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, both, capture, dasView });
     await page.close();
   }
   await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({

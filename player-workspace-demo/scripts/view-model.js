@@ -3,6 +3,7 @@ import {
   slotPools, spellLevel, spellPreparedForHUD, usesLabel, values
 } from './model.js';
 import { canRecharge } from './actions.js';
+import { dasAttackRule } from './das.js';
 import { checkRows, unarmedActivity, utilityRows } from './checks.js';
 
 export const categories = {
@@ -69,14 +70,14 @@ export function actionLabel(row) {
   return names;
 }
 
-export function makeRows(actor, layout = {}) {
+export function makeRows(actor, layout = {}, das) {
   const pinned = new Set(layout.pinned ?? []);
   const linked = new Set(layout.attackLinked ?? []);
   const order = new Map((layout.order ?? []).map((id, index) => [id, index]));
-  return values(actor.items).filter(item => item.id && nativeItemVisible(item, actor) && (
-    groupFor(item) || (linked.has(item.id) && editableGroupFor(item))
-  )).map(item => {
-    const group = groupFor(item) ?? editableGroupFor(item);
+  return values(actor.items).filter(item => item.id && nativeItemVisible(item, actor)).flatMap(item => {
+    const managed = dasAttackRule(das, item);
+    const group = groupFor(item) ?? ((managed || linked.has(item.id)) ? editableGroupFor(item) : null);
+    if (!group) return [];
     const spell = group === 'Spells', level = spell ? spellLevel(item) : null;
     const activities = manualActivities(item);
     const types = activationTypes(item);
@@ -90,7 +91,8 @@ export function makeRows(actor, layout = {}) {
       activationValue, multipleCosts: distinct.length > 1, uses: usesLabel(item), ...spellFlags(item),
       prepared: !spell || spellPreparedForHUD(item, actor),
       ...(spell ? spellDetails(item, actor, activities, level) : {}),
-      pinned: pinned.has(item.id), linked: linked.has(item.id), timing: layout.attackTiming?.[item.id] ?? '',
+      pinned: pinned.has(item.id), linked: Boolean(managed) || linked.has(item.id), managed,
+      timing: layout.attackTiming?.[item.id] ?? '',
       active: hasActiveUse(item), activities
     };
   }).sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)
@@ -164,8 +166,8 @@ export function resourceRows(actor, rows) {
   return [...pools.values(), ...consumers.values()];
 }
 
-export function workspaceRows(actor, layout, localize) {
-  const items = makeRows(actor, layout);
+export function workspaceRows(actor, layout, localize, das) {
+  const items = makeRows(actor, layout, das);
   const unarmed = unarmedActivity(actor);
   const weapon = {
     id: 'unarmed', name: '徒手打击', kind: 'action', utility: 'unarmed',

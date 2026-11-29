@@ -5,6 +5,9 @@ export const categoryIcons = {
   Resources: 'hourglass-half', Utility: 'compass', Checks: 'dice-d20', Items: 'briefcase', linked: 'link'
 };
 
+const distances = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+export const formatDistance = n => Number.isFinite(n) ? distances.format(n) : '—';
+
 export function el(tag, cls, text) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;

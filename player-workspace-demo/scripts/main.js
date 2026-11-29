@@ -2,6 +2,7 @@ import {
   MODULE_ID, attackTimings, canUseActor, reorder, selectActor, toggleId, values
 } from './model.js';
 import { endTurn, canEndTurn, rechargeOwned, restActor, useOwnedItem } from './actions.js';
+import { DAS_ID, dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
 import { LayoutStore } from './persistence.js';
 import { portraitConditions } from './conditions.js';
 import { TurnLedger } from './turn-ledger.js';
@@ -9,7 +10,7 @@ import { rollCheck, signed, unarmedActivity } from './checks.js';
 import { actorWorkflows, attackChoices } from './combat-log.js';
 import { actionLabel, categories, filterRows, tabs, workspaceRows } from './view-model.js';
 import { attackPreview, rowList, sheetBody, sheetTabs, spellFilters } from './panels.js';
-import { append, button, categoryIcons, el, field, health, icon, image, labelIcon, plainText } from './ui.js';
+import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText } from './ui.js';
 
 const ledger = new TurnLedger();
 const defaultFilters = () => ({ level: 'all', prepared: 'all', source: 'all', ritual: false, concentration: false });
@@ -146,6 +147,8 @@ function openItem(item) {
 
 async function run(action, subject = actor, subjectToken = token) {
   if (state.busy || !stillSelected(subject, subjectToken)) return;
+  const pending = dasPending(dasStatus().api, subject, subjectToken);
+  if (pending) return warn(pending);
   state.busy = true;
   try { return await action(subject, subjectToken); }
   catch (error) { warn(error); }
@@ -196,6 +199,7 @@ function setPending(row, key) {
 
 function useRow(row, event) {
   if (state.busy || !stillSelected(actor, token)) return;
+  if (event.detail > 1 && dasStatus().api) return;
   if (row.check) return run(subject => rollCheck(subject, game.user, row, state.rollMode));
   if (row.inventory) return openItem(row.item);
   if (row.pool) return row.recharge ? setPending(row, event.currentTarget?.dataset.focus) : openSheet('combat');
@@ -220,7 +224,7 @@ function speedFor(subject) {
   return amounts.length ? amounts.join(' / ') + ' ' + (movement.units || 'ft') : '—';
 }
 
-function renderIdentity(conditions) {
+function renderIdentity(conditions, automation) {
   const attrs = actor.system?.attributes ?? {};
   const node = el('div', 'pw-identity');
   const portrait = button('打开人物卡', () => openSheet(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
@@ -246,15 +250,22 @@ function renderIdentity(conditions) {
   if (battle) status.title = canEndTurn(actor, token, game.user, game.combat) ? '当前角色的回合' : '其他角色的回合';
   const ac = labelIcon('shield', 'pw-ac', String(attrs.ac?.value ?? '—'));
   ac.title = '护甲等级';
-  const move = labelIcon('shoe-prints', 'pw-move', (attrs.movement?.walk ?? '—') + ' ' + (attrs.movement?.units || 'ft'));
-  move.title = '速度 · ' + speedFor(actor) + '。剩余移动由原生测距工具核对。';
+  const movement = automation.movement;
+  const move = labelIcon('shoe-prints', 'pw-move',
+    movement ? '余 ' + formatDistance(movement.left) + ' ' + (movement.units ?? '') : (attrs.movement?.walk ?? '—') + ' ' + (attrs.movement?.units || 'ft'));
+  move.title = '速度 · ' + speedFor(actor) + (movement ? '。DAS 剩余移动 ' + formatDistance(movement.left) + ' ' + (movement.units ?? '')
+    : '。剩余移动由原生测距工具核对。');
   const economy = el('div', 'pw-economy');
   for (const [type, label] of [['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']]) {
     const used = ledger.state(actor, type, game.combat).used;
+    const available = automation.budget?.[type];
+    const indicator = typeof available === 'boolean' ? (available ? '✓' : '×') : used ?? '—';
     const shape = append(el('span', 'pw-mark'), el('b', '', glyph[type]));
     const mark = append(el('span', 'pw-economy-label pw-' + type), shape,
-      el('span', '', used == null ? '—' : used));
-    mark.title = label + (battle ? ' · 本机记录的原生活动次数' : ' · 探索中');
+      el('span', '', indicator));
+    mark.title = label + (typeof available === 'boolean' ? ' · DAS 预算 ' + (available ? '可用' : '已用尽')
+      : battle ? ' · 本机记录的原生活动次数' : ' · 探索中');
+    mark.setAttribute('aria-label', mark.title);
     economy.append(mark);
   }
   return append(node,
@@ -292,10 +303,16 @@ function renderTabs(groups) {
 
 function tile(row, displayed) {
   const key = 'tile:' + row.id;
-  const node = button(row.name, event => useRow(row, event), { className: 'pw-tile pw-' + row.kind, key, iconOnly: true });
+  const api = dasStatus().api;
+  const cell = row.activities?.length === 1 && dasCell(api, row.activities[0]);
+  const cost = (cell?.cost === 'free' ? 'none' : cell?.cost);
+  const knownCost = typeof cost === 'string' && Object.hasOwn(glyph, cost);
+  const kind = knownCost ? cost : row.kind;
+  const node = button(row.name, event => useRow(row, event), { className: 'pw-tile pw-' + kind, key, iconOnly: true });
   const summary = [
-    actionLabel(row), row.pool ? row.uses : row.spell && (row.level ? row.level + ' 环' : '戏法'),
-    row.spell && !row.prepared && '未准备', row.noSlot && '可用法术位不足'
+    knownCost ? categories[cost] : actionLabel(row), row.pool ? row.uses : row.spell && (row.level ? row.level + ' 环' : '戏法'),
+    row.spell && !row.prepared && '未准备', row.noSlot && '可用法术位不足',
+    row.managed && 'DAS 攻击流程', ...(cell?.issues ?? [])
   ].filter(Boolean).join(' · ');
   node.title = row.name + ' · ' + summary;
   node.setAttribute('aria-description', summary);
@@ -304,8 +321,8 @@ function tile(row, displayed) {
   if (src) face.append(image(src));
   else face.append(icon(utilityIcons[row.utility] ?? checkIcons[row.check] ?? 'hourglass-half'));
   if (!row.check && !row.pool) {
-    const mark = el('span', 'pw-mark', glyph[row.kind]);
-    if (row.kind === 'reaction') mark.firstChild.replaceWith(el('b', '', glyph[row.kind]));
+    const mark = el('span', 'pw-mark', glyph[kind]);
+    if (kind === 'reaction') mark.firstChild.replaceWith(el('b', '', glyph[kind]));
     mark.setAttribute('aria-hidden', 'true');
     face.append(mark);
   }
@@ -448,6 +465,7 @@ function renderMore() {
     && (game.user.isGM || (entry.visible && !entry.document?.hidden)));
   const choices = ownTokens.map(entry => [entry.id, entry.name || entry.actor.name]);
   append(node,
+    el('p', 'pw-muted pw-engine', dasStatus().label),
     button('完整能力库', () => setPopup('library', 'library-search'), { iconName: 'grip', key: 'open-library' }),
     button('编辑收藏与攻击附加', () => setPopup('edit', 'edit-items'), { iconName: 'star', key: 'edit' }),
     button('原生人物卡', () => openNative(), { iconName: 'arrow-up-right-from-square', key: 'native' }),
@@ -488,7 +506,7 @@ function renderLibrary(data, editing = false) {
       scroll.append(append(el('div', 'pw-edit-row'), el('span', 'pw-edit-name', row.name),
         button(row.pinned ? '取消收藏 ' + row.name : '收藏 ' + row.name, () => toggleStar(row), {
           iconName: 'star', iconOnly: true, pressed: row.pinned, key: 'edit-star:' + row.id
-        }), linked, row.linked && select));
+        }), row.managed ? el('span', 'pw-muted', 'DAS 自动识别') : linked, row.linked && !row.managed && select));
     }
   } else {
     scroll.append(rowList(rows, useRow, toggleStar, 'library'));
@@ -503,6 +521,7 @@ function renderContext() {
   if (!pending) return null;
   const { row, origin, selection } = pending;
   const close = () => dismiss(origin);
+  const { api } = dasStatus();
   const confirmation = action => (event, id) => {
     const subject = actor, selectedToken = token;
     dismiss(origin);
@@ -523,7 +542,9 @@ function renderContext() {
     return attackPreview(row, attacks, targets, selection, (key, value) => {
       selection[key] = value;
       if (key === 'attack') refresh();
-    }, confirmation((subject, event, activity) => useOwnedItem(subject, row.id, game.user, event, activity)), close);
+    }, confirmation((subject, event, activity) => useOwnedItem(subject, row.id, game.user, event, activity, {
+      withoutDas: !row.managed
+    })), id => openChat(id), close, Boolean(api));
   }
   const node = el('section', 'pw-popup pw-context');
   node.setAttribute('aria-label', '能力详情');
@@ -534,11 +555,22 @@ function renderContext() {
       key: 'context-use', className: 'pw-primary'
     }));
   } else if (row.utility) {
-    const entry = row.utility === 'grapple' ? unarmedActivity(actor, true) : null;
+    const kind = row.utility;
+    const entry = dasBasicActivity(api, actor, kind) ?? (kind === 'grapple' ? unarmedActivity(actor, true) : null);
+    const mayTake = !entry && dasCanTakeBasic(api, actor, token, kind);
+    const activate = confirmation((subject, event) => useOwnedItem(subject, entry.item.id, game.user, event, entry.activity.id));
+    const take = confirmation(async subject => {
+      const liveApi = dasStatus().api;
+      if (!dasCanTakeBasic(liveApi, subject, token, kind) || !await liveApi.basics.take(subject, kind)) {
+        throw new Error('DAS 当前无法执行此动作，请核对回合与动作预算。');
+      }
+    });
     append(node, el('p', '', row.guidance),
-      entry && button('调用原生擒抱 / 推撞活动', confirmation((subject, event) =>
-        useOwnedItem(subject, entry.item.id, game.user, event, entry.activity.id)), { key: 'context-use', className: 'pw-primary' }),
-      !entry && button('打开原生人物卡', () => { close(); openNative(); }, { key: 'context-use' }));
+      entry && button(kind === 'grapple' ? '调用原生擒抱 / 推撞活动' : '使用 DAS 动作', activate, {
+        key: 'context-use', className: 'pw-primary'
+      }),
+      mayTake && button('使用 DAS 动作', take, { key: 'context-use', className: 'pw-primary' }),
+      !entry && !mayTake && button('打开原生人物卡', () => { close(); openNative(); }, { key: 'context-use' }));
   } else {
     if (/^0\//.test(row.uses ?? '')) node.append(el('p', '', '有限次数已用完。原生对话框会核对消耗与例外。'));
     if (row.spell) {
@@ -548,15 +580,19 @@ function renderContext() {
     }
     const triggers = row.triggers.map(plainText).filter(Boolean);
     if (triggers.length) node.append(el('p', '', triggers.join(' · ')));
-    // The raw Activity API does not itself check preparation in dnd5e 6.1.1.
-    if (row.prepared !== false && row.activities.length > 0) {
-      for (const [index, activity] of row.activities.entries()) {
-        node.append(button(activity.name || '打开原生使用对话框', confirmation((subject, event) =>
-          useOwnedItem(subject, row.id, game.user, event, activity.id)), {
-          key: index === 0 ? 'context-use' : 'activity:' + activity.id, className: 'pw-primary'
-        }));
-      }
-    } else if (row.prepared !== false) node.append(el('p', '', '当前能力没有可执行的原生活动。'));
+    const activities = row.activities.map(activity => ({ activity, mode: dasRitual(api, activity) }))
+      .filter(({ mode }) => row.prepared !== false || mode === 'ritual');
+    for (const [index, { activity, mode }] of activities.entries()) {
+      const cell = dasCell(api, activity);
+      if (cell?.issues.length) node.append(el('p', 'pw-muted', cell.issues.join(' · ')));
+      const label = mode === 'ritual' ? '由 DAS 以仪式施放' : mode === 'ask' ? '由 DAS 选择仪式或法术位'
+        : activity.name || '打开原生使用对话框';
+      node.append(button(label, confirmation((subject, event) =>
+        useOwnedItem(subject, row.id, game.user, event, activity.id)), {
+        key: index === 0 ? 'context-use' : 'activity:' + activity.id, className: 'pw-primary'
+      }));
+    }
+    if (!activities.length && row.prepared !== false) node.append(el('p', '', '当前能力没有可执行的原生活动。'));
     node.append(button('打开原生人物卡', () => { close(); openNative(); }, { key: 'context-native' }));
   }
   node.append(button('取消', close, { key: 'context-cancel' }));
@@ -651,7 +687,9 @@ function render() {
   const caret = focused?.tagName === 'INPUT' && [focused.selectionStart, focused.selectionEnd];
   const position = selector => root.querySelector(selector)?.scrollTop ?? 0;
   const libraryScroll = position('.pw-library-scroll'), sheetScroll = position('.pw-sheet-body');
-  const data = workspaceRows(actor, layout, localize);
+  const { api } = dasStatus();
+  const automation = dasCombatState(api, actor, token);
+  const data = workspaceRows(actor, layout, localize, api);
   const conditions = portraitConditions(actor, token);
   if (actor.concentration?.effects?.size && !conditions.some(status => status.key === 'status.concentrating'
     || status.name === localize('DND5E.Concentrating'))) {
@@ -663,8 +701,8 @@ function render() {
     const pools = data.groups.Resources.filter(entry => entry.pool && row.resourceKeys.includes(entry.id.slice(5)));
     row.resourceLabels = pools.map(pool => pool.name + ' ' + pool.uses);
   }
-  const context = { ...data, conditions, log };
-  dock.replaceChildren(renderIdentity(conditions), renderDeck(data.groups), renderTools(layout));
+  const context = { ...data, conditions, log, automation };
+  dock.replaceChildren(renderIdentity(conditions, automation), renderDeck(data.groups), renderTools(layout));
   if (state.popup === 'more') float.replaceChildren(renderMore());
   else if (state.popup === 'library' || state.popup === 'edit') float.replaceChildren(renderLibrary(data, state.popup === 'edit'));
   else if (state.popup === 'search') float.replaceChildren(append(el('section', 'pw-popup pw-quick-search'),
@@ -727,7 +765,8 @@ Hooks.on('canvasTearDown', clear);
 for (const event of [
   'controlToken', 'updateToken', 'deleteToken', 'updateActor', 'deleteActor', 'createItem', 'updateItem', 'deleteItem',
   'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect', 'updateCombat', 'createCombat', 'deleteCombat',
-  'updateUser', 'createChatMessage', 'updateChatMessage', 'deleteChatMessage', 'targetToken'
+  'updateUser', 'updateCombatant', 'createCombatant', 'deleteCombatant', 'createChatMessage', 'updateChatMessage',
+  'deleteChatMessage', 'targetToken', DAS_ID + '.targeting', DAS_ID + '.awaiting'
 ]) Hooks.on(event, () => { if (store) refresh(); });
 Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
   ledger.observe(activity, config, results, game.user, game.combat);
@@ -741,7 +780,7 @@ document.addEventListener('transitionend', event => {
   if (watching.some(node => node === event.target || node.contains(event.target))) fit();
 });
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !root?.contains(document.activeElement)) return;
+  if (event.key !== 'Escape' || !root?.contains(document.activeElement) || dasPending(dasStatus().api, actor, token)) return;
   if (state.popup) {
     event.stopPropagation();
     dismiss(state.pending?.origin ?? (state.popup === 'edit' || state.popup === 'more' ? 'more' : state.popup));

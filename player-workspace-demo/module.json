@@ -2,7 +2,7 @@
   "id": "player-workspace-demo",
   "title": "战术工作台 · Demo",
   "description": "以 D&D5e 操作流程为中心的桌面工作台；原生系统结算。",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "authors": [
     {
       "name": "Player Workspace contributors"

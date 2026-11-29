@@ -268,6 +268,61 @@
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
+      },
+      "dasView": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 66,
+          "y": 585,
+          "width": 902,
+          "height": 118,
+          "right": 968,
+          "bottom": 703
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 980,
+          "y": 15,
+          "width": 284,
+          "height": 689,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 268,
+          "y": 627,
+          "width": 571,
+          "height": 66,
+          "right": 839,
+          "bottom": 693
+        },
+        "sheet": {
+          "x": 496,
+          "y": 85,
+          "width": 472,
+          "height": 488,
+          "right": 968,
+          "bottom": 573
+        },
+        "library": null,
+        "total": 5,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 5,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
       }
     },
     {
@@ -540,6 +595,61 @@
         "pages": 25,
         "pageSize": 8,
         "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "dasView": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 66,
+          "y": 945,
+          "width": 930,
+          "height": 118,
+          "right": 996,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1620,
+          "y": 15,
+          "width": 284,
+          "height": 1049,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 285,
+          "y": 987,
+          "width": 577,
+          "height": 66,
+          "right": 862,
+          "bottom": 1053
+        },
+        "sheet": {
+          "x": 1136,
+          "y": 283,
+          "width": 472,
+          "height": 650,
+          "right": 1608,
+          "bottom": 933
+        },
+        "library": null,
+        "total": 5,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 5,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"

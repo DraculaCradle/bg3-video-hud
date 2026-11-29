@@ -2,7 +2,7 @@ import { attackTimings, slotPools } from './model.js';
 import { logLabel, logSummary } from './combat-log.js';
 import { signed } from './checks.js';
 import { actionLabel, categories, filterRows } from './view-model.js';
-import { append, button, el, field, health, icon, image, plainText, section, stat } from './ui.js';
+import { append, button, el, field, formatDistance, health, icon, image, plainText, section, stat } from './ui.js';
 
 export const sheetTabs = {
   combat: ['战斗', 'crosshairs'], features: ['特性', 'gem'], spells: ['法术', 'wand-magic-sparkles'],
@@ -102,15 +102,19 @@ function checksSection(rows, mode, setMode, use) {
 }
 
 function combatPage(data) {
-  const { actor, groups, conditions, rollMode, setRollMode, handle, star, log, openChat, speed, rest } = data;
+  const { actor, groups, conditions, rollMode, setRollMode, handle, star, log, openChat, speed, rest, automation } = data;
   const attributes = actor.system?.attributes ?? {};
   const status = el('div', 'pw-sheet-status');
   for (const entry of conditions) status.append(append(el('span', 'pw-tag'),
     entry.img && image(entry.img, 'pw-status-img'), el('span', '', entry.name)));
+  const movement = automation?.movement;
+  const attacks = automation?.budget?.attacks;
+  const multi = automation?.multiattack?.names;
   const stats = append(el('div', 'pw-stat-grid'),
     append(el('div', 'pw-stat pw-sheet-hp'), el('span', '', '生命值'), health(actor)),
     stat('护甲等级', attributes.ac?.value), stat('先攻', signed(attributes.init?.total)),
-    stat('速度', speed), stat('剩余移动', '查阅原生测距'), stat('灵感', attributes.inspiration == null ? '—' : attributes.inspiration ? '有' : '无'),
+    stat('速度', speed), stat('剩余移动', movement ? formatDistance(movement.left) + ' / ' + formatDistance(movement.allowance) + ' ' + (movement.units ?? '') : '查阅原生测距'),
+    stat('灵感', attributes.inspiration == null ? '—' : attributes.inspiration ? '有' : '无'),
     stat('法术攻击', signed(attributes.spell?.attack)), stat('豁免 DC', attributes.spell?.dc)
   );
   const attackRows = [...groups.Weapons, ...groups.Features.filter(row => row.activities.some(a => a.type === 'attack'))];
@@ -141,7 +145,9 @@ function combatPage(data) {
       append(el('div', 'pw-rest'),
         typeof actor.shortRest === 'function' && button('短休', () => rest('short'), { key: 'rest:short' }),
         typeof actor.longRest === 'function' && button('长休', () => rest('long'), { key: 'rest:long' }))),
-    section('攻击', rowList(attackRows, handle, star, 'sheet-attacks')),
+    section('攻击', attacks && stat('DAS 剩余攻击次数', attacks.left + ' / ' + attacks.granted),
+      multi?.length && el('p', 'pw-muted', 'DAS 多重攻击待用：' + multi.join('、')),
+      rowList(attackRows, handle, star, 'sheet-attacks')),
     checksSection(groups.Checks, rollMode, setRollMode, handle),
     section('战斗记录', activity.children.length ? activity : el('p', 'pw-empty', '本角色暂无可显示的原生战斗记录'))
   ];
@@ -177,7 +183,7 @@ export function sheetBody(tab, data) {
   }
 }
 
-export function attackPreview(row, attacks, targets, selection, update, confirm, close) {
+export function attackPreview(row, attacks, targets, selection, update, confirm, openChat, close, dasActive) {
   const node = el('section', 'pw-popup pw-attack-preview');
   node.setAttribute('aria-label', '攻击附加');
   const timings = row.timing ? attackTimings[row.timing] : '';
@@ -185,16 +191,39 @@ export function attackPreview(row, attacks, targets, selection, update, confirm,
   const readableAttacks = attacks.map(message => [
     message.id, (logLabel(message) || '攻击') + ' · ' + message.id.slice(-6)
   ]);
-  append(node, el('h2', '', row.name), el('p', '', actionLabel(row) + ' · ' + (trigger || '请按能力文字确认触发时机')),
-    field('攻击上下文', [['', '由 GM 裁定 / 手动声明'], ...readableAttacks], selection.attack, value => update('attack', value), 'context-attack'),
+  const managed = row.managed;
+  const phases = { sneak: '符合条件的攻击命中后', hit: '攻击命中后', miss: '攻击未命中时',
+    reaction: '遭到攻击时，按能力触发', replace: '替换一次攻击' };
+  append(node, el('h2', '', row.name),
+    el('p', '', actionLabel(row) + ' · ' + (trigger || phases[managed?.phase] || '请按能力文字确认触发时机')),
+    field('攻击上下文', [['', '由 GM 裁定 / 手动声明'], ...readableAttacks], selection.attack,
+      value => update('attack', value), 'context-attack'),
     field('目标', [['', '由 GM 裁定 / 未选中'], ...targets], targets.some(([id]) => id === selection.target) ? selection.target : '',
-      value => update('target', value), 'context-target'),
-    el('p', 'pw-muted', '上下文供核对。请与 GM 确认次数、资源替代与触发资格。此入口独立发起原生活动，既有攻击由原生聊天卡或 GM 结算。'),
-    !row.activities.length && el('p', '', '此能力没有可执行的原生活动，请使用原生攻击记录并由 GM 裁定。'),
-    append(el('div', 'pw-panel-actions'),
-      ...row.activities.map((activity, index) => button(row.activities.length > 1 ? activity.name || '原生活动 ' + (index + 1) : '手动调用原生活动',
+      value => update('target', value), 'context-target'));
+  const actions = el('div', 'pw-panel-actions');
+  if (managed) {
+    const replace = managed.full && managed.phase === 'replace' && row.activities.some(a => a.id === managed.activityId);
+    node.append(el('p', 'pw-muted', !managed.full ? '此能力需要 DAS 完整档位。当前由 GM 裁定。'
+      : replace ? '启动后由 DAS 选择目标并处理攻击替换与资源。'
+        : '由 DAS 按实际攻击和目标处理触发。在 DAS 的反应、命中或伤害窗口中选择，已结算的攻击可在原生聊天查阅。'));
+    if (replace) actions.append(button('由 DAS 发起攻击替换', event => confirm(event, managed.activityId), {
+      key: 'linked-confirm', className: 'pw-primary'
+    }));
+    if (readableAttacks.some(([id]) => id === selection.attack)) {
+      actions.append(button('查看原生攻击记录', () => openChat(selection.attack), { key: 'linked-record' }));
+    }
+  } else {
+    node.append(el('p', 'pw-muted', dasActive
+      ? '此能力没有可用的 DAS 攻击规则。经 GM 确认后，可以通过 DAS 的原生模式独立使用。'
+      : '上下文供核对。请与 GM 确认次数、资源替代与触发资格。此入口独立发起原生活动，既有攻击由原生聊天卡或 GM 结算。'));
+    if (!row.activities.length || row.prepared === false) node.append(el('p', '', '此能力暂无可执行的原生活动，请由 GM 裁定。'));
+    else for (const [index, activity] of row.activities.entries()) {
+      actions.append(button(row.activities.length > 1 ? activity.name || '原生活动 ' + (index + 1) : '手动调用原生活动',
         event => confirm(event, row.activities.length > 1 ? activity.id : undefined),
-        { className: 'pw-primary', key: index ? 'linked:' + activity.id : 'linked-confirm' })),
-      button('取消', close, { key: 'linked-cancel' })));
+        { className: 'pw-primary', key: index ? 'linked:' + activity.id : 'linked-confirm' }));
+    }
+  }
+  actions.append(button('取消', close, { key: 'linked-cancel' }));
+  node.append(actions);
   return node;
 }

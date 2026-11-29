@@ -10,18 +10,29 @@ function emit(name, ...args) {
 }
 
 const params = new URLSearchParams(location.search);
+const dasMode = params.get('das');
 const spellCount = Number(params.get('spells') ?? 120);
 const flagsKey = 'player-workspace-fixture';
 const calls = [];
 const warnings = [];
 const dialogs = [];
-let held;
+let held, dasTargeting, dasAwaiting = [];
+let remainingMovement = 14;
+const dasReady = () => ['full', 'assisted', 'essentials'].includes(dasMode);
 function record(name, actor, item, activity) {
   calls.push({ name, actor: actor?.id, item: item?.id, activity: activity?.id });
+  if (dasReady() && name === 'item.use' && item?.id === 'rapier') {
+    setDasTargeting({ token: 'Scene.fixture.Token.mage-token', kind: 'target' });
+  }
   if (held) return held.promise;
   return Promise.resolve(undefined);
 }
 const avatar = '/tests/fixture/portrait.webp';
+
+function setDasTargeting(target) {
+  dasTargeting = target;
+  emit('dnd5e-combat.targeting', target);
+}
 
 await document.fonts.load('900 16px "Font Awesome 6 Free"');
 function art(glyph, hue) {
@@ -167,6 +178,15 @@ mage.items.set('potion', item(mage, 'potion', '高等治疗药水', 'consumable'
 mage.items.set('rope', item(mage, 'rope', '丝绳', 'loot', { quantity: 1 }, '', potionArt, { passive: true }));
 mage.items.set('internal', item(mage, 'internal', '隐藏法术缓存', 'spell', { level: 1 }, 'action', potionArt));
 mage.items.get('internal').flags = { dnd5e: { cachedFor: '.Item.hidden.Activity.hidden' } };
+if (dasMode) {
+  const dash = item(mage, 'das-dash', '疾走原生活动', 'feat');
+  dash.getFlag = (scope, path) => scope === 'dnd5e-combat' && path === 'basicAction' ? 'dash' : undefined;
+  mage.items.set(dash.id, dash);
+  const replacement = item(mage, 'das-command', '指挥官强袭', 'feat');
+  mage.items.set(replacement.id, replacement);
+  const unpreparedRitual = mage.items.get('spell-21');
+  if (unpreparedRitual) unpreparedRitual.system.prepared = 0;
+}
 
 function token(subject, id, x, y, hidden = false) {
   const node = document.createElement('button');
@@ -185,7 +205,7 @@ function token(subject, id, x, y, hidden = false) {
   document.querySelector('#board').append(node);
   const token = {
     id, name: subject.name, actor: subject, visible: !hidden,
-    document: { hidden, texture: { src: subject.img } },
+    document: { hidden, uuid: 'Scene.fixture.Token.' + id, texture: { src: subject.img } },
     control() {
       canvas.tokens.controlled = [token];
       document.querySelectorAll('[data-token]').forEach(entry => entry.setAttribute('aria-pressed', String(entry === node)));
@@ -264,8 +284,54 @@ document.querySelector('#right-toggle').onclick = event => {
   event.currentTarget.setAttribute('aria-label', collapsed ? '展开右栏' : '折叠右栏');
   emit('collapseSidebar');
 };
+if (dasMode) {
+  const rules = {
+    sneak: { sneakAttack: true },
+    smite: { smite: { damage: 'dnd5eactivity200' } },
+    riposte: { triggers: [{ on: 'isMissed', do: [{ type: 'use' }] }] },
+    maneuver: { rollBonus: { on: ['attack'] } },
+    'das-command': { commandStrike: { activity: 'activity-das-command' }, replacesAttack: true }
+  };
+  const api = {
+    active: dasMode !== 'standby',
+    level: () => dasReady() ? dasMode : 'full',
+    ui: {
+      budget: combatant => combatant.actor === mage ? {
+        action: true, bonus: false, reaction: true, attacks: { used: 1, granted: 3, left: 2 }
+      } : null,
+      movement: token => token.actor === mage ? { left: remainingMovement, spent: 16, allowance: 30, units: 'ft' } : null,
+      multiattackLeft: () => null,
+      cell: activity => ({
+        issues: activity.item.id === 'spell-2' ? ['DAS 测试：附赠动作已用尽'] : [],
+        cost: activity.activation.type
+      }),
+      ritual: activity => activity.item.id === 'spell-21' ? 'ritual' : 'none',
+      targeting: () => dasTargeting,
+      awaiting: () => dasAwaiting
+    },
+    content: {
+      of: item => ({ entry: dasMode === 'full' ? rules[item.id] ?? null : null }),
+      shipped: rules,
+      identifierOf: item => ({ id: item.id, from: 'item' })
+    },
+    vanilla: { use: subject => record('das.vanilla.use', subject.actor, subject.item ?? subject) }
+  };
+  game.modules.set('dnd5e-combat', { active: true, api });
+  if (dasMode === 'conflict') game.modules.set('midi-qol', { active: true });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && dasTargeting) setDasTargeting(null);
+  });
+}
 globalThis.fixture = {
   calls, warnings, dialogs, mage, familiar, guard, tokens, combat, emit,
+  setDasAwaiting(entries) {
+    dasAwaiting = entries;
+    emit('dnd5e-combat.awaiting', entries);
+  },
+  setMovement(left) {
+    remainingMovement = left;
+    emit('updateCombatant', mageCombatant);
+  },
   hold() {
     let resolve;
     const promise = new Promise(done => { resolve = done; });

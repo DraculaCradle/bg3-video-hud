@@ -70,7 +70,25 @@ npm notice
 > package
 > python3 tests/package.py
 
-player-workspace-demo-v0.2.1.zip: 15 files, 46593 bytes
+player-workspace-demo-foundry-v0.2.1.zip: 15 files, 46144 bytes
+player-workspace-demo-v0.2.1.zip: 15 files, 46804 bytes
+Archive:  artifacts/player-workspace-demo-foundry-v0.2.1.zip
+    testing: module.json              OK
+    testing: README.md                OK
+    testing: scripts/actions.js       OK
+    testing: scripts/checks.js        OK
+    testing: scripts/combat-log.js    OK
+    testing: scripts/conditions.js    OK
+    testing: scripts/das.js           OK
+    testing: scripts/main.js          OK
+    testing: scripts/model.js         OK
+    testing: scripts/panels.js        OK
+    testing: scripts/persistence.js   OK
+    testing: scripts/turn-ledger.js   OK
+    testing: scripts/ui.js            OK
+    testing: scripts/view-model.js    OK
+    testing: styles/workspace.css     OK
+No errors detected in compressed data of artifacts/player-workspace-demo-foundry-v0.2.1.zip.
 Archive:  artifacts/player-workspace-demo-v0.2.1.zip
     testing: player-workspace-demo/module.json   OK
     testing: player-workspace-demo/README.md   OK
@@ -88,7 +106,8 @@ Archive:  artifacts/player-workspace-demo-v0.2.1.zip
     testing: player-workspace-demo/scripts/view-model.js   OK
     testing: player-workspace-demo/styles/workspace.css   OK
 No errors detected in compressed data of artifacts/player-workspace-demo-v0.2.1.zip.
-122676345ac1dfaf5033ac1a1cdef81e4f148a5402ea2cf86efb9d31ed0239fe  artifacts/player-workspace-demo-v0.2.1.zip
+fc181de3f85dac41d0698391fce09b78a6fd952fb2ebfd0c437c87d21e9e0c4b  artifacts/player-workspace-demo-foundry-v0.2.1.zip
+6577b5680be1052ba61b493075b66226f8b7c81771aced42ec52175c24e1cff5  artifacts/player-workspace-demo-v0.2.1.zip
 PNG workspace-1280x720.png 1280x720
 PNG workspace-1920x1080.png 1920x1080
 PNG workspace-das-1920x1080.png 1920x1080

@@ -4,6 +4,14 @@
 
 ## 安装
 
+在 Foundry 的「附加模组 → 安装模组」中，将以下地址粘贴到「清单 URL」。
+
+```text
+https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/player-workspace/player-workspace-demo/module.json
+```
+
+### 手动安装
+
 下载 [v0.2.1 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.1.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作

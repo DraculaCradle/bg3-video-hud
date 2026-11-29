@@ -41,6 +41,8 @@
 - [视口测量 JSON](artifacts/viewport-measurements.json)
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
+- [清单 URL 安装说明](README.md#安装)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.1.zip)
 - [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.1.zip)
 
 ## 规则与实机验收边界

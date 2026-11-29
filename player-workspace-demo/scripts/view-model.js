@@ -1,40 +1,193 @@
-import { values, nativeItemVisible, groupFor, editableGroupFor, spellLevel, spellPreparedForHUD, activationTypes, usesLabel } from './model.js';
-export const categories = {all:'全部', action:'动作', bonus:'附赠动作', reaction:'反应', none:'无动作消耗', special:'特殊时机', linked:'攻击附加', other:'其他', Weapons:'武器', Spells:'法术', Features:'特性', Items:'物品'};
+import {
+  activationTypes, editableGroupFor, groupFor, hasActiveUse, manualActivities, nativeItemVisible,
+  slotPools, spellLevel, spellPreparedForHUD, usesLabel, values
+} from './model.js';
+import { canRecharge } from './actions.js';
+import { checkRows, unarmedActivity, utilityRows } from './checks.js';
+
+export const categories = {
+  all: '全部', action: '动作', bonus: '附赠动作', reaction: '反应', none: '无额外动作',
+  special: '特殊', other: '未知', legendary: '传奇动作', lair: '巢穴动作', mythic: '神话动作',
+  Favorites: '常用', Weapons: '手持武器', Spells: '法术', Features: '特性', Resources: '资源',
+  Utility: '通用动作', Checks: '检定', Items: '物品', linked: '攻击附加'
+};
+
+export const tabs = ['Favorites', 'Weapons', 'Spells', 'Features', 'Resources', 'Utility', 'Checks', 'Items', 'linked'];
+const economies = ['action', 'bonus', 'reaction', 'none', 'special', 'legendary', 'lair', 'mythic',
+  'minute', 'hour', 'day', 'crew'];
+const methodLabels = { spell: '普通法术位', pact: '契约法术位', atwill: '随意施法', innate: '天生施法', ritual: '仪式施法' };
+const periods = { minute: '分钟', hour: '小时', day: '天' };
+
 export function hpView(actor) {
-  const hp=actor?.system?.attributes?.hp ?? {};
-  const num=n=>Math.max(0,Number(n)||0);
-  const current=num(hp.value), max=num(hp.max), temp=num(hp.temp);
-  return {current,max,temp,percent:max?Math.min(100,current/max*100):0};
+  const hp = actor?.system?.attributes?.hp ?? {};
+  const num = n => Math.max(0, Number(n) || 0);
+  const current = num(hp.value), max = num(hp.max), temp = num(hp.temp);
+  return { current, max, temp, percent: max ? Math.min(100, current / max * 100) : 0 };
 }
+
+export function hpText(h) {
+  return h.current + ' / ' + h.max + (h.temp ? ' · 临时 ' + h.temp : '');
+}
+
 export function spellFlags(item) {
-  const p=item?.system?.properties;
-  const has=k=>p?.has?.(k) || (Array.isArray(p) && p.includes(k));
-  return {ritual:Boolean(has('ritual')),concentration:Boolean(has('concentration'))};
+  const properties = item.system?.properties;
+  const has = key => properties?.has?.(key) || (Array.isArray(properties) && properties.includes(key));
+  return { ritual: Boolean(has('ritual')), concentration: Boolean(has('concentration')) };
 }
-export function makeRows(actor, layout={}) {
-  const pinned=new Set(layout.pinned??[]), linked=new Set(layout.attackLinked??[]), order=new Map((layout.order??[]).map((id,i)=>[id,i]));
-  return values(actor?.items).filter(i=>i.id && nativeItemVisible(i,actor) && (groupFor(i) || (linked.has(i.id) && editableGroupFor(i)))).map(item=>{
-    const group=groupFor(item)??editableGroupFor(item), spell=group==='Spells', types=activationTypes(item);
-    return {item,id:item.id,name:String(item.name??''),group,spell,level:spell?spellLevel(item):null,
-      prepared:!spell||spellPreparedForHUD(item,actor),types,kind:types.find(t=>['action','bonus','reaction','none','special','legendary','lair','mythic'].includes(t))??'other',
-      uses:usesLabel(item),...spellFlags(item),pinned:pinned.has(item.id), linked:linked.has(item.id)};
-  }).sort((a,b)=>(order.get(a.id)??1e9)-(order.get(b.id)??1e9)||a.name.localeCompare(b.name,'zh-CN'));
+
+function spellDetails(item, actor, activities, level) {
+  const system = item.system ?? {};
+  const method = system.method ?? system.preparation?.mode;
+  const linked = system.linkedActivity;
+  const sourceItem = actor.identifiedItems?.get?.(system.sourceItem)?.first?.();
+  const source = linked?.item?.name ?? sourceItem?.name ?? system.source?.book ?? '';
+  const casting = linked ? '物品 / 能力施法' : level === 0 ? '戏法'
+    : methodLabels[method] ?? '原生施法';
+  const models = globalThis.CONFIG?.DND5E?.spellcasting;
+  const compatible = pools => pools.filter(pool => pool.level >= level && (
+    !(models?.[method]?.exclusive?.spells || models?.[pool.key === 'pact' ? 'pact' : 'spell']?.exclusive?.slots)
+    || method === (pool.key === 'pact' ? 'pact' : 'spell')
+  ));
+  const needsSlot = activities.length > 0 && activities.every(a => a.requiresSpellSlot === true
+    && a.consumption?.spellSlot !== false);
+  return {
+    method: linked ? 'linked' : level === 0 ? 'cantrip' : method,
+    source, casting, free: ['atwill', 'innate', 'ritual'].includes(method)
+      || activities.some(a => a.requiresSpellSlot === true && a.consumption?.spellSlot === false),
+    noSlot: !linked && level > 0 && needsSlot && !compatible(slotPools(actor)).some(pool => pool.value > 0)
+  };
 }
-export function filterRows(rows,{tab='all',mode='type',query='',level='all',prepared='ready',ritual=false,concentration=false,pinned=false}={}) {
-  const q=query.trim().toLocaleLowerCase();
-  return rows.filter(r=>{
-    if(pinned&&!r.pinned)return false;
-    if(q&&!r.name.toLocaleLowerCase().includes(q))return false;
-    if(tab==='linked' && !r.linked)return false;
-    if(tab!=='all' && tab!=='linked' && (mode==='economy'?(tab==='other'?r.types.some(t=>['action','bonus','reaction','none','special'].includes(t)):!r.types.includes(tab)):r.group!==tab))return false;
-    if(r.spell){
-      if(level!=='all' && r.level!==Number(level))return false;
-      if(prepared==='ready'&&!r.prepared)return false;
-      if(prepared==='unprepared'&&r.prepared)return false;
-      if(ritual&&!r.ritual)return false;
-      if(concentration&&!r.concentration)return false;
+
+export function actionLabel(row) {
+  if (row.check) return '原生掷骰';
+  if (row.pool) return row.recharge ? '资源池 · 可掷再充能' : '资源池';
+  if (row.attackReplacement) return '替换一次攻击';
+  if (row.multipleCosts) return '依所选活动';
+  const economy = row.rawKind ?? row.kind;
+  const names = periods[economy] ? (row.activationValue ?? 1) + ' ' + periods[economy]
+    : categories[economy] ?? (economy === 'crew' ? '船员动作' : '未知');
+  return names;
+}
+
+export function makeRows(actor, layout = {}) {
+  const pinned = new Set(layout.pinned ?? []);
+  const linked = new Set(layout.attackLinked ?? []);
+  const order = new Map((layout.order ?? []).map((id, index) => [id, index]));
+  return values(actor.items).filter(item => item.id && nativeItemVisible(item, actor) && (
+    groupFor(item) || (linked.has(item.id) && editableGroupFor(item))
+  )).map(item => {
+    const group = groupFor(item) ?? editableGroupFor(item);
+    const spell = group === 'Spells', level = spell ? spellLevel(item) : null;
+    const activities = manualActivities(item);
+    const types = activationTypes(item);
+    const distinct = [...new Set(types.map(type => type.startsWith('reaction') ? 'reaction' : type))];
+    const rawKind = distinct.length > 1 ? 'special' : distinct.find(type => economies.includes(type)) ?? 'other';
+    const kind = ['action', 'bonus', 'reaction', 'none', 'other'].includes(rawKind) ? rawKind : 'special';
+    const triggers = [...new Set(activities.map(a => a.activation?.condition).filter(Boolean))];
+    const activationValue = activities.find(a => a.activation?.type === rawKind)?.activation?.value;
+    return {
+      item, id: item.id, name: String(item.name ?? ''), group, spell, level, types, rawKind, kind, triggers,
+      activationValue, multipleCosts: distinct.length > 1, uses: usesLabel(item), ...spellFlags(item),
+      prepared: !spell || spellPreparedForHUD(item, actor),
+      ...(spell ? spellDetails(item, actor, activities, level) : {}),
+      pinned: pinned.has(item.id), linked: linked.has(item.id), timing: layout.attackTiming?.[item.id] ?? '',
+      active: hasActiveUse(item), activities
+    };
+  }).sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)
+    || a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id));
+}
+
+export function filterRows(rows, {
+  tab = 'all', mode = 'type', query = '', level = 'all', prepared = 'ready',
+  ritual = false, concentration = false, pinned = false, source = 'all'
+} = {}) {
+  const q = query.trim().toLocaleLowerCase();
+  return rows.filter(row => {
+    if (pinned && !row.pinned) return false;
+    if (q && ![row.name, row.source, row.casting].some(value => value?.toLocaleLowerCase().includes(q))) return false;
+    if (tab === 'linked' && !row.linked) return false;
+    if (tab !== 'all' && tab !== 'linked') {
+      if (mode === 'economy') {
+        if (tab === 'other' ? row.types?.some(t => economies.includes(t)) : !row.types?.includes(tab)) return false;
+      } else if (row.group !== tab) return false;
     }
-    return true;
+    if (!row.spell) return true;
+    if (level !== 'all' && row.level !== Number(level)) return false;
+    if (prepared === 'ready' && !row.prepared) return false;
+    if (prepared === 'unprepared' && row.prepared) return false;
+    if (ritual && !row.ritual) return false;
+    if (concentration && !row.concentration) return false;
+    return source === 'all' || (source === 'free' ? row.free : row.method === source);
   });
 }
-export function hpText(h){return h.current+' / '+h.max+(h.temp?' · 临时 '+h.temp:'');}
+
+const resourceLabels = { legact: '传奇动作', legres: '传奇抗性', lair: '巢穴动作' };
+
+export function resourceRows(actor, rows) {
+  const pools = new Map();
+  const consumers = new Map();
+  const add = (key, name, uses, img, recharge) => {
+    if (uses) pools.set(key, { id: 'pool:' + key, name, kind: 'other', pool: true, img, uses, recharge });
+  };
+  const items = values(actor.items).filter(item => nativeItemVisible(item, actor));
+  const itemRecharge = item => canRecharge(item.system?.uses) ? { item: item.id } : undefined;
+  for (const item of items.filter(item => item.type === 'feat')) {
+    add(item.id, item.name, usesLabel(item), item.img, itemRecharge(item));
+  }
+  for (const [key, resource] of Object.entries(actor.system?.resources ?? {})) {
+    if (!resource || Number(resource.max) <= 0 || !resource.max) continue;
+    add('resources.' + key, resource.label || resourceLabels[key] || key, usesLabel({ system: { uses: resource } }));
+  }
+  for (const row of rows) {
+    if (row.spell) continue;
+    const keys = new Set();
+    for (const activity of row.activities) {
+      for (const target of values(activity.consumption?.targets)) {
+        if (target.type === 'itemUses') {
+          const resource = target.target ? items.find(item => item.id === target.target) : row.item;
+          if (!resource) continue;
+          add(resource.id, resource.name, usesLabel(resource), resource.img, itemRecharge(resource));
+          keys.add(resource.id);
+        }
+        if (target.type === 'activityUses') {
+          const key = row.id + ':' + activity.id;
+          const recharge = canRecharge(activity.uses) ? { item: row.id, activity: activity.id } : undefined;
+          add(key, activity.name || row.name, usesLabel({ system: { uses: activity.uses } }), row.item.img, recharge);
+          keys.add(key);
+        }
+        if (target.type === 'attribute' && target.target) keys.add(target.target.replace(/\.value$/, ''));
+      }
+      if (['legendary', 'mythic'].includes(activity.activation?.type)) keys.add('resources.legact');
+    }
+    if (row.active && (row.uses || keys.size)) consumers.set(row.id, { ...row, resourceKeys: [...keys] });
+  }
+  return [...pools.values(), ...consumers.values()];
+}
+
+export function workspaceRows(actor, layout, localize) {
+  const items = makeRows(actor, layout);
+  const unarmed = unarmedActivity(actor);
+  const weapon = {
+    id: 'unarmed', name: '徒手打击', kind: 'action', utility: 'unarmed',
+    guidance: '可从原生装备 2024 规则合集中添加「徒手打击」，或由 GM 裁定。',
+    item: unarmed?.item
+  };
+  const weapons = items.filter(row => row.group === 'Weapons' && row.id !== unarmed?.item.id);
+  const resources = resourceRows(actor, items);
+  return {
+    items,
+    inventory: values(actor.items).filter(item => ['Weapons', 'Items'].includes(editableGroupFor(item))
+      && nativeItemVisible(item, actor)),
+    groups: {
+      Favorites: items.filter(row => row.pinned),
+      Weapons: [...weapons, weapon],
+      Spells: items.filter(row => row.spell),
+      Features: items.filter(row => row.group === 'Features' && (row.active || row.linked)),
+      Resources: resources,
+      Utility: utilityRows(),
+      Checks: checkRows(actor, globalThis.CONFIG?.DND5E, localize),
+      Items: items.filter(row => row.group === 'Items'),
+      linked: items.filter(row => row.linked)
+    }
+  };
+}

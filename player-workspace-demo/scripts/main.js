@@ -1,156 +1,749 @@
-import { MODULE_ID, values, selectActor, canUseActor, slotPools, actorStats, usesLabel, toggleId, reorder } from './model.js';
-import { useOwnedItem, endTurn, canEndTurn, restActor } from './actions.js';
+import {
+  MODULE_ID, attackTimings, canUseActor, reorder, selectActor, toggleId, values
+} from './model.js';
+import { endTurn, canEndTurn, rechargeOwned, restActor, useOwnedItem } from './actions.js';
 import { LayoutStore } from './persistence.js';
 import { portraitConditions } from './conditions.js';
 import { TurnLedger } from './turn-ledger.js';
-import { categories, makeRows, filterRows, hpView, hpText } from './view-model.js';
+import { rollCheck, signed, unarmedActivity } from './checks.js';
+import { actorWorkflows, attackChoices } from './combat-log.js';
+import { actionLabel, categories, filterRows, tabs, workspaceRows } from './view-model.js';
+import { attackPreview, rowList, sheetBody, sheetTabs, spellFilters } from './panels.js';
+import { append, button, categoryIcons, el, field, health, icon, image, labelIcon, plainText } from './ui.js';
 
-const ID=MODULE_ID, ledger=new TurnLedger();
-let root, dock, actor, token, store, active=true, queued=false, busy=false, currentKey='', sidebarObserver;
-let mode='type', tab='all', library=false, search='', level='all', prepared='ready', ritual=false, concentration=false, editing=false, statusOpen=false, linkedPending=null;
-function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;}
-function btn(label,fn,cls='',disabled=false){const b=el('button','pw-button '+cls,label);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function append(e,...children){e.append(...children.filter(Boolean));return e;}
-function image(src,cls){const i=el('img',cls);i.alt='';if(src)i.src=src;return i;}
-function warn(e){ui.notifications?.warn?.('战术工作台：'+(e?.message??e));}
-function clear(){root?.remove();root=null;dock=null;sidebarObserver?.disconnect();sidebarObserver=null;document.body.classList.remove('pw-workspace-active');}
-function fit(){if(!root)return;const bar=document.querySelector('#sidebar');const rect=bar?.getBoundingClientRect();const width=rect&&rect.width>30&&rect.left>innerWidth/2&&getComputedStyle(bar).visibility!=='hidden'?Math.min(420,Math.max(0,innerWidth-rect.left)):0;root.style.setProperty('--pw-sidebar',width+'px');}
-function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;try{render()}catch(e){clear();console.error(ID,e);warn(e)}});}
-function resetFilters(){mode='type';tab='all';library=false;search='';level='all';prepared='ready';ritual=false;concentration=false;editing=false;statusOpen=false;linkedPending=null;}
-function selectTab(t){tab=t;level='all';search='';ritual=false;concentration=false;schedule();}
-function create(){
- root=el('section','pw-root');root.id=ID;root.setAttribute('aria-label','D&D 战术工作台');
- dock=el('div','pw-dock');root.append(dock);document.body.append(root);document.body.classList.add('pw-workspace-active');
- sidebarObserver=new ResizeObserver(fit);const sidebar=document.querySelector('#sidebar');if(sidebar)sidebarObserver.observe(sidebar);fit();
+const ledger = new TurnLedger();
+const defaultFilters = () => ({ level: 'all', prepared: 'all', source: 'all', ritual: false, concentration: false });
+const glyph = { action: 'A', bonus: 'B', reaction: 'R', none: '·', special: '!', other: '?' };
+const movementNames = { walk: '步行', fly: '飞行', climb: '攀爬', swim: '游泳', burrow: '掘进' };
+const rollModes = [['normal', '正常'], ['advantage', '优势'], ['disadvantage', '劣势']];
+const utilityIcons = {
+  dash: 'person-running', dodge: 'shield', disengage: 'arrow-right-from-bracket',
+  help: 'handshake', hide: 'eye-slash', search: 'magnifying-glass', ready: 'hourglass-start',
+  influence: 'comments', study: 'book-open', utilize: 'hand', grapple: 'arrows-to-circle', unarmed: 'fist-raised'
+};
+const checkIcons = {
+  initiative: 'stopwatch', ability: 'dice-d20', save: 'shield-halved', skill: 'dice', tool: 'screwdriver-wrench',
+  toolItem: 'screwdriver-wrench', death: 'skull'
+};
+
+const state = {
+  active: true, tab: 'Weapons', page: 0, popup: '', sheet: '', minimized: false, sheetPinned: false,
+  query: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false, sheetWidth: 0, sheetHeight: 0
+};
+let root, dock, panel, float, actor, token, store, currentKey, dockPage, sidebarObserver, watching = [];
+let queued = false, focusNext;
+
+const localize = text => game.i18n?.localize?.(text) || text;
+const warn = error => globalThis.ui?.notifications?.warn?.('战术工作台：' + (error?.message ?? error));
+const refresh = () => {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    try { render(); }
+    catch (error) { clear(); console.error(MODULE_ID, error); warn(error); }
+  });
+};
+
+function selectedSubject() {
+  if (!globalThis.canvas?.ready) return {};
+  const controlled = values(canvas.tokens?.controlled);
+  const eligible = game.user.isGM ? controlled : controlled.filter(entry => !entry.document?.hidden && entry.visible !== false);
+  if (controlled.length && !eligible.length) return {};
+  const selected = selectActor(eligible, game.user);
+  return { selected, selectedToken: eligible.find(entry => entry.actor === selected) ?? null };
 }
-function openNative(){actor?.sheet?.render?.(true);}
-function stat(label,value){return append(el('div','pw-stat'),el('span','pw-muted',label),el('strong','',value));}
-function actionLabel(r){return categories[r.kind]??({legendary:'传奇动作',lair:'巢穴动作',mythic:'神话动作'}[r.kind]??'其他');}
-function opts(label,choices,value,callback){const wrap=el('label','pw-filter');wrap.append(el('span','pw-muted',label));const s=el('select');for(const [v,n] of choices){const o=el('option','',n);o.value=v;s.append(o)}s.value=value;s.onchange=()=>{callback(s.value);schedule()};wrap.append(s);return wrap;}
-function chip(label,callback,on){return btn(label,callback,'pw-chip'+(on?' pw-selected':''));}
-function statusPanel(a,t){
- const h=hpView(a), attributes=a.system?.attributes??{}, s=actorStats(a), box=el('div','pw-identity');
- const portrait=image(t?.document?.texture?.src||a.img,'pw-portrait');portrait.addEventListener('click',openNative);portrait.title='打开原生人物卡';
- const details=el('div','pw-health');const name=el('div','pw-name',a.name);
- const bar=el('div','pw-hp-bar');const fill=el('span');fill.style.width=h.percent+'%';bar.append(fill);
- const hp=append(el('div','pw-hp-numbers'),el('strong','',h.current+' / '+h.max),el('span','pw-muted',' HP'));
- if(h.temp)hp.append(el('span','pw-temp','⬡ 临时 '+h.temp));
- append(details,name,bar,hp);
- append(box,portrait,details,stat('AC',s.ac),stat('速度',attributes.movement?.walk!=null?attributes.movement.walk+' '+(attributes.movement.units||'ft'):'—'));
- const conditions=portraitConditions(a,t);
- const statuses=el('div','pw-conditions');
- for(const effect of conditions.slice(0,4)){const c=el('span','pw-condition',effect.img?'':effect.name);if(effect.img)c.append(image(effect.img));c.title=effect.name;statuses.append(c);}
- if(conditions.length>4)statuses.append(el('span','pw-muted','+'+(conditions.length-4)));
- box.append(statuses);return box;
+
+function stillSelected(subject, subjectToken) {
+  const { selected, selectedToken } = selectedSubject();
+  return selected?.uuid === subject?.uuid && selectedToken?.id === subjectToken?.id
+    && canUseActor(selected, game.user);
 }
-function resources(a){
- const box=el('div','pw-resources'), combat=game.combat;
- const economy=el('div','pw-economy');
- for(const [key,label] of [['action','动作'],['bonus','附赠'],['reaction','反应']]){
-  const s=ledger.state(a,key,combat);const b=append(el('div','pw-econ pw-'+key),el('span','pw-dot'),el('span','',label),el('strong','',combat?.started?' '+s.label:'探索'));
-  b.title='当前客户端观察到的系统使用次数，不代表规则授权的剩余次数。';economy.append(b);
- }
- const move=a.system?.attributes?.movement??{};
- const moves=Object.entries(move).filter(([k,v])=>['walk','fly','climb','swim','burrow'].includes(k)&&Number(v)>0);
- economy.append(el('span','pw-muted','移动：'+(moves.map(([k,v])=>({walk:'步行',fly:'飞行',climb:'攀爬',swim:'游泳',burrow:'掘进'}[k]+v)).join(' / ')||'—')+'（速度）'));
- box.append(economy);
- const pools=el('div','pw-slots');
- for(const p of slotPools(a)){const c=append(el('div','pw-slot'),el('span','pw-muted',p.label),el('b','',(p.value??'?')+'/'+(p.max??'?')));if(!p.value)c.classList.add('pw-empty');pools.append(c);}
- const limited=makeRows(a).filter(r=>r.group!=='Spells'&&r.uses);
- for(const r of limited.slice(0,3))pools.append(append(el('div','pw-slot pw-limited'),el('span','pw-muted',r.name),el('b','',r.uses)));
- if(limited.length>3)pools.append(btn('资源 +'+(limited.length-3),()=>{statusOpen=!statusOpen;schedule()},'pw-small'));
- const general=actorStats(a).resources;
- for(const r of general.slice(0,2))pools.append(append(el('div','pw-slot pw-limited'),el('span','pw-muted',r.label||'资源'),el('b','',(r.value??'?')+'/'+(r.max??'?'))));
- if(a.type==='npc'){const res=a.system?.resources??{};for(const [k,label] of [['legact','传奇动作'],['legres','传奇抗性']])if(res[k])pools.append(stat(label,(res[k].value??'?')+'/'+(res[k].max??'?')));}
- box.append(pools);return box;
+
+function clear() {
+  root?.remove();
+  root = dock = panel = float = dockPage = null;
+  currentKey = null;
+  sidebarObserver?.disconnect();
+  sidebarObserver = null;
+  watching = [];
+  document.body.classList.remove('pw-workspace-active');
 }
-function combatStrip(){
- const combat=game.combat;if(!combat?.started)return null;
- const strip=el('div','pw-initiative');strip.append(el('span','pw-round','第 '+combat.round+' 轮'));
- for(const c of values(combat.turns??combat.combatants)){
-  if(!game.user.isGM&&(c.hidden||c.token?.hidden))continue;
-  const b=btn('',()=>{const p=canvas.tokens?.get?.(c.tokenId);if(p&&canUseActor(p.actor,game.user))p.control({releaseOthers:true});},'pw-initiative-person'+(c.id===combat.combatant?.id?' pw-current':''),!canUseActor(c.actor,game.user));
-  append(b,image(c.img||c.token?.texture?.src||c.actor?.img,'pw-initiative-img'),el('span','',c.name||'角色'),el('b','',c.initiative??'—'));strip.append(b);
- }
- return strip;
+
+function visibleRect(node) {
+  if (!node || node.getClientRects().length === 0) return null;
+  const style = getComputedStyle(node);
+  if (style.visibility === 'hidden' || style.display === 'none') return null;
+  return node.getBoundingClientRect();
 }
-async function perform(row,event,manualLinked=false){
- if(row.linked&&!manualLinked){linkedPending=row.id;schedule();return;}
- if(busy)return;
- const subject=actor, key=currentKey;
- if(!subject||!canUseActor(subject,game.user))return;
- if(row.spell&&!row.prepared){warn('此法术未准备；请通过原生人物卡检查仪式或特殊施法资格。');subject.sheet?.render?.(true);return;}
- busy=true;try{if(currentKey!==key)return;await useOwnedItem(subject,row.id,game.user,event);}
- catch(e){warn(e)}finally{busy=false;schedule()}
+
+function fit() {
+  if (!root) return;
+  const leftNodes = [...document.querySelectorAll('#controls, #scene-controls, #ui-left .main-controls, #ui-left .sub-controls')];
+  const rightNodes = [...document.querySelectorAll('#sidebar, #sidebar-content, #sidebar-tabs')];
+  const nextWatched = [...leftNodes, ...rightNodes];
+  if (watching.length !== nextWatched.length || watching.some((node, i) => node !== nextWatched[i])) {
+    sidebarObserver.disconnect();
+    nextWatched.forEach(node => sidebarObserver.observe(node));
+    watching = nextWatched;
+  }
+  const left = Math.max(16, ...leftNodes.map(visibleRect).filter(r => r && r.width > 0 && r.left < 140
+    && r.right < innerWidth / 2).map(r => r.right + 12));
+  const right = Math.max(16, ...rightNodes.map(visibleRect).filter(r => r && r.width > 0
+    && r.left > innerWidth / 2 && r.left < innerWidth).map(r => innerWidth - r.left + 12));
+  root.style.setProperty('--pw-left', Math.ceil(left) + 'px');
+  root.style.setProperty('--pw-right', Math.ceil(right) + 'px');
+  layoutDeck();
 }
-function tile(row,a){
- const cell=el('div','pw-tile pw-'+row.kind);const b=btn('',e=>perform(row,e),'pw-use');
- b.title=row.name+' · '+actionLabel(row)+(row.spell?' · '+(row.level?row.level+'环':'戏法'):'')+(row.uses?' · '+row.uses:'');
- append(b,image(row.item.img,'pw-item-img'),append(el('div','pw-item-info'),el('strong','',row.name),el('span','pw-muted',(row.spell?(row.level?row.level+'环':'戏法')+' · ':'')+actionLabel(row)),row.uses?el('span','pw-muted',row.uses):null,row.spell&&(row.ritual||row.concentration||!row.prepared)?el('span','pw-tags',[row.ritual?'仪式':'',row.concentration?'专注':'',!row.prepared?'未准备':''].filter(Boolean).join(' · ')):null));
- const star=btn(row.pinned?'★':'☆',async()=>{try{await store.update(a,l=>({...l,pinned:toggleId(l.pinned,row.id)}));schedule()}catch(e){warn(e)}},'pw-star'+(row.pinned?' pw-star-on':''));star.title=row.pinned?'取消收藏':'收藏';
- append(cell,b,star);
- if(row.linked)cell.append(el('span','pw-linked-mark','附加'));
- if(editing){const link=btn(row.linked?'取消附加':'标记附加',async()=>{try{await store.update(a,l=>({...l,attackLinked:toggleId(l.attackLinked,row.id)}));schedule()}catch(e){warn(e)}},'pw-link-edit');link.title='仅改变显示分类，不改变行动消耗或自动化规则';cell.append(link);}
- if(editing&&row.pinned){cell.draggable=true;cell.ondragstart=e=>e.dataTransfer.setData('text/plain',row.id);cell.ondragover=e=>e.preventDefault();cell.ondrop=async e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');try{await store.update(a,l=>({...l,order:reorder([...new Set([...l.order,...l.pinned])],id,row.id)}));schedule()}catch(e){warn(e)}};}
- return cell;
+
+function create() {
+  root = el('section', 'pw-root');
+  root.id = MODULE_ID;
+  root.setAttribute('aria-label', 'D&D 战术工作台');
+  dock = el('div', 'pw-dock');
+  panel = el('div', 'pw-panel-slot');
+  float = el('div', 'pw-float-slot');
+  root.append(dock, panel, float);
+  document.body.append(root);
+  document.body.classList.add('pw-workspace-active');
+  sidebarObserver = new ResizeObserver(fit);
 }
-function filters(a,rows){
- const bar=el('div','pw-filters');
- for(const [k,label] of [['all','全部'],...(mode==='type'?[['Weapons','武器'],['Spells','法术'],['Features','能力'],['Items','物品']]:[['action','动作'],['bonus','附赠动作'],['reaction','反应'],['none','无动作'],['special','特殊'],['other','其他']]),['linked','攻击附加']])bar.append(chip(label,()=>selectTab(k),tab===k));
- bar.append(btn(mode==='type'?'按能力类型 ↔':'按行动经济 ↔',()=>{mode=mode==='type'?'economy':'type';tab='all';schedule()},'pw-mode'));
- bar.append(btn(library?'收起能力库':'完整能力库 · '+rows.length,()=>{library=!library;editing=false;schedule()},'pw-emphasis'));
- bar.append(btn(editing?'完成编辑':'编辑收藏 / 附加',()=>{editing=!editing;schedule()},'pw-small'));
- const input=el('input','pw-search');input.type='search';input.placeholder='搜索名称';input.value=search;input.setAttribute('aria-label','搜索能力');input.oninput=()=>{search=input.value;library=true;schedule()};bar.append(input);return bar;
+
+function focus(key) {
+  return [...root.querySelectorAll('[data-focus]')].find(node => node.dataset.focus === key);
 }
-function spellFilters(a){
- const wrap=el('div','pw-spell-filters');
- const levels=Array.from({length:10},(_,i)=>[String(i),i?i+'环':'戏法']);
- wrap.append(opts('环位',[['all','全部'],...levels],level,v=>level=v));
- wrap.append(opts('准备状态',[['ready','可用 / 已准备'],['all','全部法术'],['unprepared','未准备']],prepared,v=>prepared=v));
- wrap.append(chip('仪式',()=>{ritual=!ritual;schedule()},ritual),chip('专注',()=>{concentration=!concentration;schedule()},concentration));
- return wrap;
+
+function setPopup(which, target) {
+  state.pending = null;
+  state.popup = state.popup === which ? '' : which;
+  focusNext = state.popup ? target : which;
+  refresh();
 }
-function render(){
- if(!active||game.system?.id!=='dnd5e'||!canvas?.ready||game.modules.get('bg3-video-hud')?.active){clear();return;}
- const selected=values(canvas.tokens?.controlled), next=selectActor(selected,game.user,true);
- if(!next){clear();return;}
- const nextToken=selected.find(t=>t.actor===next)??null;
- const key=next.uuid+(nextToken?.id??'');if(key!==currentKey){resetFilters();currentKey=key;}
- actor=next;token=nextToken;
- if(!root)create();
- const oldInput=document.activeElement?.classList?.contains('pw-search')?document.activeElement:null;
- const cursor=oldInput?.selectionStart, previousList=dock.querySelector('.pw-grid')?.scrollTop??0;
- dock.replaceChildren();
- const initiative=combatStrip();if(initiative)dock.append(initiative);
- const head=el('div','pw-head');head.append(statusPanel(actor,token),resources(actor));
- const buttons=el('div','pw-controls');
- append(buttons,btn('人物卡 ↗',openNative),btn('属性 / 检定',openNative),btn('资源 / 状态',()=>{statusOpen=!statusOpen;schedule()}),btn('结束回合',async()=>{try{await endTurn(actor,token,game.user,game.combat)}catch(e){warn(e)}},'pw-emphasis',!canEndTurn(actor,token,game.user,game.combat)),btn('收起',()=>{active=false;clear()},'pw-small'));
- head.append(buttons);dock.append(head);
- const rows=makeRows(actor,store.read(actor));dock.append(filters(actor,rows));
- dock.classList.toggle('pw-expanded',library||editing);
- const isSpells=mode==='type'&&tab==='Spells';if(library&&isSpells)dock.append(spellFilters(actor));
- let filtered=filterRows(rows,{mode,tab,query:search,level:isSpells?level:'all',prepared:isSpells?prepared:'ready',ritual:isSpells&&ritual,concentration:isSpells&&concentration,pinned:!editing&&!library&&tab==='all'&&rows.some(r=>r.pinned)});
- const deck=el('div','pw-grid'+(library?' pw-library':''));deck.setAttribute('aria-label',library?'完整能力库':'常用能力');
- if(!library&&!editing&&tab==='all'&&!rows.some(r=>r.pinned))filtered=filtered.slice(0,12);
- for(const r of filtered)deck.append(tile(r,actor));
- if(!filtered.length)deck.append(el('div','pw-empty-message','没有匹配项目。可切换完整能力库、准备状态或搜索。'));
- dock.append(deck);deck.scrollTop=previousList;
- if(linkedPending){const row=rows.find(r=>r.id===linkedPending);if(row){const p=el('div','pw-link-popup');append(p,el('strong','',row.name+' · 攻击附加'),el('p','pw-muted','请确认已满足触发条件，且原生系统或自动化模组未结算此能力。Demo 不会自动修改上一笔攻击、伤害或动作次数。'),btn('手动调用原生活动',e=>{linkedPending=null;perform(row,e,true);schedule()},'pw-emphasis'),btn('取消',()=>{linkedPending=null;schedule()}));dock.append(p)}else linkedPending=null;}
- if(statusOpen){const p=el('div','pw-detail');p.append(el('strong','',''));p.lastChild.textContent='角色资源、状态与休息';
-  for(const r of rows.filter(x=>x.uses))p.append(stat(r.name,r.uses));
-  for(const r of actorStats(actor).resources)p.append(stat(r.label||'资源',(r.value??'?')+'/'+(r.max??'?')));
-  for(const e of portraitConditions(actor,token))p.append(el('span','pw-condition-text',e.name));
-  const traits=actor.system?.traits??{};for(const [k,label] of [['dr','抗性'],['di','免疫'],['dv','易伤'],['ci','状态免疫']])if(traits[k])p.append(stat(label,[...values(traits[k].value),traits[k].custom].filter(Boolean).map(x=>globalThis.CONFIG?.DND5E?.damageTypes?.[x]?.label??x).join('、')||'无'));
-  p.append(btn('短休',()=>restActor(actor,'short',game.user).catch(warn)),btn('长休',()=>restActor(actor,'long',game.user).catch(warn)),btn('关闭',()=>{statusOpen=false;schedule()}));dock.append(p);}
- if(oldInput){const input=dock.querySelector('.pw-search');input?.focus();try{input?.setSelectionRange(cursor,cursor)}catch{}}
- fit();
+
+function dismiss(key) {
+  state.popup = '';
+  state.pending = null;
+  focusNext = key;
+  refresh();
 }
-function toggle(){active=!active;if(active&&game.modules.get('bg3-video-hud')?.active){warn('请在测试世界手动关闭 BG3 视频界面，避免两个 HUD 重叠。');return;}schedule();}
-function autoSelect(){if(game.user.isGM||values(canvas.tokens?.controlled).length)return;const ch=game.user.character;if(!canUseActor(ch,game.user))return;const owned=values(canvas.tokens?.placeables).filter(t=>t.visible&&t.actor?.id===ch.id&&canUseActor(t.actor,game.user));if(owned.length===1)owned[0].control({releaseOthers:true});}
-Hooks.once('init',()=>game.keybindings.register(ID,'toggle',{name:'战术工作台 · 显示/隐藏',editable:[{key:'KeyW',modifiers:['Alt']}],onDown:()=>{toggle();return true}}));
-Hooks.once('ready',()=>{store=new LayoutStore(game.user);game.modules.get(ID).api={toggle,refresh:schedule};if(game.modules.get('bg3-video-hud')?.active)warn('检测到 BG3 视频界面。Demo 不自动修改模组状态，请在测试世界只启用一个。');else{autoSelect();schedule()}});
-Hooks.on('canvasReady',()=>{if(store){autoSelect();schedule()}});
-Hooks.on('canvasTearDown',()=>clear());
-for(const event of ['controlToken','updateToken','deleteToken','updateActor','deleteActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect','updateCombat','createCombat','deleteCombat','updateUser'])Hooks.on(event,()=>{if(store)schedule()});
-Hooks.on('dnd5e.postUseActivity',(activity,config,results)=>{ledger.observe(activity,config,results,game.user,game.combat);if(store)schedule()});
-window.addEventListener('resize',fit);window.addEventListener('beforeunload',clear);
+
+function setTab(tab) {
+  state.tab = tab;
+  state.page = 0;
+  refresh();
+}
+
+function openNative(subject = actor) {
+  if (!stillSelected(subject, token)) return;
+  if (typeof subject.sheet?.render === 'function') subject.sheet.render(true);
+}
+
+function openItem(item) {
+  if (!stillSelected(actor, token)) return;
+  if (typeof item.sheet?.render === 'function') item.sheet.render(true);
+  else openNative();
+}
+
+async function run(action, subject = actor, subjectToken = token) {
+  if (state.busy || !stillSelected(subject, subjectToken)) return;
+  state.busy = true;
+  try { return await action(subject, subjectToken); }
+  catch (error) { warn(error); }
+  finally { state.busy = false; refresh(); }
+}
+
+function editLayout(transform) {
+  const subject = actor, subjectToken = token;
+  if (!stillSelected(subject, subjectToken)) return;
+  return store.update(subject, transform).then(refresh).catch(warn);
+}
+
+function toggleStar(row) {
+  return editLayout(layout => ({
+    ...layout, pinned: toggleId(layout.pinned, row.id)
+  }));
+}
+
+function reorderStars(source, target, displayed) {
+  const ids = displayed.map(row => row.id);
+  if (!ids.includes(source) || !ids.includes(target)) return;
+  editLayout(layout => {
+    const known = new Set(ids);
+    const live = new Set(layout.pinned);
+    const current = [...new Set([...layout.order.filter(id => known.has(id)), ...ids])].filter(id => live.has(id));
+    return { ...layout, order: [...layout.order.filter(id => !current.includes(id)), ...reorder(current, source, target)] };
+  });
+}
+
+function openSheet(tab = 'combat') {
+  state.sheet = tab;
+  state.minimized = false;
+  refresh();
+}
+
+function selectedTargets() {
+  return values(game.user.targets).filter(target => target.visible !== false && (game.user.isGM || !target.document?.hidden))
+    .map(target => [target.id, target.name ?? target.document?.name ?? '当前目标']);
+}
+
+function setPending(row, key) {
+  const targets = selectedTargets();
+  state.pending = { row, origin: key, selection: { attack: '', target: targets.length === 1 ? targets[0][0] : '' } };
+  state.popup = 'context';
+  focusNext = 'context-attack';
+  refresh();
+}
+
+function useRow(row, event) {
+  if (state.busy || !stillSelected(actor, token)) return;
+  if (row.check) return run(subject => rollCheck(subject, game.user, row, state.rollMode));
+  if (row.inventory) return openItem(row.item);
+  if (row.pool) return row.recharge ? setPending(row, event.currentTarget?.dataset.focus) : openSheet('combat');
+  if (row.utility) {
+    if (row.utility === 'unarmed') {
+      const entry = unarmedActivity(actor);
+      if (entry) return run(subject => useOwnedItem(subject, entry.item.id, game.user, event, entry.activity.id));
+    }
+    return setPending(row, event.currentTarget?.dataset.focus);
+  }
+  if (row.linked || row.ritual || row.noSlot || (row.spell && !row.prepared) || row.activities?.length > 1
+    || !row.active || /^0\//.test(row.uses ?? '')) {
+    return setPending(row, event.currentTarget?.dataset.focus);
+  }
+  return run(subject => useOwnedItem(subject, row.id, game.user, event));
+}
+
+function speedFor(subject) {
+  const movement = subject.system?.attributes?.movement ?? {};
+  const amounts = Object.entries(movementNames).filter(([key]) => Number(movement[key]) > 0)
+    .map(([key, label]) => label + ' ' + movement[key]);
+  return amounts.length ? amounts.join(' / ') + ' ' + (movement.units || 'ft') : '—';
+}
+
+function renderIdentity(conditions) {
+  const attrs = actor.system?.attributes ?? {};
+  const node = el('div', 'pw-identity');
+  const portrait = button('打开人物卡', () => openSheet(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
+  portrait.append(image(token?.document?.texture?.src || actor.img, 'pw-portrait'));
+  const name = el('strong', 'pw-actor-name', actor.name);
+  name.title = actor.name;
+  const statuses = el('div', 'pw-badges');
+  for (const status of conditions.slice(0, 3)) {
+    const badge = el('span', 'pw-badge');
+    if (status.img) badge.append(image(status.img));
+    else badge.append(icon('circle-exclamation'));
+    badge.title = status.name;
+    badge.setAttribute('aria-label', status.name);
+    statuses.append(badge);
+  }
+  if (conditions.length > 3) {
+    statuses.append(button('状态 +' + (conditions.length - 3), () => openSheet(), {
+      iconName: 'ellipsis', iconOnly: true, key: 'more-status'
+    }));
+  }
+  const battle = game.combat?.started;
+  const status = labelIcon(battle ? 'crosshairs' : 'compass', 'pw-mode-indicator', battle ? '第 ' + game.combat.round + ' 轮' : '探索');
+  if (battle) status.title = canEndTurn(actor, token, game.user, game.combat) ? '当前角色的回合' : '其他角色的回合';
+  const ac = labelIcon('shield', 'pw-ac', String(attrs.ac?.value ?? '—'));
+  ac.title = '护甲等级';
+  const move = labelIcon('shoe-prints', 'pw-move', (attrs.movement?.walk ?? '—') + ' ' + (attrs.movement?.units || 'ft'));
+  move.title = '速度 · ' + speedFor(actor) + '。剩余移动由原生测距工具核对。';
+  const economy = el('div', 'pw-economy');
+  for (const [type, label] of [['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']]) {
+    const used = ledger.state(actor, type, game.combat).used;
+    const shape = append(el('span', 'pw-mark'), el('b', '', glyph[type]));
+    const mark = append(el('span', 'pw-economy-label pw-' + type), shape,
+      el('span', '', used == null ? '—' : used));
+    mark.title = label + (battle ? ' · 本机记录的原生活动次数' : ' · 探索中');
+    economy.append(mark);
+  }
+  return append(node,
+    append(el('div', 'pw-character'), portrait, append(el('div', 'pw-character-text'), name, health(actor))),
+    append(el('div', 'pw-summary'), ac, move, statuses),
+    append(el('div', 'pw-summary pw-at-turn'), status, economy));
+}
+
+function renderTabs(groups) {
+  const nav = el('div', 'pw-tabs');
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', '能力分类');
+  for (const [i, tab] of tabs.entries()) {
+    const label = categories[tab];
+    const count = groups[tab].length;
+    const active = state.tab === tab;
+    const tabButton = button(label + ' ' + count + ' 项', () => setTab(tab), {
+      iconName: categoryIcons[tab], iconOnly: true, pressed: active, key: 'tab:' + tab, className: 'pw-tab'
+    });
+    tabButton.dataset.tab = tab;
+    if (active) tabButton.append(el('span', 'pw-tab-title', label));
+    tabButton.append(el('span', 'pw-count', count));
+    tabButton.onkeydown = event => {
+      const offsets = { ArrowLeft: (i + tabs.length - 1) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+      if (!Object.hasOwn(offsets, event.key)) return;
+      event.preventDefault();
+      const next = tabs[offsets[event.key]];
+      focusNext = 'tab:' + next;
+      setTab(next);
+    };
+    nav.append(tabButton);
+  }
+  return nav;
+}
+
+function tile(row, displayed) {
+  const key = 'tile:' + row.id;
+  const node = button(row.name, event => useRow(row, event), { className: 'pw-tile pw-' + row.kind, key, iconOnly: true });
+  const summary = [
+    actionLabel(row), row.pool ? row.uses : row.spell && (row.level ? row.level + ' 环' : '戏法'),
+    row.spell && !row.prepared && '未准备', row.noSlot && '可用法术位不足'
+  ].filter(Boolean).join(' · ');
+  node.title = row.name + ' · ' + summary;
+  node.setAttribute('aria-description', summary);
+  const face = el('span', 'pw-art');
+  const src = row.item?.img ?? row.img;
+  if (src) face.append(image(src));
+  else face.append(icon(utilityIcons[row.utility] ?? checkIcons[row.check] ?? 'hourglass-half'));
+  if (!row.check && !row.pool) {
+    const mark = el('span', 'pw-mark', glyph[row.kind]);
+    if (row.kind === 'reaction') mark.firstChild.replaceWith(el('b', '', glyph[row.kind]));
+    mark.setAttribute('aria-hidden', 'true');
+    face.append(mark);
+  }
+  if (row.pinned) face.append(icon('star', 'pw-favorite-mark'));
+  const meta = row.pool ? row.uses : row.check ? signed(row.modifier) : '';
+  append(node, face, el('span', 'pw-tile-name', row.name), meta && el('small', 'pw-tile-fact', meta));
+  if (state.tab === 'Favorites') {
+    node.draggable = true;
+    node.ondragstart = event => event.dataTransfer.setData('application/x-player-workspace-row', row.id);
+    node.ondragover = event => event.preventDefault();
+    node.ondrop = event => {
+      event.preventDefault();
+      reorderStars(event.dataTransfer.getData('application/x-player-workspace-row'), row.id, displayed);
+    };
+  }
+  return node;
+}
+
+function layoutDeck() {
+  if (!dockPage?.lane.isConnected) return;
+  const { lane, rows, previous, next, counter } = dockPage;
+  const css = getComputedStyle(lane);
+  const cell = parseFloat(css.getPropertyValue('--pw-cell')) || 65;
+  const gap = parseFloat(css.getPropertyValue('--pw-gap')) || 6;
+  const capacity = Math.max(1, Math.floor((lane.clientWidth + gap) / (cell + gap)));
+  const pages = Math.max(1, Math.ceil(rows.length / capacity));
+  state.page = Math.max(0, Math.min(pages - 1, state.page));
+  const visible = rows.slice(state.page * capacity, (state.page + 1) * capacity);
+  const key = document.activeElement?.dataset.focus;
+  if (dockPage.capacity !== capacity || dockPage.page !== state.page) {
+    dockPage.capacity = capacity;
+    dockPage.page = state.page;
+    lane.replaceChildren(...visible.map(row => tile(row, rows)));
+    if (!visible.length) lane.append(el('span', 'pw-empty pw-empty-quick',
+      state.tab === 'Favorites' && !state.query ? '从能力库收藏项目' : '没有匹配项目'));
+    if (key?.startsWith('tile:')) focus(key)?.focus({ preventScroll: true });
+  }
+  previous.disabled = state.page === 0;
+  next.disabled = state.page >= pages - 1;
+  counter.textContent = (state.page + 1) + '/' + pages;
+  lane.dataset.pageSize = String(capacity);
+  lane.dataset.resultCount = String(rows.length);
+  lane.dataset.pageCount = String(pages);
+}
+
+function renderDeck(groups) {
+  const actions = el('div', 'pw-actions');
+  actions.append(renderTabs(groups));
+  const row = el('div', 'pw-action-row');
+  const lane = el('div', 'pw-lane');
+  lane.setAttribute('aria-label', '快捷能力');
+  const movePage = offset => {
+    state.page += offset;
+    layoutDeck();
+    if (document.activeElement === document.body || document.activeElement?.disabled) {
+      focus(offset > 0 ? 'previous' : 'next')?.focus();
+    }
+  };
+  const previous = button('上一页', () => movePage(-1), { iconName: 'chevron-left', iconOnly: true, key: 'previous' });
+  const next = button('下一页', () => movePage(1), { iconName: 'chevron-right', iconOnly: true, key: 'next' });
+  const counter = el('span', 'pw-pages');
+  counter.setAttribute('aria-live', 'polite');
+  const paginator = append(el('div', 'pw-paginator'), previous, next, counter);
+  const category = groups[state.tab];
+  const rows = filterRows(category, { query: state.query, ...(state.tab === 'Spells' ? state.filters : { prepared: 'all' }) });
+  dockPage = { lane, previous, next, counter, rows };
+  lane.onkeydown = event => {
+    if (!['PageUp', 'PageDown'].includes(event.key)) return;
+    event.preventDefault();
+    movePage(event.key === 'PageUp' ? -1 : 1);
+    lane.querySelector('.pw-tile')?.focus();
+  };
+  lane.onwheel = event => {
+    if (!event.deltaX && !event.shiftKey) return;
+    event.preventDefault();
+    const direction = Math.sign(event.deltaX || event.deltaY);
+    if (direction && !(direction > 0 ? next.disabled : previous.disabled)) movePage(direction);
+  };
+  append(row, lane, paginator);
+  return append(actions, row);
+}
+
+function renderTools(layout) {
+  const rail = el('div', 'pw-tools');
+  const buttons = el('div', 'pw-tool-buttons');
+  const openLibrary = () => setPopup('library', 'library-search');
+  const fixed = layout.initialTab === state.tab;
+  append(buttons,
+    button('搜索当前分类', () => setPopup('search', 'quick-search'), {
+      iconName: 'magnifying-glass', iconOnly: true, pressed: state.popup === 'search', key: 'search'
+    }),
+    button(fixed ? '取消固定当前分类' : '固定为默认分类', () => editLayout(prefs => ({
+      ...prefs, initialTab: fixed ? undefined : state.tab
+    })), { iconName: 'thumbtack', iconOnly: true, pressed: fixed, key: 'pin' }),
+    button('更多操作', () => setPopup('more', 'open-library'), {
+      iconName: 'ellipsis', iconOnly: true, pressed: state.popup === 'more', key: 'more'
+    }),
+    button('展开能力库', openLibrary, {
+      iconName: 'grip', iconOnly: true, pressed: state.popup === 'library', key: 'library'
+    })
+  );
+  append(rail, buttons, game.combat?.started && button('结束回合', () => run((subject, selectedToken) =>
+    endTurn(subject, selectedToken, game.user, game.combat)), {
+    disabled: !canEndTurn(actor, token, game.user, game.combat), className: 'pw-end-turn', key: 'end-turn'
+  }));
+  return rail;
+}
+
+function searchInput(key) {
+  const input = el('input', 'pw-search');
+  input.type = 'text';
+  input.placeholder = '按名称或来源搜索';
+  input.value = state.query;
+  input.autocomplete = 'off';
+  input.setAttribute('aria-label', '搜索能力');
+  input.dataset.focus = key;
+  let composing = false;
+  const update = () => { state.query = input.value; state.page = 0; refresh(); };
+  input.oncompositionstart = () => { composing = true; };
+  input.oninput = () => { if (!composing) update(); };
+  input.oncompositionend = () => { composing = false; update(); };
+  return append(el('label', 'pw-search-box'), icon('magnifying-glass'), input);
+}
+
+function setFilter(key, value) {
+  state.filters[key] = value;
+  state.page = 0;
+  refresh();
+}
+
+function setRollMode(mode) {
+  state.rollMode = mode;
+  refresh();
+}
+
+function renderMore() {
+  const node = el('section', 'pw-popup pw-more');
+  node.setAttribute('aria-label', '更多操作');
+  const ownTokens = values(canvas.tokens?.placeables).filter(entry => canUseActor(entry.actor, game.user)
+    && (game.user.isGM || (entry.visible && !entry.document?.hidden)));
+  const choices = ownTokens.map(entry => [entry.id, entry.name || entry.actor.name]);
+  append(node,
+    button('完整能力库', () => setPopup('library', 'library-search'), { iconName: 'grip', key: 'open-library' }),
+    button('编辑收藏与攻击附加', () => setPopup('edit', 'edit-items'), { iconName: 'star', key: 'edit' }),
+    button('原生人物卡', () => openNative(), { iconName: 'arrow-up-right-from-square', key: 'native' }),
+    button('收起工作台 · Alt+W', toggle, { iconName: 'chevron-down', key: 'hide' }),
+    field('检定骰式', rollModes, state.rollMode, setRollMode, 'more-roll'));
+  if (choices.length) node.append(field('切换 Token', [['', '当前 Token'], ...choices], token?.id ?? '', id => {
+    const entry = ownTokens.find(entry => entry.id === id);
+    if (entry && canUseActor(entry.actor, game.user)) entry.control({ releaseOthers: true });
+  }, 'token-picker'));
+  return node;
+}
+
+function renderLibrary(data, editing = false) {
+  const node = el('section', 'pw-popup pw-library');
+  node.setAttribute('aria-label', editing ? '编辑收藏与攻击附加' : '完整能力库');
+  const category = state.tab;
+  const byCategory = editing ? data.items : data.groups[category];
+  const rows = filterRows(byCategory, { query: state.query, ...(category === 'Spells' && !editing ? state.filters : { prepared: 'all' }) });
+  const head = append(el('div', 'pw-panel-heading'), el('h2', '', editing ? '编辑收藏与攻击附加' : categories[category] + ' · 能力库'),
+    el('span', 'pw-library-count', rows.length + ' 项'), button('关闭', () => dismiss(editing ? 'more' : 'library'), {
+      iconName: 'xmark', iconOnly: true, key: 'close-library'
+    }));
+  const scroll = el('div', 'pw-library-scroll');
+  if (editing) {
+    const favorites = data.groups.Favorites;
+    scroll.append(el('h3', '', '常用排序'), rowList(favorites, useRow, toggleStar, 'edit-favorites', (id, offset) => {
+      const index = favorites.findIndex(row => row.id === id);
+      const target = favorites[index + offset];
+      if (target) reorderStars(id, target.id, favorites);
+    }), el('h3', '', '加入常用或标记为攻击附加'));
+    for (const row of rows) {
+      const select = field('触发时机', [['', '未指定'], ...Object.entries(attackTimings)], row.timing, value => {
+        editLayout(prefs => ({ ...prefs, attackTiming: { ...prefs.attackTiming, [row.id]: value } }));
+      }, 'timing:' + row.id);
+      const linked = button('攻击附加', () => editLayout(prefs => ({
+        ...prefs, attackLinked: toggleId(prefs.attackLinked, row.id)
+      })), { pressed: row.linked, key: 'linked:' + row.id });
+      scroll.append(append(el('div', 'pw-edit-row'), el('span', 'pw-edit-name', row.name),
+        button(row.pinned ? '取消收藏 ' + row.name : '收藏 ' + row.name, () => toggleStar(row), {
+          iconName: 'star', iconOnly: true, pressed: row.pinned, key: 'edit-star:' + row.id
+        }), linked, row.linked && select));
+    }
+  } else {
+    scroll.append(rowList(rows, useRow, toggleStar, 'library'));
+  }
+  return append(node, head, searchInput(editing ? 'edit-items' : 'library-search'),
+    !editing && category === 'Spells' && spellFilters(state.filters, setFilter),
+    !editing && category === 'Checks' && field('骰式', rollModes, state.rollMode, setRollMode, 'library-roll'), scroll);
+}
+
+function renderContext() {
+  const pending = state.pending;
+  if (!pending) return null;
+  const { row, origin, selection } = pending;
+  const close = () => dismiss(origin);
+  const confirmation = action => (event, id) => {
+    const subject = actor, selectedToken = token;
+    dismiss(origin);
+    return run(() => action(subject, event, id), subject, selectedToken);
+  };
+  if (row.linked) {
+    const attacks = attackChoices(game.messages, actor, token?.document?.uuid, canvas.scene?.id, token?.id)
+      .filter(message => game.user.isGM || !message.speaker?.token || Boolean(canvas.tokens.get(message.speaker.token)?.visible));
+    const targets = selectedTargets();
+    const attack = attacks.find(message => message.id === selection.attack);
+    const uuids = new Set(values(attack?.system?.targets).map(entry => entry.token));
+    if (uuids.size) {
+      for (const entry of values(canvas.tokens?.placeables)) {
+        if (!uuids.has(entry.document?.uuid) || !entry.visible || (!game.user.isGM && entry.document?.hidden)) continue;
+        if (!targets.some(([id]) => id === entry.id)) targets.push([entry.id, entry.name]);
+      }
+    }
+    return attackPreview(row, attacks, targets, selection, (key, value) => {
+      selection[key] = value;
+      if (key === 'attack') refresh();
+    }, confirmation((subject, event, activity) => useOwnedItem(subject, row.id, game.user, event, activity)), close);
+  }
+  const node = el('section', 'pw-popup pw-context');
+  node.setAttribute('aria-label', '能力详情');
+  append(node, el('h2', '', row.name), el('p', 'pw-muted', actionLabel(row)));
+  if (row.recharge) {
+    node.append(el('p', '', row.uses + ' · 冷却中'), button('掷再充能', confirmation((subject, event) =>
+      rechargeOwned(subject, row.recharge.item, row.recharge.activity, game.user, event)), {
+      key: 'context-use', className: 'pw-primary'
+    }));
+  } else if (row.utility) {
+    const entry = row.utility === 'grapple' ? unarmedActivity(actor, true) : null;
+    append(node, el('p', '', row.guidance),
+      entry && button('调用原生擒抱 / 推撞活动', confirmation((subject, event) =>
+        useOwnedItem(subject, entry.item.id, game.user, event, entry.activity.id)), { key: 'context-use', className: 'pw-primary' }),
+      !entry && button('打开原生人物卡', () => { close(); openNative(); }, { key: 'context-use' }));
+  } else {
+    if (/^0\//.test(row.uses ?? '')) node.append(el('p', '', '有限次数已用完。原生对话框会核对消耗与例外。'));
+    if (row.spell) {
+      append(node, el('p', '', [row.casting, row.source, row.ritual && '仪式', row.concentration && '专注'].filter(Boolean).join(' · ')));
+      if (!row.prepared) node.append(el('p', '', '未准备。请在原生人物卡核对仪式、来源和特殊施法资格。'));
+      if (row.noSlot) node.append(el('p', '', '此环位或更高环位的可用法术位不足。原生施法对话框会验证适用来源与其他消耗方式。'));
+    }
+    const triggers = row.triggers.map(plainText).filter(Boolean);
+    if (triggers.length) node.append(el('p', '', triggers.join(' · ')));
+    // The raw Activity API does not itself check preparation in dnd5e 6.1.1.
+    if (row.prepared !== false && row.activities.length > 0) {
+      for (const [index, activity] of row.activities.entries()) {
+        node.append(button(activity.name || '打开原生使用对话框', confirmation((subject, event) =>
+          useOwnedItem(subject, row.id, game.user, event, activity.id)), {
+          key: index === 0 ? 'context-use' : 'activity:' + activity.id, className: 'pw-primary'
+        }));
+      }
+    } else if (row.prepared !== false) node.append(el('p', '', '当前能力没有可执行的原生活动。'));
+    node.append(button('打开原生人物卡', () => { close(); openNative(); }, { key: 'context-native' }));
+  }
+  node.append(button('取消', close, { key: 'context-cancel' }));
+  return node;
+}
+
+function openChat(id) {
+  const message = game.messages?.get?.(id) ?? values(game.messages).find(entry => entry.id === id);
+  if (message?.isContentVisible !== true || message.visible === false) return;
+  // The native message remains in chat. Draw attention to it without creating
+  // a second card or editing its content.
+  globalThis.ui?.chat?.activate?.();
+  globalThis.ui?.sidebar?.activateTab?.('chat');
+  const entry = [...document.querySelectorAll('#chat-log [data-message-id]')].find(node => node.dataset.messageId === id);
+  entry?.scrollIntoView({ block: 'nearest' });
+  if (!entry) warn('请在原生聊天栏中查找这条记录。');
+}
+
+function renderSheet(data) {
+  const card = el('section', 'pw-sheet' + (state.minimized ? ' pw-minimized' : ''));
+  card.setAttribute('aria-label', '人物卡');
+  card.dataset.pinned = String(state.sheetPinned);
+  if (state.sheetWidth) card.style.setProperty('--pw-sheet-width', state.sheetWidth + 'px');
+  if (state.sheetHeight) card.style.setProperty('--pw-sheet-height', state.sheetHeight + 'px');
+  const level = actor.system?.details?.level;
+  const classes = values(actor.classes).map(item => item.name).filter(Boolean).join(' / ');
+  const type = actor.type === 'npc' ? '生物' : [level && level + ' 级', classes || '角色'].filter(Boolean).join(' · ');
+  const title = append(el('div', 'pw-sheet-identity'), el('p', '', type), el('h2', '', actor.name));
+  title.lastChild.title = actor.name;
+  const tools = append(el('div', 'pw-sheet-tools'),
+    button('原生人物卡', () => openNative(), { iconName: 'arrow-up-right-from-square', iconOnly: true, key: 'sheet-native' }),
+    button(state.sheetPinned ? '解锁人物卡尺寸' : '固定人物卡尺寸', () => { state.sheetPinned = !state.sheetPinned; refresh(); }, {
+      iconName: 'thumbtack', iconOnly: true, key: 'sheet-pin', pressed: state.sheetPinned
+    }),
+    button(state.minimized ? '还原人物卡' : '最小化人物卡', () => { state.minimized = !state.minimized; refresh(); }, {
+      iconName: state.minimized ? 'window-maximize' : 'minus', iconOnly: true, key: 'sheet-minimize'
+    }),
+    button('关闭人物卡', () => { state.sheet = ''; focusNext = 'portrait'; refresh(); }, {
+      iconName: 'xmark', iconOnly: true, key: 'sheet-close'
+    }));
+  card.append(append(el('header', 'pw-sheet-header'), image(actor.img, 'pw-sheet-art'), title, tools));
+  if (state.minimized) return card;
+  const nav = el('nav', 'pw-sheet-tabs');
+  nav.setAttribute('aria-label', '人物卡页面');
+  for (const [key, [label, iconName]] of Object.entries(sheetTabs)) {
+    nav.append(button(label, () => openSheet(key), { iconName, pressed: state.sheet === key, key: 'sheet-tab:' + key }));
+  }
+  card.append(nav, append(el('div', 'pw-sheet-body'), ...sheetBody(state.sheet, {
+    ...data, actor, rollMode: state.rollMode, query: state.query, filters: state.filters, setFilter, setRollMode,
+    handle: useRow, star: toggleStar, search: searchInput, openNative, openChat, speed: speedFor(actor),
+    rest: kind => run(subject => restActor(subject, kind, game.user))
+  })));
+  if (!state.sheetPinned) {
+    const handle = el('span', 'pw-resize-sheet');
+    handle.title = '拖拽调整人物卡尺寸';
+    handle.onpointerdown = event => {
+      handle.setPointerCapture(event.pointerId);
+      const { width, height } = card.getBoundingClientRect();
+      const { clientX, clientY, pointerId } = event;
+      handle.onpointermove = move => {
+        if (move.pointerId !== pointerId) return;
+        state.sheetWidth = Math.max(340, Math.min(panel.clientWidth, width + clientX - move.clientX));
+        state.sheetHeight = Math.max(240, Math.min(innerHeight - 178, height + clientY - move.clientY));
+        card.style.setProperty('--pw-sheet-width', state.sheetWidth + 'px');
+        card.style.setProperty('--pw-sheet-height', state.sheetHeight + 'px');
+      };
+      handle.onlostpointercapture = () => { handle.onpointermove = null; };
+    };
+    card.append(handle);
+  }
+  return card;
+}
+
+function render() {
+  if (!state.active || game.system?.id !== 'dnd5e' || game.modules.get('bg3-video-hud')?.active) return clear();
+  const { selected, selectedToken } = selectedSubject();
+  if (!selected) return clear();
+  actor = selected;
+  token = selectedToken;
+  const layout = store.read(actor);
+  const key = actor.uuid + ':' + (token?.id ?? '');
+  if (key !== currentKey) {
+    Object.assign(state, {
+      tab: layout.initialTab ?? 'Weapons', page: 0, query: '', popup: '', filters: defaultFilters(),
+      pending: null, rollMode: 'normal'
+    });
+    currentKey = key;
+  }
+  if (!root) create();
+  const focused = document.activeElement;
+  const focusKey = focused?.dataset.focus;
+  const caret = focused?.tagName === 'INPUT' && [focused.selectionStart, focused.selectionEnd];
+  const position = selector => root.querySelector(selector)?.scrollTop ?? 0;
+  const libraryScroll = position('.pw-library-scroll'), sheetScroll = position('.pw-sheet-body');
+  const data = workspaceRows(actor, layout, localize);
+  const conditions = portraitConditions(actor, token);
+  if (actor.concentration?.effects?.size && !conditions.some(status => status.key === 'status.concentrating'
+    || status.name === localize('DND5E.Concentrating'))) {
+    conditions.unshift({ key: 'concentration', name: '专注' });
+  }
+  const log = actorWorkflows(game.messages, actor, token, canvas.scene?.id);
+  for (const row of data.groups.Resources) {
+    if (row.pool) continue;
+    const pools = data.groups.Resources.filter(entry => entry.pool && row.resourceKeys.includes(entry.id.slice(5)));
+    row.resourceLabels = pools.map(pool => pool.name + ' ' + pool.uses);
+  }
+  const context = { ...data, conditions, log };
+  dock.replaceChildren(renderIdentity(conditions), renderDeck(data.groups), renderTools(layout));
+  if (state.popup === 'more') float.replaceChildren(renderMore());
+  else if (state.popup === 'library' || state.popup === 'edit') float.replaceChildren(renderLibrary(data, state.popup === 'edit'));
+  else if (state.popup === 'search') float.replaceChildren(append(el('section', 'pw-popup pw-quick-search'),
+    searchInput('quick-search'), button('清空搜索', () => { state.query = ''; state.page = 0; refresh(); }, {
+      iconName: 'eraser', iconOnly: true, key: 'clear-search'
+    }), button('关闭搜索', () => dismiss('search'), { iconName: 'xmark', iconOnly: true, key: 'close-search' })));
+  else if (state.popup === 'context') {
+    const popup = renderContext();
+    float.replaceChildren(...[popup].filter(Boolean));
+  } else float.replaceChildren();
+  panel.replaceChildren(...(state.sheet ? [renderSheet(context)] : []));
+  fit();
+  for (const [selector, scroll] of [['.pw-library-scroll', libraryScroll], ['.pw-sheet-body', sheetScroll]]) {
+    const entry = root.querySelector(selector);
+    if (entry && (selector !== '.pw-sheet-body' || !focusKey?.startsWith('sheet-tab:') || focusNext === focusKey)) {
+      entry.scrollTop = scroll;
+    }
+  }
+  const restore = focus(focusNext ?? focusKey) ?? (focusNext === 'context-attack' ? focus('context-use') : null);
+  focusNext = null;
+  if (restore) {
+    restore.focus({ preventScroll: true });
+    if (caret && restore === focus(focusKey) && restore.tagName === 'INPUT') restore.setSelectionRange(...caret);
+  }
+}
+
+function toggle() {
+  if (game.modules.get('bg3-video-hud')?.active) {
+    warn('BG3 视频界面正在运行。请在测试世界启用其中一个工作台。');
+    return;
+  }
+  state.active = !state.active;
+  if (!state.active) clear();
+  else refresh();
+}
+
+function autoSelect() {
+  if (!globalThis.canvas?.ready || game.user.isGM || values(canvas.tokens?.controlled).length) return;
+  const assigned = game.user.character;
+  if (!canUseActor(assigned, game.user)) return;
+  const owned = values(canvas.tokens?.placeables).filter(t => t.visible && !t.document?.hidden
+    && t.actor?.id === assigned.id && canUseActor(t.actor, game.user));
+  if (owned.length === 1) owned[0].control({ releaseOthers: true });
+}
+
+Hooks.once('init', () => game.keybindings.register(MODULE_ID, 'toggle', {
+  name: '战术工作台 · 显示/隐藏', editable: [{ key: 'KeyW', modifiers: ['Alt'] }],
+  onDown: () => { toggle(); return true; }
+}));
+Hooks.once('ready', () => {
+  store = new LayoutStore(game.user);
+  game.modules.get(MODULE_ID).api = { toggle, refresh };
+  if (!game.modules.get('bg3-video-hud')?.active) {
+    autoSelect();
+    refresh();
+  }
+});
+Hooks.on('canvasReady', () => { if (store) { autoSelect(); refresh(); } });
+Hooks.on('canvasTearDown', clear);
+for (const event of [
+  'controlToken', 'updateToken', 'deleteToken', 'updateActor', 'deleteActor', 'createItem', 'updateItem', 'deleteItem',
+  'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect', 'updateCombat', 'createCombat', 'deleteCombat',
+  'updateUser', 'createChatMessage', 'updateChatMessage', 'deleteChatMessage', 'targetToken'
+]) Hooks.on(event, () => { if (store) refresh(); });
+Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
+  ledger.observe(activity, config, results, game.user, game.combat);
+  if (store) refresh();
+});
+Hooks.on('renderSidebar', fit);
+Hooks.on('collapseSidebar', fit);
+window.addEventListener('resize', fit);
+window.addEventListener('beforeunload', clear);
+document.addEventListener('transitionend', event => {
+  if (watching.some(node => node === event.target || node.contains(event.target))) fit();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !root?.contains(document.activeElement)) return;
+  if (state.popup) {
+    event.stopPropagation();
+    dismiss(state.pending?.origin ?? (state.popup === 'edit' || state.popup === 'more' ? 'more' : state.popup));
+  }
+});

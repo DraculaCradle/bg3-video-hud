@@ -1,0 +1,286 @@
+const handlers = new Map();
+function hook(name, handler, once = false) {
+  const entries = handlers.get(name) ?? [];
+  handlers.set(name, [...entries, { handler, once }]);
+}
+function emit(name, ...args) {
+  const entries = handlers.get(name) ?? [];
+  handlers.set(name, entries.filter(entry => !entry.once));
+  for (const { handler } of entries) handler(...args);
+}
+
+const params = new URLSearchParams(location.search);
+const spellCount = Number(params.get('spells') ?? 120);
+const flagsKey = 'player-workspace-fixture';
+const calls = [];
+const warnings = [];
+const dialogs = [];
+let held;
+function record(name, actor, item, activity) {
+  calls.push({ name, actor: actor?.id, item: item?.id, activity: activity?.id });
+  if (held) return held.promise;
+  return Promise.resolve(undefined);
+}
+const avatar = '/tests/fixture/portrait.webp';
+
+await document.fonts.load('900 16px "Font Awesome 6 Free"');
+function art(glyph, hue) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(28, 16, 0, 35, 32, 44);
+  gradient.addColorStop(0, 'hsl(' + hue + ' 48% 44%)');
+  gradient.addColorStop(1, 'hsl(' + hue + ' 34% 12%)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.strokeStyle = '#fff2c957';
+  ctx.strokeRect(4.5, 4.5, 55, 55);
+  ctx.font = '900 30px "Font Awesome 6 Free"';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f4dfb6';
+  ctx.fillText(String.fromCodePoint(glyph), 32, 33);
+  return canvas.toDataURL();
+}
+
+const arts = [
+  [0xf06d, 13], [0xf2dc, 195], [0xf0e7, 42], [0xf186, 270], [0xf0c2, 207], [0xf0d0, 157],
+  [0xf6d7, 146], [0xf6cf, 17], [0xf121, 287], [0xf140, 181], [0xf521, 38], [0xf043, 202]
+].map(([glyph, hue]) => art(glyph, hue));
+const weaponArt = art(0xf024, 35);
+const featureArt = art(0xf3a5, 135);
+const potionArt = art(0xf0c3, 354);
+const summonArt = art(0xf1b0, 153);
+const guardArt = art(0xf132, 2);
+const conditionArt = art(0xf005, 208);
+
+function item(actor, id, name, type, system = {}, activation = 'action', img = featureArt, options = {}) {
+  const part = {
+    id, name, type, img, actor, system: { ...system },
+    use(config) { return record('item.use', actor, part, config?.event); },
+    sheet: { render() { calls.push({ name: 'item.sheet', actor: actor.id, item: id }); } }
+  };
+  const ability = {
+    id: options.activityId ?? 'activity-' + id,
+    name: options.activityName ?? '',
+    type: options.activityType ?? 'utility', activation: { type: activation, condition: options.trigger },
+    actor, item: part, requiresSpellSlot: options.slot, consumption: options.consumption ?? { targets: [] },
+    attack: options.attack, canUse: true,
+    use() { return record('activity.use', actor, part, ability); }
+  };
+  part.system.activities = new Map(options.passive ? [] : [[ability.id, ability]]);
+  return part;
+}
+
+function actor(id, name, owned, img = avatar) {
+  const actor = {
+    id, name, uuid: 'Actor.' + id, type: owned ? 'character' : 'npc', img,
+    testUserPermission() { return owned || game.user.isGM; },
+    system: {
+      attributes: {
+        hp: { value: 86, max: 104, temp: 18 }, ac: { value: 18 },
+        movement: { walk: 30, fly: 60, units: 'ft' }, init: { total: 4 },
+        death: { success: 0, failure: 0 }, spell: { attack: 9, dc: 17 }, inspiration: true
+      },
+      abilities: Object.fromEntries(['str', 'dex', 'con', 'int', 'wis', 'cha'].map((key, n) => [key,
+        { value: 10 + n * 2, mod: n, check: { value: n }, save: { value: n + (n === 4 ? 5 : 0) } }])),
+      skills: Object.fromEntries(['acr','ani','arc','ath','dec','his','ins','itm','inv','med','nat','prc','prf','per','rel','slt','ste','sur']
+        .map((key, n) => [key, { total: n % 8 }])),
+      tools: { thief: { total: 7 } },
+      resources: { focus: { label: '专注点', value: 4, max: 6 } },
+      spells: Object.fromEntries([...Array.from({ length: 9 }, (_, i) => [
+        'spell' + (i + 1), { type: 'spell', level: i + 1, value: i < 4 ? 2 : 1, max: i === 0 ? 4 : i < 4 ? 3 : 1 }
+      ]), ['pact', { type: 'pact', level: 5, value: 1, max: 2 }]]),
+      details: { level: 15, biography: { value: '<p>追踪修道院中庭的符文，找到北门通道。</p>' } }
+    },
+    statuses: new Set(), items: new Map(), temporaryEffects: [],
+    sheet: { render() { calls.push({ name: 'actor.sheet', actor: id }); } }
+  };
+  for (const method of [
+    'rollInitiativeDialog', 'rollAbilityCheck', 'rollSavingThrow', 'rollSkill', 'rollToolCheck', 'rollDeathSave',
+    'shortRest', 'longRest'
+  ]) actor[method] = (config, dialog) => {
+    calls.push({ name: method, actor: id, config, dialog });
+    return Promise.resolve(null);
+  };
+  return actor;
+}
+
+const longName = '璃安娜·银梧桐守望者与群星档案院第七席';
+const mage = actor('mage', longName, true);
+mage.classes = { primary: { name: spellCount === 120 ? '法师' : '牧师' } };
+mage.temporaryEffects.push({ id: 'fx1', name: '防护结界', img: conditionArt, active: true });
+mage.concentration = { effects: new Set(['fx1']) };
+const familiar = actor('familiar', '灰羽 · 魔宠', true, summonArt);
+familiar.type = 'npc';
+familiar.system.attributes.hp = { value: 5, max: 5, temp: 0 };
+familiar.system.resources = { legact: { value: 2, max: 3 }, legres: { value: 1, max: 3 } };
+familiar.system.spells = {};
+familiar.items.set('lair', item(familiar, 'lair', '巢穴动作', 'feat', {}, 'lair'));
+const recharge = item(familiar, 'breath', '再充能吐息', 'feat', { uses: {
+  value: 0, max: 1, recovery: [{ period: 'recharge' }],
+  rollRecharge(config) {
+    calls.push({ name: 'rollRecharge', actor: 'familiar', apply: config.apply });
+    return Promise.resolve(null);
+  }
+} });
+familiar.items.set(recharge.id, recharge);
+const guard = actor('guard', '中庭石卫', false, guardArt);
+const missing = actor('hidden', '不可见石卫', false, guardArt);
+const spellNames = [
+  '火焰箭', '魔法飞弹', '迷踪步', '火球术', '高等隐形术', '力场墙', '连锁闪电', '传送术', '迷宫术', '时间停止',
+  '霜噬', '护盾术', '镜影术', '反制法术', '放逐术', '传送法阵', '解离术', '虹光喷射', '心灵屏障', '预警术',
+  '照明术', '侦测魔法', '隐形术', '飞行术', '任意门', '寒冰锥', '真知术', '以太化', '反魔法力场', '星界投射'
+];
+for (let i = 0; i < spellCount; i++) {
+  const level = i % 10;
+  const method = i === 12 ? 'pact' : i === 25 ? 'atwill' : 'spell';
+  const id = 'spell-' + i;
+  const name = i === 39 ? '恒星仪礼：月影回响与无垠天空之门' : (spellNames[i] ?? '秘典法术 ' + String(i).padStart(3, '0'));
+  const prepared = i === 1 ? 0 : i % 7 === 0 ? 2 : 1;
+  mage.items.set(id, item(mage, id, name, 'spell', {
+    level, method, canPrepare: method !== 'atwill', prepared,
+    source: { book: i < 30 ? '奥术研习' : '修道院秘典' },
+    properties: new Set([i === 21 ? 'ritual' : '', i === 4 ? 'concentration' : ''])
+  }, i === 2 ? 'bonus' : [11, 13].includes(i) ? 'reaction' : i === 21 ? 'minute' : 'action', arts[i % arts.length], {
+    slot: level > 0 && method !== 'atwill', consumption: { targets: [], spellSlot: i !== 26 }
+  }));
+}
+mage.items.set('rapier', item(mage, 'rapier', '精锻细剑', 'weapon', { equipped: true }, 'action', weaponArt, { activityType: 'attack' }));
+mage.items.set('unarmed', item(mage, 'unarmed', '徒手打击', 'weapon', { equipped: true }, 'action', art(0xf255, 26), {
+  activityId: 'X96HnXRaVti0SXqJ', activityType: 'attack', attack: { type: { classification: 'unarmed' } }
+}));
+const unarmed = mage.items.get('unarmed');
+unarmed._stats = { compendiumSource: 'Compendium.dnd5e.equipment24.Item.phbUnarmedStrike' };
+unarmed.system.activities.set('Z288a0QXgaNbdZmP', {
+  id: 'Z288a0QXgaNbdZmP', name: '擒抱 / 推撞', type: 'save', activation: { type: 'action' },
+  use() { return record('activity.use', mage, unarmed, this); }
+});
+mage.items.set('focus', item(mage, 'focus', '优势骰', 'feat', { uses: { value: 3, max: 5 } }, '', featureArt, { passive: true }));
+mage.items.set('maneuver', item(mage, 'maneuver', '精准攻击', 'feat', {}, 'none', featureArt, {
+  trigger: '攻击掷骰未命中后', consumption: { targets: [{ type: 'itemUses', target: 'focus' }] }
+}));
+mage.items.set('sneak', item(mage, 'sneak', '偷袭', 'feat', {}, 'none', arts[3], { trigger: '符合资格的攻击命中后，每个 turn 一次' }));
+mage.items.set('riposte', item(mage, 'riposte', '反击', 'feat', {}, 'reaction', arts[2], { trigger: '被近战攻击且未命中后' }));
+mage.items.set('smite', item(mage, 'smite', '神圣斩', 'feat', {}, 'bonus', arts[10], { trigger: '近战武器或徒手打击命中后' }));
+mage.items.set('potion', item(mage, 'potion', '高等治疗药水', 'consumable', { quantity: 3, uses: { value: 1, max: 1 } }, 'bonus', potionArt));
+mage.items.set('rope', item(mage, 'rope', '丝绳', 'loot', { quantity: 1 }, '', potionArt, { passive: true }));
+mage.items.set('internal', item(mage, 'internal', '隐藏法术缓存', 'spell', { level: 1 }, 'action', potionArt));
+mage.items.get('internal').flags = { dnd5e: { cachedFor: '.Item.hidden.Activity.hidden' } };
+
+function token(subject, id, x, y, hidden = false) {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.className = 'map-token' + (subject === guard ? ' enemy' : '');
+  node.dataset.token = id;
+  node.hidden = hidden;
+  node.style.left = x + '%';
+  node.style.top = y + '%';
+  const img = document.createElement('img');
+  const label = document.createElement('b');
+  label.textContent = subject === mage ? '璃安娜' : subject.name;
+  img.src = subject.img;
+  img.alt = '';
+  node.append(img, label);
+  document.querySelector('#board').append(node);
+  const token = {
+    id, name: subject.name, actor: subject, visible: !hidden,
+    document: { hidden, texture: { src: subject.img } },
+    control() {
+      canvas.tokens.controlled = [token];
+      document.querySelectorAll('[data-token]').forEach(entry => entry.setAttribute('aria-pressed', String(entry === node)));
+      emit('controlToken', token, true);
+    }
+  };
+  node.onclick = event => {
+    event.stopPropagation();
+    token.control();
+  };
+  return token;
+}
+
+const mageToken = token(mage, 'mage-token', 34, 59);
+const familiarToken = token(familiar, 'familiar-token', 41, 52);
+const guardToken = token(guard, 'guard-token', 57, 42);
+const hiddenToken = token(missing, 'hidden-token', 62, 45, true);
+const tokens = [mageToken, familiarToken, guardToken, hiddenToken];
+const mageCombatant = { id: 'combatant-mage', actor: mage, tokenId: mageToken.id, isOwner: true, initiative: 18 };
+const guardCombatant = { id: 'combatant-guard', actor: guard, tokenId: guardToken.id, isOwner: false, initiative: 12 };
+const combat = {
+  id: 'combat', started: params.get('exploration') !== '1', round: 3, turn: 0, combatant: mageCombatant,
+  turns: [mageCombatant, guardCombatant],
+  async nextTurn() {
+    calls.push({ name: 'nextTurn' });
+    this.turn = 1;
+    this.combatant = guardCombatant;
+    emit('updateCombat', this);
+  }
+};
+const messages = new Map();
+const speaker = { actor: mage.id, token: mageToken.id, scene: 'fixture' };
+messages.set('usage-example', {
+  id: 'usage-example', type: 'usage', title: '火焰箭', speaker, isContentVisible: true, visible: true
+});
+messages.set('attack-example', {
+  id: 'attack-example', type: 'attack', title: '火焰箭 · 攻击', speaker, isContentVisible: true, visible: true,
+  system: { origin: messages.get('usage-example') }
+});
+messages.set('private-example', {
+  id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
+});
+globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook };
+globalThis.canvas = { ready: true, scene: { id: 'fixture' }, tokens: {
+  controlled: [], placeables: tokens, get: id => tokens.find(token => token.id === id)
+} };
+globalThis.CONFIG = { DND5E: { tools: { thief: { label: '盗贼工具' } } } };
+globalThis.ui = { notifications: { warn: message => warnings.push(message) }, chat: { activate() {} } };
+const user = {
+  id: 'fixture-user', character: mage, isGM: false, targets: new Set([guardToken, hiddenToken]),
+  getFlag() { return JSON.parse(localStorage.getItem(flagsKey) ?? '{}'); },
+  async setFlag(scope, path, data) {
+    const flags = user.getFlag();
+    flags[path.split('.')[1]] = data;
+    localStorage.setItem(flagsKey, JSON.stringify(flags));
+    emit('updateUser', user);
+  }
+};
+globalThis.game = {
+  user, modules: new Map([['player-workspace-demo', {}]]), combat, messages, system: { id: 'dnd5e', version: '6.1.1' },
+  i18n: { localize: key => key }, keybindings: { register(scope, key, config) {
+    window.addEventListener('keydown', event => {
+      if (event.altKey && event.code === 'KeyW') { event.preventDefault(); config.onDown(); }
+    });
+  } }
+};
+document.querySelector('#board').onclick = () => {
+  calls.push({ name: 'map.click' });
+};
+document.querySelector('#left-toggle').onclick = event => {
+  const expanded = event.currentTarget.parentElement.classList.toggle('expanded');
+  event.currentTarget.setAttribute('aria-label', expanded ? '折叠左栏' : '展开左栏');
+};
+document.querySelector('#right-toggle').onclick = event => {
+  const collapsed = document.querySelector('#sidebar').classList.toggle('collapsed');
+  event.currentTarget.setAttribute('aria-label', collapsed ? '展开右栏' : '折叠右栏');
+  emit('collapseSidebar');
+};
+globalThis.fixture = {
+  calls, warnings, dialogs, mage, familiar, guard, tokens, combat, emit,
+  hold() {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    held = { promise, resolve };
+  },
+  cancel() { held?.resolve(undefined); held = null; },
+  setHp(value, max, temp) {
+    mage.system.attributes.hp = { value, max, temp };
+    emit('updateActor', mage);
+  },
+  clearSlots() {
+    for (const pool of Object.values(mage.system.spells)) pool.value = 0;
+    emit('updateActor', mage);
+  }
+};
+await import('/scripts/main.js');
+emit('init');
+emit('ready');

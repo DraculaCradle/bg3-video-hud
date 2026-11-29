@@ -1,0 +1,81 @@
+
+> check
+> for file in scripts/*.js tests/*.js tests/*.mjs tests/fixture/*.js; do node --check "$file" || exit; done
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> test
+> node --test tests/*.test.js
+
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (1.768861ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (1.924135ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.37143ms)
+✔ checks use prepared native values and do not call actors without ownership (0.477753ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (0.697793ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (1.032244ms)
+✔ temporary HP stays separate from normal health (1.787495ms)
+✔ zero HP with temp HP is not shown as healed (0.244128ms)
+✔ large spell library, filters and independent action modes (0.979536ms)
+✔ owned actor item groups use real documents (3.432695ms)
+✔ action cost and attack-linked timing are independent classifications (0.729854ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 220.595088
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> test:browser
+> node tests/browser.mjs
+
+Chromium 156.0.8078.79
+PASS 1280×720 · 八个分类、动态数量、键盘和单排分页遍历 120 个法术
+PASS 1280×720 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
+PASS 1280×720 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
+PASS 1280×720 · 攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合
+PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载错误
+PASS 1920×1080 · 八个分类、动态数量、键盘和单排分页遍历 200 个法术
+PASS 1920×1080 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
+PASS 1920×1080 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
+PASS 1920×1080 · 攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合
+PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载错误
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> package
+> python3 tests/package.py
+
+player-workspace-demo-v0.2.0.zip: 14 files, 41732 bytes
+Archive:  artifacts/player-workspace-demo-v0.2.0.zip
+    testing: player-workspace-demo/module.json   OK
+    testing: player-workspace-demo/README.md   OK
+    testing: player-workspace-demo/scripts/actions.js   OK
+    testing: player-workspace-demo/scripts/checks.js   OK
+    testing: player-workspace-demo/scripts/combat-log.js   OK
+    testing: player-workspace-demo/scripts/conditions.js   OK
+    testing: player-workspace-demo/scripts/main.js   OK
+    testing: player-workspace-demo/scripts/model.js   OK
+    testing: player-workspace-demo/scripts/panels.js   OK
+    testing: player-workspace-demo/scripts/persistence.js   OK
+    testing: player-workspace-demo/scripts/turn-ledger.js   OK
+    testing: player-workspace-demo/scripts/ui.js   OK
+    testing: player-workspace-demo/scripts/view-model.js   OK
+    testing: player-workspace-demo/styles/workspace.css   OK
+No errors detected in compressed data of artifacts/player-workspace-demo-v0.2.0.zip.
+e9b34976268b7c4ccfb51b2699ec0df2f05bedf39d3cd2b68eb4d44a98c02e2b  artifacts/player-workspace-demo-v0.2.0.zip
+PNG workspace-1280x720.png 1280x720
+PNG workspace-1920x1080.png 1920x1080

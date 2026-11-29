@@ -1,0 +1,549 @@
+{
+  "chromium": "156.0.8078.79",
+  "environment": "Chromium with mock Foundry fixture",
+  "results": [
+    {
+      "viewport": "1280×720",
+      "spells": 120,
+      "categoryCounts": {
+        "Weapons": 2,
+        "Spells": 120,
+        "Features": 4,
+        "Resources": 4,
+        "Utility": 11,
+        "Checks": 33,
+        "Items": 1,
+        "linked": 0
+      },
+      "ordinary": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 66,
+          "y": 585,
+          "width": 902,
+          "height": 118,
+          "right": 968,
+          "bottom": 703
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 980,
+          "y": 15,
+          "width": 284,
+          "height": 689,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 268,
+          "y": 627,
+          "width": 571,
+          "height": 66,
+          "right": 839,
+          "bottom": 693
+        },
+        "sheet": null,
+        "library": null,
+        "total": 2,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 2,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "expanded": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 171,
+          "y": 585,
+          "width": 797,
+          "height": 118,
+          "right": 968,
+          "bottom": 703
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 143,
+          "height": 176,
+          "right": 159,
+          "bottom": 245
+        },
+        "right": {
+          "x": 980,
+          "y": 15,
+          "width": 284,
+          "height": 689,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 373,
+          "y": 627,
+          "width": 466,
+          "height": 66,
+          "right": 839,
+          "bottom": 693
+        },
+        "sheet": null,
+        "library": null,
+        "total": 120,
+        "pages": 18,
+        "pageSize": 7,
+        "tiles": 7,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "collapsed": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 171,
+          "y": 585,
+          "width": 930,
+          "height": 118,
+          "right": 1101,
+          "bottom": 703
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 143,
+          "height": 176,
+          "right": 159,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1224,
+          "y": 15,
+          "width": 40,
+          "height": 142,
+          "right": 1264,
+          "bottom": 157
+        },
+        "lane": {
+          "x": 373,
+          "y": 627,
+          "width": 599,
+          "height": 66,
+          "right": 972,
+          "bottom": 693
+        },
+        "sheet": null,
+        "library": null,
+        "total": 120,
+        "pages": 14,
+        "pageSize": 9,
+        "tiles": 3,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "both": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 66,
+          "y": 585,
+          "width": 902,
+          "height": 118,
+          "right": 968,
+          "bottom": 703
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 980,
+          "y": 15,
+          "width": 284,
+          "height": 689,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 268,
+          "y": 627,
+          "width": 571,
+          "height": 66,
+          "right": 839,
+          "bottom": 693
+        },
+        "sheet": {
+          "x": 523,
+          "y": 85,
+          "width": 445,
+          "height": 488,
+          "right": 968,
+          "bottom": 573
+        },
+        "library": {
+          "x": 66,
+          "y": 85,
+          "width": 445,
+          "height": 488,
+          "right": 511,
+          "bottom": 573
+        },
+        "total": 120,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "capture": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 66,
+          "y": 585,
+          "width": 902,
+          "height": 118,
+          "right": 968,
+          "bottom": 703
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 980,
+          "y": 15,
+          "width": 284,
+          "height": 689,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 268,
+          "y": 627,
+          "width": 571,
+          "height": 66,
+          "right": 839,
+          "bottom": 693
+        },
+        "sheet": null,
+        "library": null,
+        "total": 120,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      }
+    },
+    {
+      "viewport": "1920×1080",
+      "spells": 200,
+      "categoryCounts": {
+        "Weapons": 2,
+        "Spells": 200,
+        "Features": 4,
+        "Resources": 4,
+        "Utility": 11,
+        "Checks": 33,
+        "Items": 1,
+        "linked": 0
+      },
+      "ordinary": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 66,
+          "y": 945,
+          "width": 930,
+          "height": 118,
+          "right": 996,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1620,
+          "y": 15,
+          "width": 284,
+          "height": 1049,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 285,
+          "y": 987,
+          "width": 577,
+          "height": 66,
+          "right": 862,
+          "bottom": 1053
+        },
+        "sheet": null,
+        "library": null,
+        "total": 2,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 2,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "expanded": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 171,
+          "y": 945,
+          "width": 930,
+          "height": 118,
+          "right": 1101,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 143,
+          "height": 176,
+          "right": 159,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1620,
+          "y": 15,
+          "width": 284,
+          "height": 1049,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 390,
+          "y": 987,
+          "width": 577,
+          "height": 66,
+          "right": 967,
+          "bottom": 1053
+        },
+        "sheet": null,
+        "library": null,
+        "total": 200,
+        "pages": 25,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "collapsed": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 171,
+          "y": 945,
+          "width": 930,
+          "height": 118,
+          "right": 1101,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 143,
+          "height": 176,
+          "right": 159,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1864,
+          "y": 15,
+          "width": 40,
+          "height": 142,
+          "right": 1904,
+          "bottom": 157
+        },
+        "lane": {
+          "x": 390,
+          "y": 987,
+          "width": 577,
+          "height": 66,
+          "right": 967,
+          "bottom": 1053
+        },
+        "sheet": null,
+        "library": null,
+        "total": 200,
+        "pages": 25,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "both": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 66,
+          "y": 945,
+          "width": 930,
+          "height": 118,
+          "right": 996,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1620,
+          "y": 15,
+          "width": 284,
+          "height": 1049,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 285,
+          "y": 987,
+          "width": 577,
+          "height": 66,
+          "right": 862,
+          "bottom": 1053
+        },
+        "sheet": {
+          "x": 1136,
+          "y": 283,
+          "width": 472,
+          "height": 650,
+          "right": 1608,
+          "bottom": 933
+        },
+        "library": {
+          "x": 66,
+          "y": 403,
+          "width": 590,
+          "height": 530,
+          "right": 656,
+          "bottom": 933
+        },
+        "total": 200,
+        "pages": 25,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "capture": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 66,
+          "y": 945,
+          "width": 930,
+          "height": 118,
+          "right": 996,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 16,
+          "y": 69,
+          "width": 38,
+          "height": 176,
+          "right": 54,
+          "bottom": 245
+        },
+        "right": {
+          "x": 1620,
+          "y": 15,
+          "width": 284,
+          "height": 1049,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 285,
+          "y": 987,
+          "width": 577,
+          "height": 66,
+          "right": 862,
+          "bottom": 1053
+        },
+        "sheet": {
+          "x": 1136,
+          "y": 283,
+          "width": 472,
+          "height": 650,
+          "right": 1608,
+          "bottom": 933
+        },
+        "library": null,
+        "total": 200,
+        "pages": 25,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      }
+    }
+  ]
+}

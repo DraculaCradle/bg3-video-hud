@@ -23,10 +23,19 @@ export function selectActor(tokens, user, canvasReady = true) {
 }
 
 const idList = value => [...new Set(Array.isArray(value) ? value.filter(v => typeof v === 'string' && v.length) : [])];
+export const attackTimings = {
+  before: '攻击前', miss: '未命中后', hit: '命中后', replace: '替换一次攻击',
+  reaction: '被攻击后 / 反击', damage: '伤害前后', custom: '按能力或 GM 裁定'
+};
+const workspaceTabs = ['Favorites', 'Weapons', 'Spells', 'Features', 'Resources', 'Utility', 'Checks', 'Items', 'linked'];
+
 export function normalizeLayout(data = {}) {
   return {
     version: 1, order: idList(data?.order), hidden: idList(data?.hidden),
     ...(data?.shown !== undefined ? { shown: idList(data.shown) } : {}),
+    ...(workspaceTabs.includes(data?.initialTab) ? { initialTab: data.initialTab } : {}),
+    attackTiming: Object.fromEntries(Object.entries(data?.attackTiming ?? {})
+      .filter(([id, timing]) => id && Object.hasOwn(attackTimings, timing))),
     pinned: idList(data?.pinned), attackLinked: idList(data?.attackLinked), pinnedOnly: data?.pinnedOnly === true,
     ...(data?.columnSizing === 'manual' && (validRatios(data?.ratios) || validRatios(data?.ratios, 3)) ? { columnSizing: 'manual' } : {}),
     ...(validRatios(data?.ratios) ? { ratios: [...data.ratios] }
@@ -105,7 +114,7 @@ export function hasActiveUse(item) {
     'legendary', 'mythic', 'lair', 'crew'].includes(type) || String(type ?? '').startsWith('reaction');
   const activities = values(item?.system?.activities);
   if (activities.length) return manualActivities(item).some(a => ['attack', 'cast'].includes(a.type)
-    || activeType(a.activation?.type));
+    || activeType(a.activation?.type) || (!a.activation?.type && values(a.consumption?.targets).length > 0));
   // Legacy activation data is used only when no modern activities are present.
   return activeType(item?.system?.activation?.type);
 }
@@ -224,8 +233,9 @@ export function itemsFor(actor, layout, { edit = false, level = 'all', action = 
 export function reorder(order, sourceId, targetId) {
   const ids = idList(order);
   if (sourceId === targetId || !ids.includes(sourceId) || !ids.includes(targetId)) return ids;
+  const targetIndex = ids.indexOf(targetId);
   ids.splice(ids.indexOf(sourceId), 1);
-  ids.splice(ids.indexOf(targetId), 0, sourceId);
+  ids.splice(targetIndex, 0, sourceId);
   return ids;
 }
 

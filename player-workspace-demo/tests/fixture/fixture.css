@@ -1,0 +1,82 @@
+:root { color-scheme: dark; background: #151b17; font: 13px/1.45 system-ui, "Noto Sans CJK SC", sans-serif; color: #e8e8dc; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+#board { position: fixed; inset: 0; isolation: isolate; background: #343d2e url("./abbey.webp") center / cover no-repeat; }
+#board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#141e15a0, transparent 20%, transparent 70%, #111a12a8),
+    repeating-linear-gradient(0deg, #e1dfb921 0 1px, transparent 1px 55px),
+    repeating-linear-gradient(90deg, #e1dfb91a 0 1px, transparent 1px 55px);
+  pointer-events: none;
+}
+#scene { position: fixed; left: 16px; top: 15px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #53634d; border-radius: 6px; background: #1c251ff5; box-shadow: 0 4px 15px #0006; }
+#scene i { color: #e2c891; }
+#scene span { padding-left: 10px; border-left: 1px solid #576554; color: #bfc8b8; font-size: 11px; }
+#scene-controls {
+  position: fixed;
+  left: 16px;
+  top: 69px;
+  display: grid;
+  gap: 4px;
+  width: 38px;
+  padding: 4px;
+  border: 1px solid #51604e;
+  border-radius: 6px;
+  background: #1d2622f5;
+}
+#scene-controls.expanded { width: 143px; }
+#scene-controls button, #sidebar-tabs button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #2b382f;
+  color: #cfd9c7;
+}
+#scene-controls.expanded button { justify-content: start; padding-left: 8px; }
+#scene-controls:not(.expanded) span { display: none; }
+#scene-controls button:hover, #sidebar-tabs button:hover { border-color: #ad9467; }
+#sidebar {
+  position: fixed;
+  display: flex;
+  top: 15px;
+  right: 16px;
+  bottom: 16px;
+  width: 284px;
+  border: 1px solid #50614f;
+  border-radius: 8px;
+  background: #202923f5;
+  box-shadow: 0 8px 24px #0008;
+}
+#sidebar.collapsed { width: 40px; bottom: auto; }
+#sidebar-tabs { display: grid; gap: 4px; align-content: start; padding: 4px; background: #18211b; border-radius: 8px; width: 38px; flex: 0 0 38px; }
+#sidebar-content { flex: 1; min-width: 0; padding: 14px 9px; }
+#sidebar.collapsed #sidebar-content { display: none; }
+#sidebar h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
+#chat-log { display: grid; gap: 7px; }
+#chat-log article { display: flex; align-items: start; gap: 8px; padding: 8px; background: #2a352c; border: 1px solid #4b5a48; border-radius: 5px; }
+#chat-log article > i { color: #d6bf8c; padding-top: 4px; }
+#chat-log small { display: block; color: #b9c2b3; font-size: 11px; }
+#hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
+.map-token {
+  position: absolute;
+  padding: 0;
+  width: clamp(36px, 4.3vw, 63px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #36402f;
+  border: 2px solid #c2ad7e;
+  box-shadow: 0 4px 12px #070a078f;
+}
+.map-token img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.map-token[aria-pressed="true"] { outline: 2px solid #f1ce88; outline-offset: 3px; }
+.map-token.enemy { border-color: #bd7561; }
+.map-token[hidden] { display: none; }
+.map-token b { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); padding: 1px 5px; white-space: nowrap; background: #1b251be8; border: 1px solid #586850; border-radius: 3px; font-size: 10px; }

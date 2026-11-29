@@ -1,0 +1,35 @@
+{
+  "id": "player-workspace-demo",
+  "title": "战术工作台 · Demo",
+  "description": "以 D&D5e 操作流程为中心的桌面工作台；原生系统结算。",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "Player Workspace contributors"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14.370",
+    "verified": "14.370",
+    "maximum": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.1.1",
+          "verified": "6.1.1",
+          "maximum": "6.1.1"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/workspace.css"
+  ]
+}

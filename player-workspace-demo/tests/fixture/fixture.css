@@ -80,3 +80,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .map-token.enemy { border-color: #bd7561; }
 .map-token[hidden] { display: none; }
 .map-token b { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); padding: 1px 5px; white-space: nowrap; background: #1b251be8; border: 1px solid #586850; border-radius: 3px; font-size: 10px; }
+/* Host button defaults that caused clipped tiles in the Foundry report. */
+.foundry-host button {
+  height: 28px;
+  max-height: 28px;
+  overflow: hidden;
+  white-space: nowrap;
+}

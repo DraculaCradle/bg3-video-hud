@@ -45,6 +45,7 @@ try {
     const dock = hud.locator('.pw-dock');
     const sheet = hud.locator('.pw-sheet');
     const library = hud.locator('.pw-library');
+    const tooltip = hud.getByRole('tooltip');
     const tab = name => hud.locator('[data-tab="' + name + '"]');
     const key = name => hud.locator('[data-focus="' + name + '"]');
     const tile = id => key('tile:' + id);
@@ -61,7 +62,11 @@ try {
     await loaded();
     assert.equal(await page.evaluate(() => game.system.version), systemVersion);
     await count(2);
-    assert.match(await tile('rapier').getAttribute('title'), /动作/);
+    assert.equal(await tile('rapier').getAttribute('title'), null);
+    await tile('rapier').hover();
+    assert.match(await tooltip.innerText(), /精锻细剑\s+动作\s+命中 \+7 · 伤害 1d8 \+ 4 穿刺 · 射程 5 ft/);
+    await page.mouse.move(width / 2, 110);
+    await tooltip.waitFor({ state: 'detached' });
     assert.equal(await hud.locator('.pw-tab .pw-tab-title').count(), 1);
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'hidden');
 
@@ -76,7 +81,11 @@ try {
         const lane = document.querySelector('.pw-lane');
         const tiles = [...lane.querySelectorAll('.pw-tile')].map(node => {
           const { top, bottom, right } = node.getBoundingClientRect();
-          return { top, bottom, right };
+          const partsFit = [...node.querySelectorAll('.pw-art, .pw-tile-name')].every(part => {
+            const box = part.getBoundingClientRect();
+            return box.height > 0 && box.width > 0 && box.top >= top && box.bottom <= bottom;
+          });
+          return { top, bottom, right, partsFit };
         });
         return {
           viewport: [innerWidth, innerHeight], scrollWidth: document.documentElement.scrollWidth,
@@ -84,7 +93,7 @@ try {
           sheet: box('.pw-sheet'), library: box('.pw-library'), total: Number(lane.dataset.resultCount),
           pages: Number(lane.dataset.pageCount), pageSize: Number(lane.dataset.pageSize),
           tiles: tiles.length, singleRow: new Set(tiles.map(t => t.top)).size <= 1,
-          tilesFit: tiles.every(t => t.right <= lane.getBoundingClientRect().right + .5
+          tilesFit: tiles.every(t => t.partsFit && t.right <= lane.getBoundingClientRect().right + .5
             && t.bottom <= lane.getBoundingClientRect().bottom + .5),
           mapHit: document.elementFromPoint(innerWidth * .42, 73)?.closest('#board')?.id
         };
@@ -92,7 +101,7 @@ try {
       assert.deepEqual(data.viewport, [width, height], subject);
       assert.equal(data.scrollWidth, width, subject);
       assert(data.singleRow && data.tilesFit, subject);
-      assert(data.dock.height <= 118 && data.dock.y > height * .7, subject);
+      assert(data.dock.height <= 120 && data.dock.y > height * .7, subject);
       assert.equal(data.mapHit, 'board', subject);
       for (const panel of [data.dock, data.sheet, data.library].filter(Boolean)) {
         assert(panel.x >= data.left.right && panel.right <= data.right.x, subject);
@@ -160,7 +169,8 @@ try {
     await key('library-search').fill('恒星仪礼');
     await count(1);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.focus), 'library-search');
-    assert.match(await tile('spell-39').getAttribute('title'), /恒星仪礼：月影回响与无垠天空之门/);
+    await tile('spell-39').hover();
+    assert.match(await tooltip.innerText(), /恒星仪礼：月影回响与无垠天空之门/);
     assert.match(await library.locator('.pw-list-name strong').innerText(), /恒星仪礼：月影回响与无垠天空之门/);
     await key('准备').selectOption('unprepared');
     await count(0);
@@ -173,6 +183,14 @@ try {
     await key('来源').selectOption('free');
     await count(2);
     await key('来源').selectOption('all');
+    await key('学派').selectOption('con');
+    await count(1);
+    await key('施法时间').selectOption('reaction');
+    await count(0);
+    await key('施法时间').selectOption('bonus');
+    await count(1);
+    await key('学派').selectOption('all');
+    await key('施法时间').selectOption('all');
     await key('ritual').click();
     await count(1);
     await key('ritual').click();
@@ -326,7 +344,9 @@ try {
     await key('quick-search').fill('力场墙');
     await count(1);
     await page.evaluate(() => fixture.clearSlots());
-    await page.waitForFunction(() => document.querySelector('.pw-tile')?.title.includes('法术位不足'));
+    await page.mouse.move(width / 2, 110);
+    await tile('spell-5').hover();
+    assert.match(await tooltip.innerText(), /可用法术位不足/);
     await tile('spell-5').click();
     assert.match(await hud.locator('.pw-context').innerText(), /法术位不足/);
     await key('context-use').click();
@@ -378,7 +398,7 @@ try {
     await page.goto(dasUrl);
     await loaded();
     await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 14'));
-    assert.match(await hud.locator('.pw-economy-label.pw-bonus').getAttribute('aria-label'), /DAS 预算 已用尽/);
+    assert.match(await hud.locator('.pw-economy-label.pw-bonus').getAttribute('aria-label'), /附赠 · 已用尽/);
     await page.evaluate(() => fixture.setMovement(9));
     await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 9'));
     await key('portrait').click();
@@ -432,7 +452,8 @@ try {
     await key('search').click();
     await key('quick-search').fill('迷踪步');
     await count(1);
-    assert.match(await tile('spell-2').getAttribute('title'), /DAS 测试：附赠动作已用尽/);
+    await tile('spell-2').hover();
+    assert.match(await tooltip.innerText(), /本回合附赠动作已用/);
     await key('quick-search').fill('侦测魔法');
     await count(1);
     await tile('spell-21').click();
@@ -457,7 +478,92 @@ try {
     assert.doesNotMatch(await hud.locator('.pw-move').textContent(), /余/);
     assert.deepEqual(errors, []);
     passed(viewport, 'DAS 辅助档限制及 Midi-QOL 共存时降级');
-    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, both, capture, dasView });
+    await page.goto(url.replace('spells=' + spells, 'spells=4') + '&das=full&reported-ui=1');
+    await loaded();
+    await tile('rapier').click({ button: 'right' });
+    const details = hud.getByRole('region', { name: '能力详情' });
+    assert.match(await details.innerText(), /轻巧的单手刺击武器/);
+    assert.doesNotMatch(await details.innerText(), /只有 GM 可见的段落/);
+    assert.equal((await calls('item.use')).length, 0);
+    await key('context-cancel').click();
+    await tile('rapier').press('Shift+F10');
+    await details.waitFor();
+    await page.keyboard.press('Escape');
+    await details.waitFor({ state: 'detached' });
+    await key('group-mode').click();
+    await tab('bonus').click();
+    await count(3);
+    const innate = tile('innate');
+    await innate.hover();
+    const tooltipText = await tooltip.innerText();
+    assert.match(tooltipText, /Innate Sorcery\s+附赠动作\s+剩余 2\/2 次\s+角色失能，当前无法行动/);
+    assert.doesNotMatch(tooltipText, /Incapacitated|Internal-only|DAS/);
+    assert.equal(await innate.getAttribute('title'), null);
+    if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'workspace-hover-1280x720.png'), animations: 'disabled' });
+    await innate.click({ button: 'right' });
+    assert.match(await details.innerText(), /角色失能，当前无法行动/);
+    assert.doesNotMatch(await details.innerText(), /Incapacitated|Internal-only/);
+    await key('context-cancel').click();
+    await key('group-mode').click();
+    await key('resources').click();
+    assert.match(await hud.getByRole('region', { name: '法术位与有限资源' }).innerText(), /契约5环\s+1\/2/);
+    await key('close-resources').click();
+    await key('combat-log').click();
+    const quickLog = hud.getByRole('region', { name: '战斗记录' });
+    assert.match(await quickLog.innerText(), /火焰箭/);
+    assert.doesNotMatch(await quickLog.innerText(), /不可显示的私人攻击/);
+    await key('close-combat-log').click();
+    await key('search').click();
+    await key('global-search').click();
+    await key('library-search').fill('Charm Person');
+    await library.getByRole('button', { name: 'Charm Person', exact: true }).waitFor();
+    await count(2);
+    await key('close-library').click();
+    await tab('Spells').click();
+    await count(4);
+    await key('library').click();
+    await library.locator('.pw-list-row').last().waitFor();
+    const compactLibrary = await library.evaluate(panel => {
+      const children = [...panel.children].map(child => child.getBoundingClientRect());
+      const list = panel.querySelector('.pw-library-scroll');
+      return {
+        height: panel.getBoundingClientRect().height, maxGap: Math.max(...children.slice(1).map((box, i) => box.top - children[i].bottom)),
+        rows: list.querySelectorAll('.pw-list-row').length, clientHeight: list.clientHeight, scrollHeight: list.scrollHeight
+      };
+    });
+    assert.equal(compactLibrary.rows, 4);
+    assert(compactLibrary.height < 355 && compactLibrary.maxGap < 16, JSON.stringify(compactLibrary));
+    assert.equal(compactLibrary.clientHeight, compactLibrary.scrollHeight);
+    if (width === 1920) await page.screenshot({ path: resolve(artifactDir, 'workspace-library-1920x1080.png'), animations: 'disabled' });
+    const scaled = await browser.newPage({
+      viewport: { width: Math.floor(width / 1.5), height: Math.floor(height / 1.5) }, deviceScaleFactor: 1.5
+    });
+    let scaledLayout;
+    try {
+      await scaled.goto(url.replace('spells=' + spells, 'spells=4') + '&reported-ui=1');
+      await scaled.locator('[data-tab="Spells"]').click();
+      await scaled.locator('[data-focus="library"]').click();
+      scaledLayout = await scaled.locator('.pw-library').evaluate(panel => {
+        const tile = document.querySelector('.pw-tile');
+        const name = tile.querySelector('.pw-tile-name').getBoundingClientRect();
+        const tileBox = tile.getBoundingClientRect();
+        const box = panel.getBoundingClientRect();
+        const scroll = panel.querySelector('.pw-library-scroll');
+        return {
+          deviceScaleFactor: devicePixelRatio, viewport: [innerWidth, innerHeight],
+          nameFits: name.height > 0 && name.top >= tileBox.top && name.bottom <= tileBox.bottom,
+          libraryFits: box.left >= document.querySelector('#scene-controls').getBoundingClientRect().right
+            && box.right <= document.querySelector('#sidebar').getBoundingClientRect().left
+            && box.top >= 0 && box.bottom <= innerHeight && scroll.clientHeight > 60
+        };
+      });
+      assert(scaledLayout.nameFits && scaledLayout.libraryFits);
+    } finally {
+      await scaled.close();
+    }
+    assert.deepEqual(errors, []);
+    passed(viewport, 'Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口');
+    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, both, capture, dasView, compactLibrary, scaledLayout });
     await page.close();
   }
   await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({

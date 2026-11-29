@@ -14,6 +14,7 @@ export const categories = {
 };
 
 export const tabs = ['Favorites', 'Weapons', 'Spells', 'Features', 'Resources', 'Utility', 'Checks', 'Items', 'linked'];
+export const economyTabs = ['action', 'bonus', 'reaction', 'none', 'special', 'other'];
 const economies = ['action', 'bonus', 'reaction', 'none', 'special', 'legendary', 'lair', 'mythic',
   'minute', 'hour', 'day', 'crew'];
 const methodLabels = { spell: '普通法术位', pact: '契约法术位', atwill: '随意施法', innate: '天生施法', ritual: '仪式施法' };
@@ -52,6 +53,9 @@ function spellDetails(item, actor, activities, level) {
   const needsSlot = activities.length > 0 && activities.every(a => a.requiresSpellSlot === true
     && a.consumption?.spellSlot !== false);
   return {
+    school: system.school,
+    castingTimes: [...new Set(activities.map(activity => activity.activation?.type)
+      .filter(Boolean).map(type => type.startsWith('reaction') ? 'reaction' : type))],
     method: linked ? 'linked' : level === 0 ? 'cantrip' : method,
     source, casting, free: ['atwill', 'innate', 'ritual'].includes(method)
       || activities.some(a => a.requiresSpellSlot === true && a.consumption?.spellSlot === false),
@@ -101,7 +105,7 @@ export function makeRows(actor, layout = {}, das) {
 
 export function filterRows(rows, {
   tab = 'all', mode = 'type', query = '', level = 'all', prepared = 'ready',
-  ritual = false, concentration = false, pinned = false, source = 'all'
+  ritual = false, concentration = false, pinned = false, source = 'all', school = 'all', time = 'all'
 } = {}) {
   const q = query.trim().toLocaleLowerCase();
   return rows.filter(row => {
@@ -119,6 +123,8 @@ export function filterRows(rows, {
     if (prepared === 'unprepared' && row.prepared) return false;
     if (ritual && !row.ritual) return false;
     if (concentration && !row.concentration) return false;
+    if (school !== 'all' && school !== row.school) return false;
+    if (time !== 'all' && !row.castingTimes?.includes(time)) return false;
     return source === 'all' || (source === 'free' ? row.free : row.method === source);
   });
 }
@@ -176,20 +182,22 @@ export function workspaceRows(actor, layout, localize, das) {
   };
   const weapons = items.filter(row => row.group === 'Weapons' && row.id !== unarmed?.item.id);
   const resources = resourceRows(actor, items);
+  const groups = {
+    Favorites: items.filter(row => row.pinned),
+    Weapons: [...weapons, weapon],
+    Spells: items.filter(row => row.spell),
+    Features: items.filter(row => row.group === 'Features' && (row.active || row.linked)),
+    Resources: resources,
+    Utility: utilityRows(),
+    Checks: checkRows(actor, globalThis.CONFIG?.DND5E, localize),
+    Items: items.filter(row => row.group === 'Items'),
+    linked: items.filter(row => row.linked)
+  };
+  const searchable = [...new Map(tabs.flatMap(tab => groups[tab]).map(row => [row.id, row])).values()];
+  const economy = Object.fromEntries(economyTabs.map(kind => [kind, searchable.filter(row => row.kind === kind)]));
   return {
-    items,
+    items, searchable, economy, groups,
     inventory: values(actor.items).filter(item => ['Weapons', 'Items'].includes(editableGroupFor(item))
       && nativeItemVisible(item, actor)),
-    groups: {
-      Favorites: items.filter(row => row.pinned),
-      Weapons: [...weapons, weapon],
-      Spells: items.filter(row => row.spell),
-      Features: items.filter(row => row.group === 'Features' && (row.active || row.linked)),
-      Resources: resources,
-      Utility: utilityRows(),
-      Checks: checkRows(actor, globalThis.CONFIG?.DND5E, localize),
-      Items: items.filter(row => row.group === 'Items'),
-      linked: items.filter(row => row.linked)
-    }
   };
 }

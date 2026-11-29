@@ -11,6 +11,7 @@ function emit(name, ...args) {
 
 const params = new URLSearchParams(location.search);
 const dasMode = params.get('das');
+const reportedUI = params.get('reported-ui') === '1';
 const systemVersion = params.get('system') ?? '6.1.2';
 const spellCount = Number(params.get('spells') ?? 120);
 const flagsKey = 'player-workspace-fixture';
@@ -77,7 +78,7 @@ function item(actor, id, name, type, system = {}, activation = 'action', img = f
     name: options.activityName ?? '',
     type: options.activityType ?? 'utility', activation: { type: activation, condition: options.trigger },
     actor, item: part, requiresSpellSlot: options.slot, consumption: options.consumption ?? { targets: [] },
-    attack: options.attack, canUse: true,
+    attack: options.attack, labels: options.labels, canUse: true,
     use() { return record('activity.use', actor, part, ability); }
   };
   part.system.activities = new Map(options.passive ? [] : [[ability.id, ability]]);
@@ -144,21 +145,29 @@ const spellNames = [
   '霜噬', '护盾术', '镜影术', '反制法术', '放逐术', '传送法阵', '解离术', '虹光喷射', '心灵屏障', '预警术',
   '照明术', '侦测魔法', '隐形术', '飞行术', '任意门', '寒冰锥', '真知术', '以太化', '反魔法力场', '星界投射'
 ];
+const reportedSpells = ['Blade Ward', 'Bless', 'Charm Person', 'Dancing Lights'];
 for (let i = 0; i < spellCount; i++) {
-  const level = i % 10;
+  const level = reportedUI ? [0, 1, 1, 0][i] : i % 10;
   const method = i === 12 ? 'pact' : i === 25 ? 'atwill' : 'spell';
   const id = 'spell-' + i;
-  const name = i === 39 ? '恒星仪礼：月影回响与无垠天空之门' : (spellNames[i] ?? '秘典法术 ' + String(i).padStart(3, '0'));
-  const prepared = i === 1 ? 0 : i % 7 === 0 ? 2 : 1;
+  const knownNames = reportedUI ? reportedSpells : spellNames;
+  const name = i === 39 ? '恒星仪礼：月影回响与无垠天空之门' : (knownNames[i] ?? '秘典法术 ' + String(i).padStart(3, '0'));
+  const prepared = i === 1 || (reportedUI && i === 2) ? 0 : i % 7 === 0 ? 2 : 1;
+  const activation = reportedUI ? 'action'
+    : i === 2 ? 'bonus' : [11, 13].includes(i) ? 'reaction' : i === 21 ? 'minute' : 'action';
   mage.items.set(id, item(mage, id, name, 'spell', {
-    level, method, canPrepare: method !== 'atwill', prepared,
-    source: { book: i < 30 ? '奥术研习' : '修道院秘典' },
-    properties: new Set([i === 21 ? 'ritual' : '', i === 4 ? 'concentration' : ''])
-  }, i === 2 ? 'bonus' : [11, 13].includes(i) ? 'reaction' : i === 21 ? 'minute' : 'action', arts[i % arts.length], {
+    level, method, school: i === 2 ? 'con' : 'evo', canPrepare: method !== 'atwill', prepared,
+    source: { book: reportedUI ? 'Sorcerer' : i < 30 ? '奥术研习' : '修道院秘典' },
+    properties: new Set([i === 21 ? 'ritual' : '', (reportedUI ? i !== 2 : i === 4) ? 'concentration' : ''])
+  }, activation, arts[i % arts.length], {
     slot: level > 0 && method !== 'atwill', consumption: { targets: [], spellSlot: i !== 26 }
   }));
 }
-mage.items.set('rapier', item(mage, 'rapier', '精锻细剑', 'weapon', { equipped: true }, 'action', weaponArt, { activityType: 'attack' }));
+mage.items.set('rapier', item(mage, 'rapier', '精锻细剑', 'weapon', {
+  equipped: true, description: { value: '<p>轻巧的单手刺击武器。</p><section class="secret">只有 GM 可见的段落</section>' }
+}, 'action', weaponArt, {
+  activityType: 'attack', labels: { toHit: '+7', damages: [{ label: '1d8 + 4 穿刺' }], range: '5 ft' }
+}));
 mage.items.set('unarmed', item(mage, 'unarmed', '徒手打击', 'weapon', { equipped: true }, 'action', art(0xf255, 26), {
   activityId: 'X96HnXRaVti0SXqJ', activityType: 'attack', attack: { type: { classification: 'unarmed' } }
 }));
@@ -180,6 +189,10 @@ mage.items.set('rope', item(mage, 'rope', '丝绳', 'loot', { quantity: 1 }, '',
 mage.items.set('internal', item(mage, 'internal', '隐藏法术缓存', 'spell', { level: 1 }, 'action', potionArt));
 mage.items.get('internal').flags = { dnd5e: { cachedFor: '.Item.hidden.Activity.hidden' } };
 if (dasMode) {
+  if (reportedUI) {
+    const innate = item(mage, 'innate', 'Innate Sorcery', 'feat', { uses: { value: 2, max: 2 } }, 'bonus', arts[5]);
+    mage.items.set(innate.id, innate);
+  }
   const dash = item(mage, 'das-dash', '疾走原生活动', 'feat');
   dash.getFlag = (scope, path) => scope === 'dnd5e-combat' && path === 'basicAction' ? 'dash' : undefined;
   mage.items.set(dash.id, dash);
@@ -309,7 +322,9 @@ if (dasMode) {
       movement: token => token.actor === mage ? { left: remainingMovement, spent: 16, allowance: 30, units: 'ft' } : null,
       multiattackLeft: () => null,
       cell: activity => ({
-        issues: activity.item.id === 'spell-2' ? ['DAS 测试：附赠动作已用尽'] : [],
+        issues: activity.item.id === 'spell-2' ? ['You already used your Bonus Action this turn.']
+          : activity.item.id === 'innate' ? ['Incapacitated: no action, Bonus Action or Reaction can be taken.', 'Internal-only target note']
+            : [],
         cost: activity.activation.type
       }),
       ritual: activity => activity.item.id === 'spell-21' ? 'ritual' : 'none',

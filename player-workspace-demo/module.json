@@ -2,9 +2,9 @@
   "id": "player-workspace-demo",
   "title": "战术工作台 · Demo",
   "description": "以 D&D5e 操作流程为中心的桌面工作台；原生系统结算。",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "manifest": "https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/player-workspace/player-workspace-demo/module.json",
-  "download": "https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-foundry-v0.2.2.zip",
+  "download": "https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-foundry-v0.2.3.zip",
   "authors": [
     {
       "name": "Player Workspace contributors"

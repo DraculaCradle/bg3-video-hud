@@ -2,7 +2,8 @@ import { hpView } from './view-model.js';
 
 export const categoryIcons = {
   Favorites: 'star', Weapons: 'fist-raised', Spells: 'wand-magic-sparkles', Features: 'gem',
-  Resources: 'hourglass-half', Utility: 'compass', Checks: 'dice-d20', Items: 'briefcase', linked: 'link'
+  Resources: 'hourglass-half', Utility: 'compass', Checks: 'dice-d20', Items: 'briefcase', linked: 'link',
+  action: 'bolt', bonus: 'plus', reaction: 'reply', none: 'circle', special: 'wand-sparkles', other: 'ellipsis'
 };
 
 const distances = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
@@ -93,12 +94,13 @@ export function health(actor) {
   return append(node, numbers, bars);
 }
 
-export function plainText(html) {
+export function plainText(html, { secrets = true } = {}) {
   if (!html || typeof html !== 'string') return '';
   // A template's contents are inert. Only text leaves the template.
   const template = document.createElement('template');
   template.innerHTML = html.replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n');
-  template.content.querySelectorAll('script,style').forEach(node => node.remove());
+  const excluded = secrets ? 'script,style' : 'script,style,.secret,[data-visibility="gm"],[data-visibility="owner"]';
+  template.content.querySelectorAll(excluded).forEach(node => node.remove());
   return (template.content.textContent ?? '').trim();
 }
 

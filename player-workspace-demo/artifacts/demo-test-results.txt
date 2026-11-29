@@ -1,3 +1,4 @@
+v24.22.3
 
 > check
 > for file in scripts/*.js tests/*.js tests/*.mjs tests/fixture/*.js; do node --check "$file" || exit; done
@@ -11,26 +12,26 @@ npm notice
 > test
 > node --test tests/*.test.js
 
-✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (1.296445ms)
-✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (0.994975ms)
-✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (0.462083ms)
-✔ DAS content determines workflow without localized name matching, and works for passive entries (1.095229ms)
-✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.433137ms)
-✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (2.386258ms)
-✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (2.035415ms)
-✔ the install manifest declares support for both requested dnd5e patch versions (8.842962ms)
-✔ an activity cannot bypass native visibility, ownership or manual eligibility (2.272053ms)
-✔ shared passive resource pool and its consuming activity remain separate rows (1.893183ms)
-✔ recharge uses current native recharge API and refuses a stale cooldown (0.39341ms)
-✔ checks use prepared native values and do not call actors without ownership (0.614168ms)
-✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (0.787821ms)
-✔ native chat origin links older rolls and preserves independent usage records (0.430058ms)
-✔ old layout data and queued writes keep per-actor favorites and settings (2.633246ms)
-✔ temporary HP stays separate from normal health (0.859579ms)
-✔ zero HP with temp HP is not shown as healed (0.156778ms)
-✔ large spell library, filters and independent action modes (0.727837ms)
-✔ owned actor item groups use real documents (1.500211ms)
-✔ action cost and attack-linked timing are independent classifications (0.39055ms)
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (4.355359ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (1.91963ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (1.02731ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (2.186074ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.712934ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (2.367645ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (2.509687ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (22.79077ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (3.617095ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (2.940822ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.670386ms)
+✔ checks use prepared native values and do not call actors without ownership (1.166571ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.85747ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.540356ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (5.706767ms)
+✔ temporary HP stays separate from normal health (1.527859ms)
+✔ zero HP with temp HP is not shown as healed (0.359336ms)
+✔ large spell library, filters and independent action modes (1.456478ms)
+✔ owned actor item groups use real documents (2.656131ms)
+✔ action cost and attack-linked timing are independent classifications (0.499495ms)
 ℹ tests 20
 ℹ suites 0
 ℹ pass 20
@@ -38,14 +39,18 @@ npm notice
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 339.442284
+ℹ duration_ms 814.382037
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
 npm notice To update run: npm install -g npm@12.2.3
 npm notice
-6.1.1 bc1b2c921e2f306dc5079f8de883ad64607118a6 · original chat origin method, native item/activity/roll API and post-use hook validated
-6.1.2 75750bf1b8bd79f8448af40495c8bb5c99f49551 · original chat origin method, native item/activity/roll API and post-use hook validated
+
+> package
+> python3 tests/package.py
+
+player-workspace-demo-foundry-v0.2.3.zip: 16 files, 51140 bytes
+player-workspace-demo-v0.2.3.zip: 16 files, 51844 bytes
 
 > test:browser
 > node tests/browser.mjs
@@ -58,6 +63,7 @@ PASS 1280×720 · 攻击附加、擒抱、收藏拖拽持久化、法术原因�
 PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载错误
 PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
+PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1920×1080 · 八个分类、动态数量、键盘和单排分页遍历 200 个法术
 PASS 1920×1080 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
 PASS 1920×1080 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
@@ -65,6 +71,7 @@ PASS 1920×1080 · 攻击附加、擒抱、收藏拖拽持久化、法术原因�
 PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载错误
 PASS 1920×1080 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1920×1080 · DAS 辅助档限制及 Midi-QOL 共存时降级
+PASS 1920×1080 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
@@ -82,6 +89,7 @@ PASS 1280×720 · 攻击附加、擒抱、收藏拖拽持久化、法术原因�
 PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载错误
 PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
+PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1920×1080 · 八个分类、动态数量、键盘和单排分页遍历 200 个法术
 PASS 1920×1080 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
 PASS 1920×1080 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
@@ -89,58 +97,11 @@ PASS 1920×1080 · 攻击附加、擒抱、收藏拖拽持久化、法术原因�
 PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载错误
 PASS 1920×1080 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1920×1080 · DAS 辅助档限制及 Midi-QOL 共存时降级
+PASS 1920×1080 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
 npm notice To update run: npm install -g npm@12.2.3
 npm notice
-
-> package
-> python3 tests/package.py
-
-player-workspace-demo-foundry-v0.2.2.zip: 15 files, 46239 bytes
-player-workspace-demo-v0.2.2.zip: 15 files, 46899 bytes
-Archive:  artifacts/player-workspace-demo-foundry-v0.2.2.zip
-    testing: module.json              OK
-    testing: README.md                OK
-    testing: scripts/actions.js       OK
-    testing: scripts/checks.js        OK
-    testing: scripts/combat-log.js    OK
-    testing: scripts/conditions.js    OK
-    testing: scripts/das.js           OK
-    testing: scripts/main.js          OK
-    testing: scripts/model.js         OK
-    testing: scripts/panels.js        OK
-    testing: scripts/persistence.js   OK
-    testing: scripts/turn-ledger.js   OK
-    testing: scripts/ui.js            OK
-    testing: scripts/view-model.js    OK
-    testing: styles/workspace.css     OK
-No errors detected in compressed data of artifacts/player-workspace-demo-foundry-v0.2.2.zip.
-Archive:  artifacts/player-workspace-demo-v0.2.2.zip
-    testing: player-workspace-demo/module.json   OK
-    testing: player-workspace-demo/README.md   OK
-    testing: player-workspace-demo/scripts/actions.js   OK
-    testing: player-workspace-demo/scripts/checks.js   OK
-    testing: player-workspace-demo/scripts/combat-log.js   OK
-    testing: player-workspace-demo/scripts/conditions.js   OK
-    testing: player-workspace-demo/scripts/das.js   OK
-    testing: player-workspace-demo/scripts/main.js   OK
-    testing: player-workspace-demo/scripts/model.js   OK
-    testing: player-workspace-demo/scripts/panels.js   OK
-    testing: player-workspace-demo/scripts/persistence.js   OK
-    testing: player-workspace-demo/scripts/turn-ledger.js   OK
-    testing: player-workspace-demo/scripts/ui.js   OK
-    testing: player-workspace-demo/scripts/view-model.js   OK
-    testing: player-workspace-demo/styles/workspace.css   OK
-No errors detected in compressed data of artifacts/player-workspace-demo-v0.2.2.zip.
-bbcdef367f592c1164c73885383459b22e9297e420aa513aae49ae7b49d8a315  artifacts/player-workspace-demo-foundry-v0.2.2.zip
-935081c44b0b80d31b38b3263992ed0d582996c872dc192c46da628dd055d473  artifacts/player-workspace-demo-v0.2.2.zip
-ℹ tests 153
-ℹ pass 153
-ℹ fail 0
-Ran 26 tests in 0.454s
-Ran 51 tests in 0.419s
-140 passed, 0 failed
-ModsTest: 1 live scenario(s) discovered
-ModsTest browser: channel=chromium (full), Chromium=156.0.8078.79, WebGL2=true
+6.1.1 bc1b2c921e2f306dc5079f8de883ad64607118a6 · original chat origin method, native item/activity/roll API and post-use hook validated
+6.1.2 75750bf1b8bd79f8448af40495c8bb5c99f49551 · original chat origin method, native item/activity/roll API and post-use hook validated

@@ -14,13 +14,19 @@ const spellSources = [
   ['all', '全部来源'], ['spell', '普通法术位'], ['pact', '契约法术位'], ['linked', '物品 / 能力'],
   ['free', '无需消耗法术位'], ['cantrip', '戏法']
 ];
+const spellSchools = [['all', '全部学派'], ['abj', '防护系'], ['con', '咒法系'], ['div', '预言系'],
+  ['enc', '惑控系'], ['evo', '塑能系'], ['ill', '幻术系'], ['nec', '死灵系'], ['trs', '变化系']];
+const castingTimes = [['all', '全部时间'], ['action', '动作'], ['bonus', '附赠动作'], ['reaction', '反应'],
+  ['none', '无额外动作'], ['minute', '分钟'], ['hour', '小时'], ['day', '天'], ['special', '特殊']];
 
 export function spellFilters(filters, set, prefix = '') {
-  const { level, prepared, ritual, concentration, source } = filters;
+  const { level, prepared, ritual, concentration, source, school, time } = filters;
   return append(el('div', 'pw-spell-filters'),
     field('环位', spellLevels, level, value => set('level', value), prefix + '环位'),
     field('准备', [['all', '全部'], ['ready', '已准备 / 可用'], ['unprepared', '未准备']], prepared, value => set('prepared', value), prefix + '准备'),
     field('来源', spellSources, source, value => set('source', value), prefix + '来源'),
+    field('施法时间', castingTimes, time, value => set('time', value), prefix + '施法时间'),
+    field('学派', spellSchools, school, value => set('school', value), prefix + '学派'),
     button('仪式', () => set('ritual', !ritual), { pressed: ritual, key: prefix + 'ritual' }),
     button('专注', () => set('concentration', !concentration), { pressed: concentration, key: prefix + 'concentration' }));
 }
@@ -35,7 +41,7 @@ function facts(row) {
   ].filter(Boolean).join(' · ');
 }
 
-export function rowList(rows, use, star, context = 'list', reorder) {
+export function rowList(rows, use, star, context = 'list', reorder, details) {
   const list = el('div', 'pw-list');
   if (!rows.length) list.append(el('p', 'pw-empty', '没有匹配项目'));
   for (const row of rows) {
@@ -47,7 +53,8 @@ export function rowList(rows, use, star, context = 'list', reorder) {
     else go.prepend(icon(row.pool ? 'hourglass-half' : row.check ? 'dice-d20' : 'compass', 'pw-list-art'));
     go.append(text);
     go.setAttribute('aria-label', row.name);
-    go.title = row.name + ' · ' + facts(row);
+    go.removeAttribute('title');
+    details?.(go, row);
     const line = append(el('div', 'pw-list-row'), go);
     if (hasItem) {
       line.append(button(row.pinned ? '取消收藏 ' + row.name : '收藏 ' + row.name, () => star(row), {
@@ -101,6 +108,17 @@ function checksSection(rows, mode, setMode, use) {
   return checks;
 }
 
+export function combatHistory(log, openChat, key = 'chat') {
+  if (!log.length) return el('p', 'pw-empty', '本角色暂无可显示的战斗记录');
+  return append(el('div', 'pw-list'), ...log.map(workflow => {
+    const action = button(logLabel(workflow.message) || '查看记录', () => openChat(workflow.id), {
+      className: 'pw-log-open', key: key + ':' + workflow.id, iconName: 'comment-dots'
+    });
+    const summary = logSummary(workflow);
+    return append(action, summary && el('small', '', summary));
+  }));
+}
+
 function combatPage(data) {
   const { actor, groups, conditions, rollMode, setRollMode, handle, star, log, openChat, speed, rest, automation } = data;
   const attributes = actor.system?.attributes ?? {};
@@ -121,14 +139,6 @@ function combatPage(data) {
   const limited = groups.Resources.filter(row => row.pool);
   const pools = el('div', 'pw-slot-grid');
   for (const row of limited) pools.append(stat(row.name, row.uses));
-  const activity = el('div', 'pw-list');
-  for (const workflow of log) {
-    const action = button(logLabel(workflow.message), () => openChat(workflow.id), {
-      className: 'pw-log-open', key: 'chat:' + workflow.id, iconName: 'comment-dots'
-    });
-    action.append(el('small', '', logSummary(workflow)));
-    activity.append(action);
-  }
   const defs = globalThis.CONFIG?.DND5E?.damageTypes ?? {};
   const defenses = { dr: '抗性', di: '免疫', dv: '易伤', ci: '状态免疫' };
   const traits = el('div', 'pw-slot-grid');
@@ -149,7 +159,7 @@ function combatPage(data) {
       multi?.length && el('p', 'pw-muted', 'DAS 多重攻击待用：' + multi.join('、')),
       rowList(attackRows, handle, star, 'sheet-attacks')),
     checksSection(groups.Checks, rollMode, setRollMode, handle),
-    section('战斗记录', activity.children.length ? activity : el('p', 'pw-empty', '本角色暂无可显示的原生战斗记录'))
+    section('战斗记录', combatHistory(log, openChat))
   ];
 }
 
@@ -183,11 +193,13 @@ export function sheetBody(tab, data) {
   }
 }
 
-export function attackPreview(row, attacks, targets, selection, update, confirm, openChat, close, dasActive) {
+export function attackPreview(row, attacks, targets, selection, update, confirm, openChat, close, { dasActive, description, isGM }) {
   const node = el('section', 'pw-popup pw-attack-preview');
   node.setAttribute('aria-label', '攻击附加');
   const timings = row.timing ? attackTimings[row.timing] : '';
-  const trigger = [timings, ...row.triggers.map(plainText)].filter(Boolean).join(' · ');
+  const triggers = row.item?.system?.identified === false && !isGM ? []
+    : row.triggers.map(html => plainText(html, { secrets: isGM }));
+  const trigger = [timings, ...triggers].filter(Boolean).join(' · ');
   const readableAttacks = attacks.map(message => [
     message.id, (logLabel(message) || '攻击') + ' · ' + message.id.slice(-6)
   ]);
@@ -196,6 +208,7 @@ export function attackPreview(row, attacks, targets, selection, update, confirm,
     reaction: '遭到攻击时，按能力触发', replace: '替换一次攻击' };
   append(node, el('h2', '', row.name),
     el('p', '', actionLabel(row) + ' · ' + (trigger || phases[managed?.phase] || '请按能力文字确认触发时机')),
+    description && el('p', 'pw-detail-description', description),
     field('攻击上下文', [['', '由 GM 裁定 / 手动声明'], ...readableAttacks], selection.attack,
       value => update('attack', value), 'context-attack'),
     field('目标', [['', '由 GM 裁定 / 未选中'], ...targets], targets.some(([id]) => id === selection.target) ? selection.target : '',

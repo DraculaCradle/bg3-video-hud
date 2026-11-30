@@ -70,7 +70,7 @@ export function stat(name, value, cls = '') {
   return append(el('div', 'pw-stat ' + cls), el('span', '', name), el('strong', '', value ?? '—'));
 }
 
-export function health(actor) {
+export function health(actor, name) {
   const hp = hpView(actor);
   const node = el('div', 'pw-health');
   const normal = el('div', 'pw-hp-bar pw-hp-normal');
@@ -78,7 +78,8 @@ export function health(actor) {
   fill.style.width = hp.percent + '%';
   normal.append(fill);
   normal.setAttribute('aria-hidden', 'true');
-  const numbers = append(el('div', 'pw-hp-num'), el('b', '', hp.current), el('span', '', ' / ' + hp.max + ' HP'));
+  const numbers = append(el('div', 'pw-hp-num'), el('b', '', hp.current), el('span', '', '/' + hp.max));
+  numbers.title = '生命值 ' + hp.current + ' / ' + hp.max;
   const bars = append(el('div', 'pw-hp-bars'), normal);
   if (hp.temp) {
     const temp = el('div', 'pw-hp-bar pw-hp-buffer');
@@ -91,7 +92,7 @@ export function health(actor) {
     numbers.lastChild.title = '临时 HP ' + hp.temp;
     numbers.lastChild.setAttribute('aria-label', '临时 HP ' + hp.temp);
   }
-  return append(node, numbers, bars);
+  return append(node, append(el('div', 'pw-vitals'), name, numbers), bars);
 }
 
 export function plainText(html, { secrets = true } = {}) {

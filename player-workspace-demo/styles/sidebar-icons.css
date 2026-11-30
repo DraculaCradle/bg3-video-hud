@@ -1,0 +1,132 @@
+/* The reference uses Lucide line icons. Keep Foundry's button elements and event targets. */
+.pw-workspace-theme #sidebar-tabs [data-tab="chat"] { --pw-icon: url("../icons/message-square.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="combat"] { --pw-icon: url("../icons/swords.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="scenes"] { --pw-icon: url("../icons/map.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="placeables"] { --pw-icon: url("../icons/puzzle.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="actors"] { --pw-icon: url("../icons/user.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="items"] { --pw-icon: url("../icons/briefcase.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="journal"] { --pw-icon: url("../icons/book-open.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="tables"] { --pw-icon: url("../icons/list.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="cards"] { --pw-icon: url("../icons/spade.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="macros"] { --pw-icon: url("../icons/code-xml.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="playlists"] { --pw-icon: url("../icons/music.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="compendium"] { --pw-icon: url("../icons/library.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-tab="settings"] { --pw-icon: url("../icons/settings.svg"); }
+.pw-workspace-theme #sidebar-tabs [data-action="toggleState"] { --pw-icon: url("../icons/chevron-right.svg"); }
+.pw-workspace-theme #sidebar:has(> #sidebar-content:not(.expanded)) [data-action="toggleState"] {
+  --pw-icon: url("../icons/chevron-left.svg");
+}
+.pw-workspace-theme .pw-chat-sheet { --pw-icon: url("../icons/square-user-round.svg"); }
+.pw-workspace-theme .pw-chat-popout { --pw-icon: url("../icons/external-link.svg"); }
+.pw-workspace-theme .pw-chat-send { --pw-icon: url("../icons/send.svg"); }
+.pw-workspace-theme #chat-controls :is([data-action="exportLog"], [data-action="export"]) { --pw-icon: url("../icons/save.svg"); }
+.pw-workspace-theme #chat-controls :is([data-action="flushLog"], [data-action="flush"]) { --pw-icon: url("../icons/trash-2.svg"); }
+.pw-workspace-theme #chat-message [data-action="horizontal-rule"] { --pw-icon: url("../icons/minus.svg"); }
+.pw-workspace-theme #chat-message [data-action="image"] { --pw-icon: url("../icons/image.svg"); }
+.pw-workspace-theme #chat-message [data-action="link"] { --pw-icon: url("../icons/link-2.svg"); }
+.pw-workspace-theme #chat-message [data-action="clear-formatting"] { --pw-icon: url("../icons/remove-formatting.svg"); }
+.pw-workspace-theme #chat-message [data-action="source-code"] { --pw-icon: url("../icons/code.svg"); }
+
+.pw-workspace-theme :is(
+  #sidebar-tabs :is([data-action="toggleState"], [data-tab]:is(
+    [data-tab="chat"], [data-tab="combat"], [data-tab="scenes"], [data-tab="placeables"], [data-tab="actors"],
+    [data-tab="items"], [data-tab="journal"], [data-tab="tables"], [data-tab="cards"], [data-tab="macros"],
+    [data-tab="playlists"], [data-tab="compendium"], [data-tab="settings"]
+  )),
+  #chat-controls :is([data-action="exportLog"], [data-action="export"], [data-action="flushLog"], [data-action="flush"]),
+  #chat-message :is([data-action="horizontal-rule"], [data-action="image"], [data-action="link"],
+    [data-action="clear-formatting"], [data-action="source-code"]),
+  .pw-chat-icon
+)::before {
+  content: "";
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: var(--pw-icon) center / contain no-repeat;
+  pointer-events: none;
+}
+.pw-workspace-theme :is(
+  #sidebar-tabs :is([data-action="toggleState"], [data-tab]:is(
+    [data-tab="chat"], [data-tab="combat"], [data-tab="scenes"], [data-tab="placeables"], [data-tab="actors"],
+    [data-tab="items"], [data-tab="journal"], [data-tab="tables"], [data-tab="cards"], [data-tab="macros"],
+    [data-tab="playlists"], [data-tab="compendium"], [data-tab="settings"]
+  )),
+  #chat-controls :is([data-action="exportLog"], [data-action="export"], [data-action="flushLog"], [data-action="flush"]),
+  #chat-message :is([data-action="horizontal-rule"], [data-action="image"], [data-action="link"],
+    [data-action="clear-formatting"], [data-action="source-code"])
+) > i { display: none; }
+
+body.pw-workspace-theme #sidebar-tabs :is([data-tab], [data-action="toggleState"]) {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 29px;
+  min-height: 29px;
+  padding: 0;
+  border-color: transparent;
+  box-shadow: none;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications)
+  :is(.pw-chat-icon, #chat-controls .control-buttons button) {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  width: 26px;
+  min-height: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--pw-muted);
+  box-shadow: none;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications)
+  :is(.pw-chat-icon, #chat-controls .control-buttons button):hover {
+  background: var(--pw-hover);
+  color: var(--pw-parchment);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message > .pw-chat-icon.pw-chat-send {
+  color: var(--pw-ink);
+  background: var(--pw-parchment-wash);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message > .pw-chat-icon.pw-chat-send:hover {
+  background: var(--pw-parchment);
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #message-modes button[data-mode] {
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  min-width: 30px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--pw-line);
+  border-radius: 4px;
+  font: 500 11px/1 var(--pw-display);
+  white-space: nowrap;
+  color: var(--pw-muted);
+  background: transparent;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #message-modes
+  button:is([data-mode="public"], [data-mode="gm"], [data-mode="blind"], [data-mode="self"], [data-mode="ic"])::before {
+  content: none;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #message-modes
+  button:is([data-mode="public"], [data-mode="gm"], [data-mode="blind"], [data-mode="self"], [data-mode="ic"]) > i {
+  display: none;
+}
+body.pw-workspace-theme #message-modes button[data-mode="public"]::after { content: "公开"; }
+body.pw-workspace-theme #message-modes button[data-mode="gm"]::after { content: "私密 GM"; }
+body.pw-workspace-theme #message-modes button[data-mode="blind"]::after { content: "暗骰"; }
+body.pw-workspace-theme #message-modes button[data-mode="self"]::after { content: "仅自己"; }
+body.pw-workspace-theme #message-modes button[data-mode="ic"]::after { content: "角色扮演"; }
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #message-modes button[aria-pressed="true"] {
+  background: #30281e;
+  color: var(--pw-accent);
+  border-color: #80683f;
+}

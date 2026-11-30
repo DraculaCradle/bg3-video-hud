@@ -207,6 +207,7 @@ body.pw-workspace-theme #sidebar #scenes .scene:is(.active, .context)::after {
 
 body.pw-workspace-theme #ui-right #sidebar {
   --sidebar-scroll-gutter: 0px;
+  --sidebar-width: clamp(244px, 24vw, 290px);
   height: calc(100% - 16px / var(--ui-scale, 1));
 }
 
@@ -222,8 +223,9 @@ body.pw-workspace-theme #sidebar-content:not(.expanded) {
 
 body.pw-workspace-theme #sidebar-tabs {
   align-self: flex-start;
-  max-height: calc(100% - 12px);
-  height: fit-content;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 100%;
   box-sizing: border-box;
   padding: 5px;
   overflow: hidden auto;
@@ -231,16 +233,24 @@ body.pw-workspace-theme #sidebar-tabs {
   pointer-events: auto;
   background-color: var(--pw-field);
   border: 1px solid var(--pw-line);
-  border-radius: 8px;
+  border-radius: 12px 0 0 12px;
+  transition: margin-right 250ms ease;
+}
+
+body.pw-workspace-theme #sidebar:has(> #sidebar-content:not(.expanded)) > #sidebar-tabs {
+  margin-right: calc(12px / var(--ui-scale, 1));
+  border-radius: 12px;
 }
 
 body.pw-workspace-theme #sidebar-tabs > menu {
   flex: none;
   height: auto;
+  min-height: 100%;
   margin-block: 0;
   padding: 0;
   gap: 3px;
   justify-content: flex-start;
+  align-items: center;
   list-style: none;
 }
 
@@ -248,6 +258,17 @@ body.pw-workspace-theme #sidebar-tabs > menu > *,
 body.pw-workspace-theme #sidebar-tabs [data-action="toggleState"] {
   flex: none;
   margin-block: 0;
+}
+
+body.pw-workspace-theme #sidebar-tabs > menu > :last-child:has([data-action="toggleState"]),
+body.pw-workspace-theme #sidebar-tabs > menu > [data-action="toggleState"]:last-child {
+  margin-top: auto;
+}
+
+body.pw-workspace-theme #sidebar-tabs > menu > li:has(> [data-tab="settings"]) {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--pw-line);
 }
 
 body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs) :is(button, .control) {
@@ -268,6 +289,7 @@ body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs)
 }
 
 body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) {
+  --pw-chat-editor-height: clamp(84px, 22vh, var(--chat-input-height, 128px));
   --placeholder-color: var(--pw-muted);
   --color-scrollbar: var(--pw-line-strong);
 }
@@ -279,47 +301,134 @@ body.pw-workspace-theme:has(#sidebar-content.expanded:not(.active-chat))
 }
 
 body.pw-workspace-theme #sidebar-content.active-chat.expanded #chat.chat-sidebar {
-  --pw-chat-composer: 58px;
   position: relative;
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr) auto;
   min-height: 0;
-  background: var(--pw-surface);
+  gap: 0;
+  border-block: 1px solid var(--pw-line);
+  border-radius: 0 12px 12px 0;
+  background: #100f0d;
   color: var(--pw-text);
+  padding-block: 0;
 }
 
-/* Keep native listeners and form associations. Only the visual boxes are reordered. */
-body.pw-workspace-theme #sidebar #chat.chat-sidebar .chat-form { display: contents; }
-body.pw-workspace-theme #sidebar #chat.chat-sidebar #chat-controls {
-  grid-row: 1;
+/* Keep the original form, chat events, and controls while placing them in the sidebar grid. */
+body.pw-workspace-theme #sidebar #chat.chat-sidebar :is(.chat-form, #chat-controls) { display: contents; }
+body.pw-workspace-theme #sidebar #chat .pw-chat-header {
+  grid-area: 1 / 1 / 2 / -1;
+  display: flex;
+  align-items: center;
+  min-height: 43px;
+  gap: 3px;
+  padding: 5px 64px 5px 12px;
+  border-bottom: 1px solid var(--pw-line);
+  pointer-events: auto;
+  background: #100f0d;
+}
+body.pw-workspace-theme #sidebar #chat .pw-chat-header h2 {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  color: var(--pw-text);
+  border: 0;
+  font: 600 14px/1.2 var(--pw-display);
+  letter-spacing: .04em;
+}
+body.pw-workspace-theme #sidebar #chat:not(:has(#chat-controls > .control-buttons:not(#message-modes, [hidden])))
+  .pw-chat-header { padding-inline-end: 8px; }
+body.pw-workspace-theme #sidebar #chat #chat-controls > .control-buttons:not(#message-modes) {
+  grid-area: 1 / 2;
+  z-index: 1;
+  display: flex;
+  align-self: center;
+  gap: 2px;
+  margin-inline: 0 8px;
+  pointer-events: auto;
+}
+body.pw-workspace-theme #sidebar #chat #chat-controls > .control-buttons[hidden] { display: none; }
+body.pw-workspace-theme #sidebar #chat #message-modes {
+  grid-area: 3 / 1 / 4 / -1;
+  display: flex;
+  gap: 3px;
+  padding: 8px 10px 3px;
+  border-top: 1px solid var(--pw-line);
+  pointer-events: auto;
+}
+body.pw-workspace-theme #chat-notifications > #chat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
   min-width: 0;
   gap: 5px;
   padding: 5px 7px;
   pointer-events: auto;
-  border-bottom: 1px solid var(--pw-line);
   background: var(--pw-field);
 }
-body.pw-workspace-theme #sidebar #chat-controls .control-buttons {
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications)
+  #chat-controls :is(#message-modes, .control-buttons) {
   flex-wrap: wrap;
   align-items: center;
 }
 body.pw-workspace-theme #sidebar #chat.chat-sidebar .chat-scroll {
-  grid-row: 2;
+  grid-area: 2 / 1 / 3 / -1;
   min-height: 0;
   mask-image: none;
 }
+body.pw-workspace-theme #sidebar #chat .chat-log {
+  padding: 8px 10px;
+  box-sizing: border-box;
+}
 body.pw-workspace-theme #sidebar #chat.chat-sidebar .chat-input {
-  grid-row: 3;
+  grid-area: 5 / 1 / 6 / -1;
   width: auto;
-  height: var(--pw-chat-composer);
-  min-height: 0;
-  margin: 5px 7px 7px;
+  margin: 5px 10px 9px;
   pointer-events: auto;
 }
 body.pw-workspace-theme #sidebar #chat.chat-sidebar .jump-to-bottom {
   z-index: 1;
-  bottom: calc(var(--pw-chat-composer) + 14px);
+  position: relative;
+  grid-area: 2 / 1 / 3 / -1;
+  place-self: end;
+  bottom: 6px;
   inset-inline-end: 9px;
+  pointer-events: auto;
+}
+body.pw-workspace-theme #sidebar #chat .pw-chat-dice {
+  grid-area: 4 / 1 / 5 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 10px 2px;
+  pointer-events: auto;
+}
+body.pw-workspace-theme #sidebar #chat .pw-chat-dice > button {
+  min-width: 30px;
+  min-height: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--pw-line);
+  border-radius: 4px;
+  font: 600 11px/1 var(--pw-caps);
+  color: var(--pw-muted);
+}
+
+body.pw-workspace-theme #chat-notifications:has(> .chat-input) {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+body.pw-workspace-theme #chat-notifications > #chat-controls {
+  position: static;
+  grid-row: 2;
+  border: 1px solid var(--pw-line);
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+body.pw-workspace-theme #chat-notifications > #chat-message { grid-row: 3; }
+body.pw-workspace-theme #chat-notifications #message-modes.vertical { flex-direction: row; }
+body.pw-workspace-theme #chat-notifications #message-modes.vertical > button {
+  border: 1px solid var(--pw-line);
+  border-radius: 4px;
 }
 
 body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(.chat-message, .chat-log > .message) {
@@ -327,13 +436,46 @@ body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(.chat-messa
   --chat-message-border-color: var(--pw-line);
   --color-text-primary: var(--pw-text);
   --color-text-secondary: var(--pw-muted);
+  font-family: var(--pw-display);
   color: var(--pw-text);
   background: var(--chat-message-background);
   border: 1px solid var(--chat-message-border-color);
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(.chat-message, .chat-log > .message):is(.whisper, .blind, .emote) {
   border-inline-start: 2px solid var(--pw-accent);
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications)
+  .chat-message:not(.whisper, .blind, .emote):not(:has(.chat-card, .dice-roll)) {
+  background: rgb(229 217 191 / .03);
+  border-color: transparent;
+  border-inline-start: 2px solid var(--pw-line-strong);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) .chat-message .message-header {
+  color: var(--pw-muted);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) .chat-message .message-sender {
+  color: var(--pw-accent);
+  font: 600 13px/1.4 var(--pw-display);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) .chat-message .message-content {
+  font: 400 13px/1.65 var(--pw-display);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) .chat-message :is(.message-metadata, .dice-formula) {
+  font-family: var(--pw-sans);
+  font-variant-numeric: tabular-nums;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) .chat-message .dice-total {
+  font-family: var(--pw-caps);
+  font-variant-numeric: tabular-nums;
 }
 
 body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(#chat-controls button, #chat-message .menu-container button) {
@@ -364,23 +506,37 @@ body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message {
   --color-text-primary: var(--pw-text);
   --color-control-hover: var(--pw-hover);
   --color-form-label-hover: var(--pw-parchment);
+  --menu-button-height: 26px;
+  position: relative;
+  height: auto;
+  gap: 5px;
   background: var(--pw-field);
   color: var(--pw-text);
 }
 body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message > .editor-container {
+  min-height: var(--pw-chat-editor-height);
   border: 1px solid var(--pw-line-strong);
-  border-radius: 4px;
+  border-radius: 7px;
   background: var(--pw-field);
+  font-family: var(--pw-display);
 }
-body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message:not(:focus-within) .menu-container {
-  display: none;
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message .editor-content {
+  padding-inline-end: 41px;
 }
-body.pw-workspace-theme #sidebar #chat.chat-sidebar:has(.chat-input:focus-within) {
-  --pw-chat-composer: 96px;
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message .pw-chat-send {
+  position: absolute;
+  inset: auto 7px 7px auto;
 }
-
-body.pw-workspace-theme #sidebar .chat-message .message-header {
-  color: var(--pw-muted);
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message > .menu-container {
+  display: block;
+  flex: none;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message > .menu-container > menu {
+  position: static;
+  flex-wrap: wrap;
+  min-height: 36px;
+  padding: 4px 5px;
+  gap: 3px;
 }
 
 body.pw-workspace-theme #sidebar :is(#chat-message, input[type="text"], input[type="search"], textarea) {

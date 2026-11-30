@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./fixture.css">
 <link rel="stylesheet" href="/styles/foundry-theme.css">
 <link rel="stylesheet" href="/styles/party.css">
+<link rel="stylesheet" href="/styles/sidebar-icons.css">
 </head>
 <body class="foundry-host">
 <div id="board" aria-label="雨后修道院测试地图"></div>
@@ -42,7 +43,15 @@
       <li><button class="ui-control active" type="button" aria-label="聊天" data-tab="chat"><i class="fa-solid fa-comment"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="战斗" data-tab="combat"><i class="fa-solid fa-crosshairs"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="场景目录" data-tab="scenes"><i class="fa-solid fa-map"></i></button></li>
-      <li><button class="ui-control" type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="放置物" data-tab="placeables"><i class="fa-solid fa-puzzle-piece"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="角色目录" data-tab="actors"><i class="fa-solid fa-users"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="物品目录" data-tab="items"><i class="fa-solid fa-briefcase"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="日志笔记" data-tab="journal"><i class="fa-solid fa-book-open"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="随机表" data-tab="tables"><i class="fa-solid fa-list"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="卡牌" data-tab="cards"><i class="fa-solid fa-clone"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="宏目录" data-tab="macros"><i class="fa-solid fa-code"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="播放列表" data-tab="playlists"><i class="fa-solid fa-music"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="合集包" data-tab="compendium"><i class="fa-solid fa-box-archive"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button></li>
       <li><button id="right-toggle" class="ui-control" type="button" data-action="toggleState" aria-label="折叠右栏"><i class="fa-solid fa-angles-right"></i></button></li>
     </menu>
@@ -52,16 +61,20 @@
       <div class="chat-scroll">
         <div class="chat-log">
           <article class="chat-message">
-            <i class="fa-solid fa-scroll" aria-hidden="true"></i>
-            <div><strong>进入修道院中庭</strong><small>场景 · 雨后修道院</small></div>
+            <header class="message-header"><h4 class="message-sender">地下城主 GM</h4>
+              <div class="message-metadata"><time class="message-timestamp">21:04</time></div></header>
+            <div class="message-content"><p>暴雨刚歇，修道院中庭的青石板泛着湿冷的微光。古树阴影下，两尊石像守卫的眼眶燃起幽暗炭火。先攻已就绪，轮到璃安娜行动。</p></div>
           </article>
           <article class="chat-message" data-message-id="usage-example">
-            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-            <div><strong>火焰箭</strong><small>璃安娜 · 原生活动</small></div>
+            <header class="message-header"><h4 class="message-sender">璃安娜 · 银梧树守</h4></header>
+            <div class="message-content"><strong>火焰箭</strong>
+              <div class="dice-roll"><span class="dice-formula">1d20 + 9</span><strong class="dice-total">25</strong></div>
+              <p>戏法 · 塑能 · 120 尺射程，命中腐化石像守卫。</p>
+            </div>
           </article>
           <article class="chat-message whisper" data-message-id="attack-example">
-            <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
-            <div><strong>攻击掷骰</strong><small>原生聊天卡示例</small></div>
+            <header class="message-header"><h4 class="message-sender">地下城主 GM</h4></header>
+            <div class="message-content"><strong>攻击掷骰</strong><small>原生聊天卡示例</small></div>
           </article>
         </div>
       </div>
@@ -69,16 +82,26 @@
         <button hidden type="button" class="jump-to-bottom">跳至最新消息</button>
         <div id="chat-controls">
           <div class="control-buttons">
-            <button class="ui-control" type="button" data-action="messageMode" aria-label="公开掷骰" aria-pressed="true"><i class="fa-solid fa-globe"></i></button>
-            <button class="ui-control" type="button" data-action="messageMode" aria-label="主持人掷骰" aria-pressed="false"><i class="fa-solid fa-user-secret"></i></button>
+            <button class="ui-control" type="button" data-action="exportLog" aria-label="导出聊天"><i class="fa-solid fa-file-export"></i></button>
+            <button class="ui-control" type="button" data-action="flushLog" aria-label="清空聊天"><i class="fa-solid fa-trash"></i></button>
           </div>
-          <div class="control-buttons">
-            <button class="ui-control" type="button" data-action="export" aria-label="导出聊天"><i class="fa-solid fa-file-export"></i></button>
-            <button class="ui-control" type="button" data-action="flush" aria-label="清空聊天"><i class="fa-solid fa-trash"></i></button>
+          <div id="message-modes" class="split-button">
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="public" aria-label="公开掷骰" aria-pressed="true"><i class="fa-solid fa-globe"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="gm" aria-label="主持人掷骰" aria-pressed="false"><i class="fa-solid fa-user-secret"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="blind" aria-label="暗骰" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="self" aria-label="仅自己" aria-pressed="false"><i class="fa-solid fa-user"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="ic" aria-label="角色扮演" aria-pressed="false"><i class="fa-solid fa-hat-wizard"></i></button>
           </div>
         </div>
         <prose-mirror class="chat-input" id="chat-message">
-          <div class="menu-container"><menu><li><button type="button" class="ui-control" aria-label="粗体"><i class="fa-solid fa-bold"></i></button></li></menu></div>
+          <div class="menu-container"><menu>
+            <li><button type="button" data-action="format" class="ui-control" aria-label="格式">格式</button></li>
+            <li><button type="button" data-action="horizontal-rule" class="ui-control" aria-label="横线"><i class="fa-solid fa-minus"></i></button></li>
+            <li><button type="button" data-action="image" class="ui-control" aria-label="插入图片"><i class="fa-solid fa-image"></i></button></li>
+            <li><button type="button" data-action="link" class="ui-control" aria-label="链接"><i class="fa-solid fa-link"></i></button></li>
+            <li><button type="button" data-action="clear-formatting" class="ui-control" aria-label="清除格式"><i class="fa-solid fa-eraser"></i></button></li>
+            <li><button type="button" data-action="source-code" class="ui-control" aria-label="源代码"><i class="fa-solid fa-code"></i></button></li>
+          </menu></div>
           <div class="editor-container"><div class="editor-content" role="textbox" aria-label="模拟聊天输入" contenteditable="true"></div></div>
         </prose-mirror>
       </form>

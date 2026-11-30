@@ -343,7 +343,17 @@ globalThis.CONFIG = {
   DND5E: { tools: { thief: { label: '盗贼工具' } } },
   specialStatusEffects: { DEFEATED: 'dead' }
 };
-globalThis.ui = { notifications: { warn: message => warnings.push(message) }, chat: { activate() {} } };
+globalThis.ui = {
+  notifications: { warn: message => warnings.push(message) },
+  chat: {
+    activate() {},
+    async renderPopout() { calls.push({ name: 'chat.popout' }); },
+    async processMessage(content) {
+      const mode = document.querySelector('#message-modes [aria-pressed="true"]')?.dataset.mode;
+      calls.push({ name: 'chat.processMessage', content, mode });
+    }
+  }
+};
 const user = {
   id: 'fixture-user', character: mage, isGM: false, active: true, targets: new Set([guardToken, hiddenToken]),
   getFlag() { return JSON.parse(localStorage.getItem(flagsKey) ?? '{}'); },
@@ -415,30 +425,55 @@ for (const entry of document.querySelectorAll('#scene-navigation [data-scene-id]
     calls.push({ name: 'scene.view', scene: entry.dataset.sceneId ?? entry.closest('[data-entry-id]').dataset.entryId });
   };
 }
+const chatContent = document.getElementById('sidebar-content');
+const composer = document.getElementById('chat-message');
+const chatControls = document.getElementById('chat-controls');
+function placeComposer() {
+  const float = !chatContent.classList.contains('active-chat')
+    || (!chatContent.classList.contains('expanded') && innerWidth >= 1024);
+  const target = float ? document.getElementById('chat-notifications') : document.querySelector('.chat-form');
+  const modes = document.getElementById('message-modes');
+  modes.classList.toggle('vertical', float);
+  chatControls.querySelector('.control-buttons').hidden = float;
+  target.append(chatControls, composer);
+  emit('renderChatInput');
+}
 for (const tab of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
+  if (!document.getElementById(tab.dataset.tab)) continue;
   tab.onclick = () => {
     for (const other of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
       other.classList.toggle('active', other === tab);
-      document.getElementById(other.dataset.tab).hidden = other !== tab;
+      const panel = document.getElementById(other.dataset.tab);
+      if (panel) panel.hidden = other !== tab;
     }
-    const content = document.getElementById('sidebar-content');
-    content.classList.toggle('active-chat', tab.dataset.tab === 'chat');
-    const chatTarget = tab.dataset.tab === 'chat' ? document.querySelector('.chat-form') : document.getElementById('chat-notifications');
-    chatTarget.append(document.getElementById('chat-controls'), document.getElementById('chat-message'));
+    chatContent.classList.toggle('active-chat', tab.dataset.tab === 'chat');
+    placeComposer();
     emit('renderSidebar');
   };
 }
 document.querySelector('#right-toggle').onclick = event => {
-  const expanded = document.getElementById('sidebar-content').classList.toggle('expanded');
+  const expanded = chatContent.classList.toggle('expanded');
   event.currentTarget.setAttribute('aria-label', expanded ? '折叠右栏' : '展开右栏');
+  placeComposer();
   emit('collapseSidebar');
 };
-document.querySelector('#chat-controls').onclick = event => {
+chatControls.onclick = event => {
   const action = event.target.closest('[data-action]');
-  if (action?.dataset.action !== 'messageMode') return;
+  if (!action) return;
+  if (action.dataset.action !== 'messageMode') {
+    calls.push({ name: 'chat.control', action: action.dataset.action });
+    return;
+  }
   for (const button of document.querySelectorAll('#chat-controls [data-action="messageMode"]')) {
     button.setAttribute('aria-pressed', String(button === action));
   }
+};
+composer.onkeydown = event => {
+  const input = event.target.closest('[contenteditable="true"]');
+  if (event.key !== 'Enter' || !input || !input.textContent.trim()) return;
+  event.preventDefault();
+  void ui.chat.processMessage(input.textContent);
+  input.textContent = '';
 };
 document.querySelector('#combat').onclick = event => {
   const button = event.target.closest('[data-action="rollInitiative"]');

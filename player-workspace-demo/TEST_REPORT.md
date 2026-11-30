@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.12 测试报告
+# 战术工作台 Demo v0.2.13 测试报告
 
 ## 运行结果
 
@@ -26,16 +26,17 @@
 | 1920×1080 | 牧师，200 个法术 | 878×105 | 878×105 | 每页 9 个，共 23 页 |
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
-- 右栏展开时，页签与面板相接，面板右边缘与视口相齐。收起动画结束后，页签沿右边缘排列，面板完全移出画布。两档视口验证长中英文混合场景名在导航条内省略，完整名称可在下拉、悬停和无障碍标签中获取。无底框的场景入口与楼层分段器对齐，验证随包 Cinzel 和 Noto Serif SC 文件正常加载。
-- 验证组队 HUD 与行动栏的面板底部透明。四周黑色渐变覆盖视口并允许地图交互，按 Alt+W 随主题关闭。
-- 两款场景导航字体在安装包内提供，Noto Serif SC 保留 GB2312 字符集及常用拉丁字符和标点。 [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) · [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)
+- 右栏展开贴右边缘。收起时面板完全移出画布，页签栏与视口之间保留 12 px。两档视口验证长中英文混合场景名省略与完整下拉、等高楼层分段器及选中状态的羊皮纸笔刷。
+- 验证组队 HUD、行动栏及顶部先攻条的背景透明，地图全局渐变允许交互，按 Alt+W 随主题关闭。当前行动者用边框和箭头区分，头像没有局部投影。战败骷髅居中覆盖头像，尚未掷先攻的战败者显示战败图标。无编辑权限的玩家只能查看标记。
+- 验证聊天正文和标题加载 Noto Serif SC，骰点加载 Cinzel，时间和公式加载 Inter。图标采用 Lucide 线框资产，样式通过 CSS 应用到原生页签和工具。 [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) · [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) · [Inter](https://github.com/google/fonts/tree/main/ofl/inter) · [Lucide](https://github.com/lucide-icons/lucide/tree/0.468.0)
 - 把 V14 场景导航外壳设为与视口等高，旧版会隐藏已有队伍。新版按可见导航条目、楼层控件和展开按钮避让。验证导航展开及收起都不会挤掉队伍。另覆盖没有主队伍、没有分配角色且选中隐藏 Token 的 GM。
 - V5 先攻条测试准备阶段显示轮次 0、进入探索和结束战斗时隐藏、头像定位、原生掷骰、回车与失焦编辑、Escape 取消、当前行动者在重排后保留高亮、骷髅战败标记及其恢复，且调用原生地图覆盖图开关。验证 GM 的结束战斗取消和确认路径，以及顶部切换回合时底部按钮暂停。玩家看不到隐藏参战者或无权限血量，编辑和战败标记遵循 Combatant 修改权限，回退回合和结束战斗由 GM 控制。
 - 右栏贴顶。验证页签栏与战斗面板紧贴且不互相遮挡。未掷先攻的原生按钮显示骰子，已掷结果保留数值编辑，无权限的条目不生成按钮。用键盘验证原生先攻入口收到点击。
 - 行动栏可用时距画布左侧 16 px。模拟工具组移到底部时，行动栏自动右移。能力库仍避让左侧工具组。
 - 场景下拉从画布左上打开，支持方向键、回车和 Escape。列表遵循 Foundry 导航可见性，楼层分段器只列出原生可访问楼层。测试点击选层、在最高层循环回第一层、切换场景后更新楼层及 Alt+W 恢复原生导航。
 - 复现 V14 左侧原生菜单高度拉满，以及 GM 未分配角色、未建立主队伍的单 Token 场景。验证地图工具组收紧到顶部、队伍 HUD 正常显示，保持拖拽与权限校验。
-- 复现 V14 使用 class 的聊天消息列表、消息模式和管理控件、ProseMirror 编辑器和设置页的浮动聊天。验证工具行在消息列表上方，撰写框在列表下方，格式工具在编辑时出现，切换设置与聊天时控件可恢复。
+- 验证聊天标题和原生导出、清空控件在上方，五种消息模式、六颗快捷骰、格式工具和发送按钮在下方。1280×720、1920×1080 下输入正文区高 128 px。浮动输入区保留模式和格式工具，并遵循 Foundry 对管理控件的可见性。发送走原生编辑器 Enter 路径，快捷骰发给原生 `ChatLog.processMessage`，夹具验证二者沿用选中的消息模式。切换聊天和其它页签后控件可恢复。
+- 角色名与 HP 同行，护甲、行动状态和移动距离在血条下方。分组与搜索相邻，长休上方的图钉和省略号已移除。默认分类、当前分类能力库、收藏管理和战斗记录由「搜索 → 更多操作」进入，测试保存后重载及各面板的原生委派。
 - 验证「法术库」从通用动作、按行动消耗分组及行动栏已有搜索时打开，仍只显示角色法术，原行动栏状态保持。检定等条目通过「更多操作 → 当前分类能力库」访问。
 - 对照 v3 交接包检查左下行动栏、左侧工具、右侧设置页与纵排组队 HUD。验证组队 HUD 替代原生玩家列表，关闭主题后恢复原生位置和样式。短休、长休分别验证一次原生方法调用。
 - 组队栏对照 V3 检查 224 px 宽、38 px 头像、右下角 AC 徽标、5 px 血条、14 px 环位及 17 px 状态图标。验证 10 人时局部滚动和屏幕避让。可拖动原型自带的 GM 状态行。组队栏验证指针拖动、刷新保留、方向键移动、Home 复位、视口缩放和弹窗避让。额外在 853×480 和 540×420 CSS 视口检查侧栏避让。单元测试覆盖狭小区域折为状态行和地图区域完全覆盖。
@@ -58,8 +59,8 @@
 
 ## 交付文件
 
-- [1280×720 V5 先攻顺序条](artifacts/workspace-initiative-1280x720.png)
-- [1920×1080 V5 先攻顺序条](artifacts/workspace-initiative-1920x1080.png)
+- [1280×720 透明先攻条和原生骷髅覆盖](artifacts/workspace-initiative-1280x720.png)
+- [1920×1080 透明先攻条和原生骷髅覆盖](artifacts/workspace-initiative-1920x1080.png)
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
 - [1280×720 长场景名下拉、等高楼层分段器和展开的聊天框](artifacts/workspace-scene-picker-1280x720.png)
 - [1280×720 右侧面板收起](artifacts/workspace-sidebar-collapsed-1280x720.png)
@@ -75,8 +76,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.12.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.12.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.13.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.13.zip)
 
 ## 规则与实机验收边界
 
@@ -91,7 +92,7 @@
 
 核对 dnd5e 6.1.1 与 6.1.2 的主队伍成员访问路径 `game.actors.party.system.members` 与 `Actor5e.shortRest()`、`Actor5e.longRest()`。角色休息和资源恢复由原生系统处理。
 
-按 Foundry V14 文档和公开演示样式核对原生入口。实测官方 14.371 CSS 与本模组 CSS 的叠加效果。1280×720 的模拟原生页面中，场景导航外壳从 688 px 收到 32 px，左侧工具菜单从 657 px 收到 248 px，侧栏顶部 y=0，聊天工具行 y=4。原生 12 px 负边距归零后，页签栏和面板的边界相接。先攻按钮为 28×28 px，沿用原生 Font Awesome 字体。布局复现使用原生样式和模拟页面，Foundry 14.370 的备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
+使用 Foundry 14.371 公开样式交叉验证侧栏展开和收起、聊天标题、模式行、格式工具及编辑区域。100% 和 80% UI 缩放下，收起后页签栏右侧均留下 12 px，面板完全移出窗口。V14 原生先攻按钮仍为 28×28 px。顶部先攻条另用公开的 `CONFIG.controlIcons.defeated` 资源核对在两档分辨率的头像覆盖。该资源由 Foundry 提供。Foundry 14.370 备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html) · [原生骷髅](https://demo.foundryvtt.com/icons/svg/skull.svg)
 
 对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
 

@@ -13,6 +13,7 @@ files = [manifest_path, module / "README.md"]
 files += sorted((module / "scripts").glob("*.js"))
 files += sorted((module / "styles").glob("*.css"))
 files += sorted((module / "fonts").glob("*"))
+files += sorted((module / "icons").glob("*"))
 output = module / "artifacts"
 output.mkdir(exist_ok=True)
 

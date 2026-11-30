@@ -13,6 +13,7 @@ import { bindActionPreview, clearActionPreview, playerIssues, previewFacts, visi
 import { PartyHud } from './party-hud.js';
 import { InitiativeBar } from './initiative-bar.js';
 import { SceneBar } from './scene-bar.js';
+import { ChatSidebar } from './chat-sidebar.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
@@ -38,7 +39,7 @@ const state = {
   byEconomy: false, economyTab: 'action', advancedFilters: false,
   query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
-let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, currentKey, dockPage, sidebarObserver, watching = [];
+let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, chatSidebar, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -86,6 +87,7 @@ function clearCanvasUi() {
 
 function clear() {
   sceneBar?.hide();
+  chatSidebar?.hide();
   clearCanvasUi();
 }
 
@@ -315,7 +317,7 @@ function renderIdentity(conditions, automation) {
   const node = el('div', 'pw-identity');
   const portrait = button('打开人物卡', () => openNative(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
   portrait.append(image(token?.document?.texture?.src || actor.img, 'pw-portrait'));
-  const name = el('strong', 'pw-actor-name', actor.name);
+  const name = el('strong', 'pw-actor-name', actor.name.split('·')[0].trim() || actor.name);
   name.title = actor.name;
   const statuses = el('div', 'pw-badges');
   const inlineStatuses = conditions.length > 2 ? 1 : conditions.length;
@@ -336,11 +338,13 @@ function renderIdentity(conditions, automation) {
   const status = labelIcon(battle ? 'crosshairs' : 'compass', 'pw-mode-indicator', battle ? '第 ' + game.combat.round + ' 轮' : '探索');
   status.title = battle ? status.textContent + ' · ' + (canEndTurn(actor, token, game.user, game.combat)
     ? '当前角色的回合' : '其他角色的回合') : '探索';
-  const ac = labelIcon('shield', 'pw-ac', String(attrs.ac?.value ?? '—'));
+  const ac = append(el('span', 'pw-ac'), el('span', '', String(attrs.ac?.value ?? '—')));
   ac.title = '护甲等级';
   const movement = automation.movement;
-  const move = labelIcon('shoe-prints', 'pw-move',
-    movement ? '余 ' + formatDistance(movement.left) + ' ' + (movement.units ?? '') : (attrs.movement?.walk ?? '—') + ' ' + (attrs.movement?.units || 'ft'));
+  const units = movement?.units || attrs.movement?.units || 'ft';
+  const unitLabel = ({ ft: '尺', m: '米' })[units] ?? ' ' + units;
+  const distance = movement ? '余 ' + formatDistance(movement.left) : attrs.movement?.walk ?? '—';
+  const move = append(el('span', 'pw-move'), el('span', '', distance + unitLabel));
   move.title = '速度 · ' + speedFor(actor) + (movement ? '。剩余移动 ' + formatDistance(movement.left) + ' ' + (movement.units ?? '')
     : '。剩余移动由原生测距工具核对。');
   const economy = el('div', 'pw-economy');
@@ -355,9 +359,8 @@ function renderIdentity(conditions, automation) {
     mark.setAttribute('aria-label', mark.title);
     economy.append(mark);
   }
-  return append(node,
-    append(el('div', 'pw-character'), portrait, append(el('div', 'pw-character-text'), name, health(actor))),
-    append(el('div', 'pw-summary'), ac, move, economy, statuses, status));
+  return append(node, portrait, append(el('div', 'pw-character-text'), health(actor, name),
+    append(el('div', 'pw-summary'), ac, economy, move, status), statuses));
 }
 
 function renderTabs(groups) {
@@ -472,7 +475,10 @@ function renderDeck(data) {
       state.byEconomy = !state.byEconomy;
       state.page = 0;
       refresh();
-    }, { iconName: 'layer-group', iconOnly: true, pressed: state.byEconomy, key: 'group-mode' })));
+    }, { iconOnly: true, pressed: state.byEconomy, key: 'group-mode' }),
+    button('搜索当前分类', () => setPopup('search', 'quick-search'), {
+      iconOnly: true, pressed: state.popup === 'search', key: 'search'
+    })));
   const row = el('div', 'pw-action-row');
   const lane = el('div', 'pw-lane');
   lane.setAttribute('aria-label', '快捷能力');
@@ -507,21 +513,8 @@ function renderDeck(data) {
   return append(actions, row);
 }
 
-function renderTools(layout) {
+function renderTools() {
   const rail = el('div', 'pw-tools');
-  const buttons = el('div', 'pw-tool-buttons');
-  const fixed = layout.initialTab === state.tab;
-  append(buttons,
-    button('搜索当前分类', () => setPopup('search', 'quick-search'), {
-      iconName: 'magnifying-glass', iconOnly: true, pressed: state.popup === 'search', key: 'search'
-    }),
-    button(fixed ? '取消固定当前分类' : '固定为默认分类', () => editLayout(prefs => ({
-      ...prefs, initialTab: fixed ? undefined : state.tab
-    })), { iconName: 'thumbtack', iconOnly: true, disabled: state.byEconomy, pressed: !state.byEconomy && fixed, key: 'pin' }),
-    button('更多操作', () => setPopup('more', 'open-library'), {
-      iconName: 'ellipsis', iconOnly: true, pressed: state.popup === 'more', key: 'more'
-    })
-  );
   const quick = append(el('div', 'pw-tool-quick'),
     button('短休', () => run(subject => subject.shortRest()), {
       disabled: typeof actor.shortRest !== 'function', key: 'short-rest'
@@ -534,7 +527,7 @@ function renderTools(layout) {
       initiativeBar.run(game.combat, combat => endTurn(subject, selectedToken, game.user, combat))), {
       disabled: initiativeBar.busy(game.combat) || !canEndTurn(actor, token, game.user, game.combat), key: 'end-turn'
     }));
-  return append(rail, buttons, quick);
+  return append(rail, quick);
 }
 
 function searchInput(key, property = 'query') {
@@ -568,21 +561,26 @@ function setRollMode(mode) {
   refresh();
 }
 
-function renderMore() {
+function renderMore(layout) {
   const node = el('section', 'pw-popup pw-more');
   node.setAttribute('aria-label', '更多操作');
   const ownTokens = values(canvas.tokens?.placeables).filter(entry => canUseActor(entry.actor, game.user)
     && (game.user.isGM || (entry.visible && !entry.document?.hidden)));
   const choices = ownTokens.map(entry => [entry.id, entry.name || entry.actor.name]);
+  const fixed = layout.initialTab === state.tab;
   append(node,
     el('p', 'pw-muted pw-engine', dasStatus().label),
     button('当前分类能力库', () => setPopup('library', 'library-search'), { iconName: 'grip', key: 'open-library' }),
     button('法术位与有限资源', () => setPopup('resources', 'close-resources'), { iconName: 'hourglass-half', key: 'resources' }),
     button('战斗记录', () => setPopup('combat-log', 'close-combat-log'), { iconName: 'list-ul', key: 'combat-log' }),
     button('编辑收藏与攻击附加', () => setPopup('edit', 'edit-items'), { iconName: 'star', key: 'edit' }),
+    button(fixed ? '取消固定当前分类' : '固定为默认分类', () => editLayout(prefs => ({
+      ...prefs, initialTab: fixed ? undefined : state.tab
+    })), { disabled: state.byEconomy, pressed: !state.byEconomy && fixed, key: 'pin' }),
     button('原生人物卡', () => openNative(), { iconName: 'arrow-up-right-from-square', key: 'native' }),
     button('收起工作台 · Alt+W', toggle, { iconName: 'chevron-down', key: 'hide' }),
-    field('检定骰式', rollModes, state.rollMode, setRollMode, 'more-roll'));
+    field('检定骰式', rollModes, state.rollMode, setRollMode, 'more-roll'),
+    button('关闭更多操作', () => dismiss('search'), { iconName: 'xmark', key: 'close-more' }));
   if (choices.length) node.append(field('切换 Token', [['', '当前 Token'], ...choices], token?.id ?? '', id => {
     const entry = ownTokens.find(entry => entry.id === id);
     if (entry && canUseActor(entry.actor, game.user)) entry.control({ releaseOthers: true });
@@ -600,7 +598,7 @@ function renderLibrary(data, kind) {
     : (state.byEconomy && !spellsOnly ? data.economy : data.groups)[category];
   const spellLibrary = category === 'Spells' && !editing && !global;
   const query = global ? 'globalQuery' : spellsOnly ? 'spellQuery' : 'query';
-  const returnFocus = editing || kind === 'library' ? 'more' : global ? 'search' : 'library';
+  const returnFocus = editing || kind === 'library' || global ? 'search' : 'library';
   const rows = filterRows(byCategory, {
     query: state[query], ...(spellLibrary ? state.filters : { prepared: 'all' })
   });
@@ -650,7 +648,7 @@ function renderQuickPanel(data, resources) {
   const node = el('section', 'pw-popup pw-quick-resources');
   node.setAttribute('aria-label', title);
   node.append(append(el('div', 'pw-panel-heading'), el('h2', '', title),
-    button('关闭', () => dismiss('more'), { iconName: 'xmark', iconOnly: true, key: 'close-' + key })));
+    button('关闭', () => dismiss('search'), { iconName: 'xmark', iconOnly: true, key: 'close-' + key })));
   if (resources) {
     const pools = data.resourcePools;
     const slots = slotPools(actor).map(pool => stat(pool.label, (pool.value ?? '—') + '/' + (pool.max ?? '—'),
@@ -794,6 +792,7 @@ function render() {
   const enabled = state.active && game.system?.id === 'dnd5e' && !game.modules.get('bg3-video-hud')?.active;
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
+  chatSidebar?.render();
   sceneBar?.render(globalThis.canvas);
   initiativeBar?.render(globalThis.canvas);
   const { selected, selectedToken } = selectedSubject();
@@ -829,8 +828,8 @@ function render() {
   }
   const log = actorWorkflows(game.messages, actor, token, canvas.scene?.id);
   clearActionPreview(root);
-  dock.replaceChildren(renderIdentity(conditions, automation), renderDeck(data), renderTools(layout));
-  if (state.popup === 'more') float.replaceChildren(renderMore());
+  dock.replaceChildren(renderIdentity(conditions, automation), renderDeck(data), renderTools());
+  if (state.popup === 'more') float.replaceChildren(renderMore(layout));
   else if (['library', 'spell-library', 'edit', 'global-library'].includes(state.popup)) {
     float.replaceChildren(renderLibrary(data, state.popup));
   } else if (state.popup === 'resources' || state.popup === 'combat-log') {
@@ -844,7 +843,8 @@ function render() {
       setPopup('global-library', 'library-search');
     }, {
       iconName: 'globe', iconOnly: true, key: 'global-search'
-    }), button('关闭搜索', () => dismiss('search'), { iconName: 'xmark', iconOnly: true, key: 'close-search' })));
+    }), button('更多操作', () => setPopup('more', 'open-library'), { key: 'more' }),
+    button('关闭搜索', () => dismiss('search'), { iconName: 'xmark', iconOnly: true, key: 'close-search' })));
   else if (state.popup === 'context') {
     const popup = renderContext();
     float.replaceChildren(...[popup].filter(Boolean));
@@ -892,6 +892,7 @@ Hooks.once('ready', () => {
   party = new PartyHud(game, fit);
   sceneBar = new SceneBar(game, fit, refresh, warn);
   initiativeBar = new InitiativeBar(game, refresh, warn);
+  chatSidebar = new ChatSidebar(() => selectedSubject().selected, warn);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
@@ -916,6 +917,8 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
 });
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
+Hooks.on('renderChatLog', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
+Hooks.on('renderChatInput', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
 Hooks.on('renderSceneNavigation', () => { if (store) refresh(); });
 Hooks.on('collapseSceneNavigation', fit);
 Hooks.on('renderSceneControls', fit);
@@ -935,7 +938,7 @@ document.addEventListener('keydown', event => {
   if (state.popup) {
     event.stopPropagation();
     if (state.pending) closeContext(state.pending);
-    else dismiss(({ edit: 'more', library: 'more', 'spell-library': 'library', resources: 'more',
-      'combat-log': 'more', 'global-library': 'search' })[state.popup] ?? state.popup);
+    else dismiss(({ edit: 'search', library: 'search', 'spell-library': 'library', resources: 'search',
+      'combat-log': 'search', more: 'search', 'global-library': 'search' })[state.popup] ?? state.popup);
   }
 });

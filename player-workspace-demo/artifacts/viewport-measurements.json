@@ -39,17 +39,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 996,
+          "x": 948,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 704,
           "right": 1280,
           "bottom": 704
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 631,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 696
@@ -87,17 +87,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 996,
+          "x": 948,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 704,
           "right": 1280,
           "bottom": 704
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 631,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 696
@@ -135,17 +135,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1240,
+          "x": 1226,
           "y": 0,
-          "width": 40,
+          "width": 54,
           "height": 704,
           "right": 1280,
           "bottom": 704
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 631,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 696
@@ -183,17 +183,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 996,
+          "x": 948,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 704,
           "right": 1280,
           "bottom": 704
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 631,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 696
@@ -238,17 +238,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 996,
+          "x": 948,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 704,
           "right": 1280,
           "bottom": 704
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 631,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 696
@@ -286,17 +286,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 996,
+          "x": 948,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 704,
           "right": 1280,
           "bottom": 704
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 631,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 696
@@ -329,7 +329,8 @@
       },
       "sidebarEdges": {
         "expanded": 1280,
-        "collapsed": 1280
+        "collapsedPanel": 1280,
+        "collapsedRailGap": 12
       },
       "sceneLayout": {
         "trigger": {
@@ -393,17 +394,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1636,
+          "x": 1588,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 1064,
           "right": 1920,
           "bottom": 1064
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 991,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 1056
@@ -441,17 +442,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1636,
+          "x": 1588,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 1064,
           "right": 1920,
           "bottom": 1064
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 991,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 1056
@@ -489,17 +490,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1880,
+          "x": 1866,
           "y": 0,
-          "width": 40,
+          "width": 54,
           "height": 1064,
           "right": 1920,
           "bottom": 1064
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 991,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 1056
@@ -537,17 +538,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1636,
+          "x": 1588,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 1064,
           "right": 1920,
           "bottom": 1064
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 991,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 1056
@@ -592,17 +593,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1636,
+          "x": 1588,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 1064,
           "right": 1920,
           "bottom": 1064
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 991,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 1056
@@ -647,17 +648,17 @@
           "bottom": 158
         },
         "right": {
-          "x": 1636,
+          "x": 1588,
           "y": 0,
-          "width": 284,
+          "width": 332,
           "height": 1064,
           "right": 1920,
           "bottom": 1064
         },
         "lane": {
-          "x": 211,
+          "x": 223,
           "y": 991,
-          "width": 549,
+          "width": 537,
           "height": 65,
           "right": 760,
           "bottom": 1056
@@ -690,7 +691,8 @@
       },
       "sidebarEdges": {
         "expanded": 1920,
-        "collapsed": 1920
+        "collapsedPanel": 1920,
+        "collapsedRailGap": 12
       },
       "sceneLayout": {
         "trigger": {

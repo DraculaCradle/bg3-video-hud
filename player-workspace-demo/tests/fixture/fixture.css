@@ -76,7 +76,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #ui-right { position: fixed; z-index: 30; inset: 0 0 0 auto; width: max-content; pointer-events: none; }
   #sidebar {
     --sidebar-scroll-gutter: 12px;
-    --sidebar-full-width: calc(244px + var(--sidebar-scroll-gutter));
+    --sidebar-full-width: calc(var(--sidebar-width, 244px) + var(--sidebar-scroll-gutter));
     height: 100%;
     display: flex;
   }
@@ -113,26 +113,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .chat-log { display: grid; gap: 5px; padding: 5px; }
   .chat-log article {
     --chat-message-background: #20243a;
-    display: flex;
-    align-items: start;
-    gap: 8px;
     padding: 8px;
     background: var(--chat-message-background, #20243a);
     border: 1px solid #5b597c;
     border-bottom: 2px solid #9e88ea;
     border-radius: 5px;
   }
-  .chat-log article > i { color: #d6bf8c; padding-top: 4px; }
+  .chat-log .message-header { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .chat-log .message-header h4 { margin: 0; }
+  .chat-log .message-content p { margin: 4px 0 0; }
+  .chat-log .dice-roll { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+  .chat-log .dice-total { font-size: 17px; }
   .chat-log small { display: block; color: #b9c2b3; font-size: 11px; }
   .chat-form { position: relative; display: flex; flex-direction: column; gap: 5px; }
   #chat-controls { display: flex; justify-content: space-between; }
-  .control-buttons { display: flex; gap: 4px; }
+  #message-modes, .control-buttons { display: flex; gap: 4px; }
+  .control-buttons[hidden] { display: none; }
   #chat-message { display: flex; flex-direction: column; gap: 4px; height: 140px; }
   #chat-message menu { margin: 0; padding: 1px; display: flex; list-style: none; background: var(--menu-background, #302842); }
   #chat-message > .editor-container { flex: 1; min-height: 0; border: 2px solid #494765; border-radius: 4px; background: #17162c; }
   .editor-content { min-height: 100%; padding: 8px; }
   .editor-content:empty::before { content: "输入消息"; opacity: .65; }
   #chat-notifications { position: fixed; z-index: 30; right: 302px; bottom: 16px; }
+  body:has(#sidebar-content:not(.expanded)) #chat-notifications { right: 66px; width: 290px; display: grid; }
 }
 #hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
 #players { position: fixed; bottom: 24px; left: 16px; padding: 6px; }

@@ -161,27 +161,35 @@ export class InitiativeBar {
       fill.style.width = row.health + '%';
       portrait.append(append(el('span', 'pw-init-health'), fill));
     }
-    if (row.initiative === null && row.canRoll && typeof combat.rollInitiative === 'function') {
+    if (!row.defeated && row.initiative === null && row.canRoll && typeof combat.rollInitiative === 'function') {
       const roll = button('为' + row.name + '投掷先攻', () => this.run(combat, () => this.withEntry(combat, row.id, entry => {
         if (entry.initiative === null && (this.game.user.isGM || entry.isOwner)) return combat.rollInitiative([entry.id]);
       })), { className: 'pw-init-roll', iconName: 'dice-d20', iconOnly: true, disabled: this.busy(combat) });
       roll.dataset.initFocus = 'roll:' + row.id;
       hint(roll, description);
       portrait.append(roll);
-    } else if (row.initiative === null) {
+    } else if (!row.defeated && row.initiative === null) {
       const indicator = append(el('span', 'pw-init-roll'), icon('dice-d20'));
       indicator.setAttribute('aria-hidden', 'true');
       portrait.append(indicator);
     }
-    if (row.canDefeat) {
-      const defeat = button((row.defeated ? '取消战败标记 · ' : '标记战败 · ') + row.name, () => this.run(combat, () =>
+    if (row.canDefeat || row.defeated) {
+      const label = (row.defeated ? '取消战败标记 · ' : '标记战败 · ') + row.name;
+      const defeat = row.canDefeat ? button(label, () => this.run(combat, () =>
         this.withEntry(combat, row.id, async entry => {
           const defeated = !entry.isDefeated;
           if (!canUpdate(entry, this.game.user, { defeated })) return;
           await entry.update({ defeated });
           const status = globalThis.CONFIG?.specialStatusEffects?.DEFEATED;
           if (status) await entry.actor?.toggleStatusEffect?.(status, { overlay: true, active: defeated });
-        })), { className: 'pw-init-defeat', iconName: 'skull', iconOnly: true, disabled: this.busy(combat) });
+        })), { className: 'pw-init-defeat', iconOnly: true, disabled: this.busy(combat) }) : el('span', 'pw-init-defeat');
+      if (!row.canDefeat) {
+        defeat.setAttribute('role', 'img');
+        defeat.setAttribute('aria-label', '已战败 · ' + row.name);
+      }
+      defeat.classList.toggle('pw-init-defeated-overlay', row.defeated);
+      const skull = row.defeated && globalThis.CONFIG?.controlIcons?.defeated;
+      defeat.append(skull ? image(skull) : icon('skull'));
       defeat.dataset.initFocus = 'defeat:' + row.id;
       portrait.append(defeat);
     }

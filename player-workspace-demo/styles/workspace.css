@@ -24,7 +24,7 @@ body.pw-workspace-theme {
   --pw-right: 18px;
   --pw-dock-height: 105px;
   --pw-tile-height: 65px;
-  --pw-cell: 62px;
+  --pw-cell: 56px;
   --pw-gap: 4px;
   position: fixed;
   inset: 12px var(--pw-right) 17px var(--pw-left);
@@ -84,15 +84,14 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
 #player-workspace-demo .pw-dock {
   position: absolute;
   bottom: 0;
-  left: 50%;
-  translate: -50% 0;
+  left: 0;
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr) 29px;
+  grid-template-columns: 184px minmax(0, 1fr) 87px;
   width: min(100%, 878px);
   height: var(--pw-dock-height);
   padding: 6px;
   pointer-events: auto;
-  background: radial-gradient(ellipse 78% 96% at 50% 61%, #0b0a09f7 14%, #0d0c0ae8 53%, #0d0c0a00 100%);
+  background: radial-gradient(ellipse 90% 115% at 42% 100%, #0d0c0aeb 10%, #0d0c0a91 60%, #0d0c0a00 100%);
 }
 
 #player-workspace-demo .pw-identity {
@@ -375,9 +374,9 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   align-items: stretch;
   padding-left: 4px;
 }
-#player-workspace-demo .pw-tool-buttons { display: grid; grid-template-columns: 1fr; gap: 1px; }
+#player-workspace-demo .pw-tool-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
 #player-workspace-demo :is(.pw-tool-buttons, .pw-paginator) .pw-button,
-#player-workspace-demo .pw-tab-rail > button:not(.pw-end-turn) {
+#player-workspace-demo .pw-tab-rail > button {
   min-height: 19px;
   padding: 1px;
   background: transparent;
@@ -386,14 +385,15 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   font-size: 11px;
 }
 #player-workspace-demo :is(.pw-tool-buttons, .pw-paginator) .pw-button:hover:not(:disabled),
-#player-workspace-demo .pw-tab-rail > button:not(.pw-end-turn):hover {
+#player-workspace-demo .pw-tab-rail > button:hover {
   background: var(--pw-hover);
   border-color: var(--pw-line-strong);
 }
 #player-workspace-demo :is(.pw-tool-buttons, .pw-tab-rail) button[aria-pressed="true"] {
   color: var(--pw-accent);
 }
-#player-workspace-demo .pw-end-turn.pw-button {
+#player-workspace-demo .pw-tool-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+#player-workspace-demo .pw-tool-quick .pw-button {
   padding: 2px 4px;
   font-size: 10px;
   min-height: 24px;
@@ -402,13 +402,15 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   color: var(--pw-parchment);
   white-space: nowrap;
 }
+#player-workspace-demo .pw-tool-quick .pw-button:hover:not(:disabled) { background: var(--pw-hover); }
+#player-workspace-demo .pw-tool-quick .pw-button[aria-pressed="true"] { color: var(--pw-accent); }
 
 #player-workspace-demo .pw-float-slot {
   position: absolute;
   inset: 0 0 calc(var(--pw-dock-height) + 12px);
   display: flex;
   align-items: end;
-  justify-content: center;
+  justify-content: start;
   pointer-events: none;
 }
 #player-workspace-demo .pw-popup {
@@ -558,9 +560,8 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
 #player-workspace-demo .pw-star[aria-pressed="false"] { color: var(--pw-muted); }
 #player-workspace-demo .pw-empty { color: var(--pw-muted); font-size: 12px; padding: 7px 0; }
 #player-workspace-demo .pw-empty-quick { display: grid; align-content: center; }
-#player-workspace-demo .pw-action-tooltip {
-  position: absolute;
-  z-index: 2;
+#player-workspace-demo .pw-action-tooltip,
+body.pw-party-active #tooltip.pw-party-tooltip {
   pointer-events: none;
   width: max-content;
   max-width: min(100%, 270px);
@@ -573,6 +574,7 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+#player-workspace-demo .pw-action-tooltip { position: absolute; z-index: 2; }
 #player-workspace-demo .pw-action-tooltip[hidden] { display: none; }
 #player-workspace-demo .pw-preview-head { display: flex; align-items: baseline; gap: 8px; }
 #player-workspace-demo .pw-preview-head strong { min-width: 0; font-family: var(--pw-display); font-size: 13px; }
@@ -613,7 +615,7 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
 #player-workspace-demo .pw-log-open { justify-content: flex-start; }
 
 @media (max-width: 1450px) {
-  #player-workspace-demo { --pw-cell: 60px; }
+  #player-workspace-demo { --pw-cell: 54px; }
   #player-workspace-demo .pw-tab.pw-button { gap: 3px; padding-inline: 4px; }
 }
 

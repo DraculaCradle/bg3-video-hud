@@ -5,6 +5,43 @@ body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar) {
   border-color: var(--pw-line);
 }
 
+body.pw-workspace-theme :is(#sidebar, #sidebar-content, #sidebar .sidebar-tab, #sidebar .tab, #sidebar #settings) {
+  --background: var(--pw-field);
+  --color-text-primary: var(--pw-text);
+  --color-text-secondary: var(--pw-muted);
+  --color-border-light-primary: var(--pw-line);
+  --color-border-dark-primary: var(--pw-line);
+  color: var(--pw-text);
+  background: var(--pw-surface);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme #sidebar :is(.sidebar-tab, .tab, #settings) button:not(.ui-control) {
+  color: var(--pw-text);
+  background: var(--pw-surface-raised);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme #sidebar :is(.sidebar-tab, .tab, #settings) button:not(.ui-control):hover {
+  background: var(--pw-hover);
+  border-color: var(--pw-line-strong);
+}
+
+body.pw-workspace-theme #sidebar :is(#settings h2, #settings h4, .directory-header) {
+  font-family: var(--pw-display);
+  color: var(--pw-accent);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme :is(#scene-controls-layers, #scene-controls-tools) {
+  max-height: max(80px, calc(100dvh - 190px));
+  overflow-y: auto;
+  background: var(--pw-surface);
+  border: 1px solid var(--pw-line);
+  border-radius: 10px;
+  scrollbar-width: thin;
+}
+
 body.pw-workspace-theme #scene-navigation {
   color: var(--pw-text);
   background-color: transparent;
@@ -50,7 +87,7 @@ body.pw-workspace-theme #sidebar .chat-message .message-header {
   color: var(--pw-muted);
 }
 
-body.pw-workspace-theme #sidebar :is(#chat-message, #chat-input textarea) {
+body.pw-workspace-theme #sidebar :is(#chat-message, input[type="text"], input[type="search"], textarea) {
   color: var(--pw-text);
   background: var(--pw-field);
   border-color: var(--pw-line-strong);

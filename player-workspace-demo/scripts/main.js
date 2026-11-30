@@ -10,6 +10,7 @@ import { rollCheck, signed, unarmedActivity } from './checks.js';
 import { actorWorkflows, attackChoices } from './combat-log.js';
 import { actionLabel, categories, economyTabs, filterRows, tabs, workspaceRows } from './view-model.js';
 import { bindActionPreview, clearActionPreview, playerIssues, previewFacts, visibleDescription } from './action-preview.js';
+import { PartyHud } from './party-hud.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
@@ -35,7 +36,7 @@ const state = {
   byEconomy: false, economyTab: 'action', advancedFilters: false,
   query: '', globalQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
-let root, dock, float, actor, token, store, currentKey, dockPage, sidebarObserver, watching = [];
+let root, dock, float, actor, token, store, party, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -65,14 +66,19 @@ function stillSelected(subject, subjectToken) {
     && canUseActor(selected, game.user);
 }
 
-function clear() {
+function clearDock() {
   root?.remove();
   root = dock = float = dockPage = null;
   currentKey = null;
+  document.body.classList.remove('pw-workspace-active');
+}
+
+function clear() {
+  clearDock();
+  party?.hide();
   sidebarObserver?.disconnect();
   sidebarObserver = null;
   watching = [];
-  document.body.classList.remove('pw-workspace-active');
 }
 
 function visibleRect(node) {
@@ -83,26 +89,41 @@ function visibleRect(node) {
 }
 
 function fit() {
-  if (!root) return;
-  const leftNodes = [...document.querySelectorAll('#controls, #scene-controls, #ui-left .main-controls, #ui-left .sub-controls')];
+  if (!root && !party?.visible) return;
+  sidebarObserver ??= new ResizeObserver(fit);
+  const leftNodes = [...document.querySelectorAll('#controls, #scene-controls, #scene-controls-layers, #scene-controls-tools, #ui-left .main-controls, #ui-left .sub-controls')];
   const rightNodes = [...document.querySelectorAll('#sidebar, #sidebar-content, #sidebar-tabs')];
-  const nextWatched = [...leftNodes, ...rightNodes];
+  const sceneNav = document.getElementById('scene-navigation');
+  const nextWatched = [...leftNodes, ...rightNodes, ...[sceneNav].filter(Boolean)];
   if (watching.length !== nextWatched.length || watching.some((node, i) => node !== nextWatched[i])) {
     sidebarObserver.disconnect();
     nextWatched.forEach(node => sidebarObserver.observe(node));
     watching = nextWatched;
   }
-  const left = Math.max(16, ...leftNodes.map(visibleRect).filter(r => r && r.width > 0 && r.left < 140
-    && r.right < innerWidth / 2).map(r => r.right + 12));
+  const tools = leftNodes.map(visibleRect).filter(r => r && r.width > 0 && r.height > 0
+    && r.left < 140 && r.right < innerWidth / 2);
+  const left = Math.max(16, ...tools.map(r => r.right + 12));
   const right = Math.max(16, ...rightNodes.map(visibleRect).filter(r => r && r.width > 0
-    && r.left > innerWidth / 2 && r.left < innerWidth).map(r => innerWidth - r.left + 12));
-  root.style.setProperty('--pw-left', Math.ceil(left) + 'px');
-  root.style.setProperty('--pw-right', Math.ceil(right) + 'px');
-  const activeTab = dock.querySelector('.pw-tab[aria-pressed="true"]');
+    && r.left >= 0 && r.left < innerWidth && (r.left > innerWidth / 2 || r.right >= innerWidth - 24))
+    .map(r => innerWidth - r.left + 12));
+  root?.style.setProperty('--pw-left', Math.ceil(left) + 'px');
+  root?.style.setProperty('--pw-right', Math.ceil(right) + 'px');
+  const activeTab = dock?.querySelector('.pw-tab[aria-pressed="true"]');
   if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth) {
     activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   layoutDeck();
+  if (party?.visible) {
+    const nav = visibleRect(sceneNav);
+    const bounds = {
+      left: 12, top: Math.max(12, (nav?.bottom ?? 4) + 8), right: innerWidth - right,
+      bottom: (visibleRect(dock)?.top ?? innerHeight) - 8
+    };
+    const obstacles = [...tools, visibleRect(float?.firstElementChild)]
+      .filter(Boolean).map(r => ({ left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 }));
+    const preferred = { x: bounds.left, y: Math.max(bounds.top, ...tools.map(r => r.bottom + 8)) };
+    party.fit(bounds, obstacles, preferred);
+  }
 }
 
 function create() {
@@ -114,7 +135,6 @@ function create() {
   root.append(dock, float);
   document.body.append(root);
   document.body.classList.add('pw-workspace-active');
-  sidebarObserver = new ResizeObserver(fit);
 }
 
 function focus(key) {
@@ -400,11 +420,7 @@ function renderDeck(data) {
       state.byEconomy = !state.byEconomy;
       state.page = 0;
       refresh();
-    }, { iconName: 'layer-group', iconOnly: true, pressed: state.byEconomy, key: 'group-mode' }),
-    game.combat?.started && button('结束回合', () => run((subject, selectedToken) =>
-      endTurn(subject, selectedToken, game.user, game.combat)), {
-      disabled: !canEndTurn(actor, token, game.user, game.combat), className: 'pw-end-turn', key: 'end-turn'
-    })));
+    }, { iconName: 'layer-group', iconOnly: true, pressed: state.byEconomy, key: 'group-mode' })));
   const row = el('div', 'pw-action-row');
   const lane = el('div', 'pw-lane');
   lane.setAttribute('aria-label', '快捷能力');
@@ -451,14 +467,23 @@ function renderTools(layout) {
     button(fixed ? '取消固定当前分类' : '固定为默认分类', () => editLayout(prefs => ({
       ...prefs, initialTab: fixed ? undefined : state.tab
     })), { iconName: 'thumbtack', iconOnly: true, disabled: state.byEconomy, pressed: !state.byEconomy && fixed, key: 'pin' }),
-    button('展开能力库', openLibrary, {
-      iconName: 'grip', iconOnly: true, pressed: state.popup === 'library', key: 'library'
-    }),
     button('更多操作', () => setPopup('more', 'open-library'), {
       iconName: 'ellipsis', iconOnly: true, pressed: state.popup === 'more', key: 'more'
     })
   );
-  return append(rail, buttons);
+  const quick = append(el('div', 'pw-tool-quick'),
+    button('短休', () => run(subject => subject.shortRest()), {
+      disabled: typeof actor.shortRest !== 'function', key: 'short-rest'
+    }),
+    button('长休', () => run(subject => subject.longRest()), {
+      disabled: typeof actor.longRest !== 'function', key: 'long-rest'
+    }),
+    button('法术库', openLibrary, { pressed: state.popup === 'library', key: 'library' }),
+    game.combat?.started && button('结束回合', () => run((subject, selectedToken) =>
+      endTurn(subject, selectedToken, game.user, game.combat)), {
+      disabled: !canEndTurn(actor, token, game.user, game.combat), key: 'end-turn'
+    }));
+  return append(rail, buttons, quick);
 }
 
 function searchInput(key, global = false) {
@@ -710,7 +735,12 @@ function render() {
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
   const { selected, selectedToken } = selectedSubject();
-  if (!selected) return clear();
+  const { api } = dasStatus();
+  party?.render(globalThis.canvas, selected, selectedToken, api, ledger);
+  if (!selected) {
+    clearDock();
+    return fit();
+  }
   actor = selected;
   token = selectedToken;
   const layout = store.read(actor);
@@ -728,7 +758,6 @@ function render() {
   const focusKey = focused?.dataset.focus;
   const caret = focused?.tagName === 'INPUT' && [focused.selectionStart, focused.selectionEnd];
   const libraryScroll = root.querySelector('.pw-library-scroll')?.scrollTop ?? 0;
-  const { api } = dasStatus();
   const automation = dasCombatState(api, actor, token);
   const data = workspaceRows(actor, layout, localize, api);
   const conditions = portraitConditions(actor, token);
@@ -798,6 +827,7 @@ Hooks.once('init', () => game.keybindings.register(MODULE_ID, 'toggle', {
 }));
 Hooks.once('ready', () => {
   store = new LayoutStore(game.user);
+  party = new PartyHud(game, fit);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
@@ -807,9 +837,11 @@ Hooks.once('ready', () => {
 Hooks.on('canvasReady', () => { if (store) { autoSelect(); refresh(); } });
 Hooks.on('canvasTearDown', clear);
 for (const event of [
-  'controlToken', 'updateToken', 'deleteToken', 'updateActor', 'deleteActor', 'createItem', 'updateItem', 'deleteItem',
+  'controlToken', 'createToken', 'updateToken', 'deleteToken', 'createActor', 'updateActor', 'deleteActor',
+  'createItem', 'updateItem', 'deleteItem',
   'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect', 'updateCombat', 'createCombat', 'deleteCombat',
-  'updateUser', 'updateCombatant', 'createCombatant', 'deleteCombatant', 'createChatMessage', 'updateChatMessage',
+  'createUser', 'updateUser', 'deleteUser', 'userConnected', 'updateCombatant', 'createCombatant', 'deleteCombatant',
+  'createChatMessage', 'updateChatMessage',
   'deleteChatMessage', 'targetToken', DAS_ID + '.targeting', DAS_ID + '.awaiting'
 ]) Hooks.on(event, () => { if (store) refresh(); });
 Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
@@ -818,6 +850,8 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
 });
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
+Hooks.on('renderSceneNavigation', fit);
+Hooks.on('renderSceneControls', fit);
 window.addEventListener('resize', fit);
 window.addEventListener('beforeunload', clear);
 document.addEventListener('transitionend', event => {

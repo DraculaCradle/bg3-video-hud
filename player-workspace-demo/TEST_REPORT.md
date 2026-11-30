@@ -1,11 +1,11 @@
-# 战术工作台 Demo v0.2.6 测试报告
+# 战术工作台 Demo v0.2.7 测试报告
 
 ## 运行结果
 
 | 范围 | 环境 | 结果 |
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
-| 独立模组单元测试 | `npm test` | 20 通过 |
+| 独立模组单元测试 | `npm test` | 22 通过 |
 | 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 8 组，共 32 组通过 |
 | 仓库离线回归 | Node、Python、Chromium 及 WebGL2 启动检查 | 153 项 Node、77 项 Python、140 项浏览器回归通过 |
 | dnd5e 上游契约 | 6.1.1 与 6.1.2 发布源码 | 原生接口及聊天来源解析通过 |
@@ -25,6 +25,9 @@
 | 1920×1080 | 牧师，200 个法术 | 878×105 | 878×105 | 每页 9 个，共 23 页 |
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
+- 对照 v3 交接包检查左下行动栏、左侧工具、右侧设置页与纵排组队 HUD。验证组队 HUD 替代原生玩家列表，关闭主题后恢复原生位置和样式。短休、长休分别验证一次原生方法调用。
+- 组队栏对照 V3 检查 224 px 宽、38 px 头像、右下角 AC 徽标、5 px 血条、14 px 环位及 17 px 状态图标。验证 10 人时局部滚动和屏幕避让。可拖动原型自带的 GM 状态行。组队栏验证指针拖动、刷新保留、方向键移动、Home 复位、视口缩放和弹窗避让。额外在 853×480 和 540×420 CSS 视口检查侧栏避让。单元测试覆盖狭小区域折为状态行和地图区域完全覆盖。
+- 契约位在九环同时存在且宽度不足时移到资源区下一行。组队数据验证九环和契约位、临时生命、状态剩余时间及观察者权限。可观察的队员可查看，控制角色需要所有权和当前可见的场景 Token。
 - 夹具模拟宿主将按钮高度限制为 28 CSS px 的规则。两档视口验证能力图标和名称均在按钮内，行动栏保持单排。逐页遍历 120／200 个条目，方向键、Home／End、Page Up／Page Down 生效。长名称在悬浮与列表中完整显示。
 - 用贴近反馈的四法术夹具检查能力库。四行全部可见，长列表仅滚动列表区域。另在相当于 150% 缩放的 853×480 和 1280×720 CSS 视口验证主要控件仍可见。两档截图无控制台或资源加载错误。
 - 人物摘要为两行，单排能力使用小形状区分行动类型，常用工具竖排。用 `Innate Sorcery` 复现受限时的中文提示。右键和 Shift+F10 打开详情。断言提示与详情过滤 DAS 诊断文本和仅 GM 可见的段落。
@@ -44,6 +47,7 @@
 ## 交付文件
 
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
+- [853×480 拖动后组队 HUD](artifacts/workspace-party-853x480.png)
 - [1920×1080 行动栏和能力库 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
 - [1280×720 法术悬浮卡与筛选胶囊](artifacts/workspace-spell-preview-1280x720.png)
@@ -54,8 +58,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.6.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.6.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.7.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.7.zip)
 
 ## 规则与实机验收边界
 
@@ -65,6 +69,8 @@
 - 实机仍须用 GM 与两名玩家验证场景切换、私有／隐藏目标、取消时消耗、原生伤害与临时 HP、共享资源、角色权限和数据同步。备用世界使用独立安装 ZIP。截图使用原创地图和人物头像夹具。行动栏布局与操作对照用户补发的六张参考图。
 
 ## 上游接口核验
+
+核对 dnd5e 6.1.1 与 6.1.2 的主队伍成员访问路径 `game.actors.party.system.members` 与 `Actor5e.shortRest()`、`Actor5e.longRest()`。角色休息和资源恢复由原生系统处理。
 
 按 Foundry V14 文档核对场景、层级及聊天控件的原生入口。主题只设置这些控件的 CSS 属性，场景切换、楼层导航、聊天模式和弹出窗口由 Foundry 处理。原生界面兼容性仍需在备份世界验证。 [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
 

@@ -28,6 +28,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: #1d2622f5;
 }
 #scene-controls.expanded { width: 143px; }
+#scene-controls > div { display: grid; gap: 3px; }
 #scene-controls button, #sidebar-tabs button {
   display: inline-flex;
   gap: 7px;
@@ -57,6 +58,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #sidebar.collapsed { width: 40px; bottom: auto; }
 #sidebar-tabs { display: grid; gap: 4px; align-content: start; padding: 4px; background: #18211b; border-radius: 8px; width: 38px; flex: 0 0 38px; }
 #sidebar-content { flex: 1; min-width: 0; padding: 14px 9px; display: flex; flex-direction: column; }
+#sidebar-content section:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
+#settings { background: #233056; }
+#settings button { color: #daf1ff; background: #304465; border: 1px solid #7f9fc4; }
 #sidebar.collapsed #sidebar-content { display: none; }
 #sidebar h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
 #chat-log { display: grid; gap: 7px; }
@@ -66,6 +70,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #chat-input { margin-top: auto; }
 #chat-message { display: block; width: 100%; min-height: 42px; font: inherit; padding: 8px; border: 1px solid #50614f; border-radius: 4px; }
 #hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
+#players { position: fixed; bottom: 24px; left: 16px; padding: 6px; }
 .map-token {
   position: absolute;
   padding: 0;

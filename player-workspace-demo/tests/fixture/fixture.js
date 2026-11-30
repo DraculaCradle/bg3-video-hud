@@ -123,6 +123,7 @@ const longName = '璃安娜·银梧桐守望者与群星档案院第七席';
 const mage = actor('mage', longName, true);
 mage.classes = { primary: { name: spellCount === 120 ? '法师' : '牧师' } };
 mage.temporaryEffects.push({ id: 'fx1', name: '防护结界', img: conditionArt, active: true });
+mage.temporaryEffects[0].duration = { label: '2 轮' };
 mage.concentration = { effects: new Set(['fx1']) };
 const familiar = actor('familiar', '灰羽 · 魔宠', true, summonArt);
 familiar.type = 'npc';
@@ -140,6 +141,12 @@ const recharge = item(familiar, 'breath', '再充能吐息', 'feat', { uses: {
 familiar.items.set(recharge.id, recharge);
 const guard = actor('guard', '中庭石卫', false, guardArt);
 const missing = actor('hidden', '不可见石卫', false, guardArt);
+// The player can inspect the allied actor, but cannot control it.
+const ally = actor('ally', '巡林盟友', false, summonArt);
+ally.testUserPermission = (_user, level) => level === 'OBSERVER';
+ally.system.attributes.hp = { value: 5, max: 24, temp: 3 };
+ally.system.spells = {};
+ally.temporaryEffects = [{ id: 'poison', name: '中毒', statuses: new Set(['poisoned']), duration: { label: '1 轮' } }];
 const spellNames = [
   '火焰箭', '魔法飞弹', '迷踪步', '火球术', '高等隐形术', '力场墙', '连锁闪电', '传送术', '迷宫术', '时间停止',
   '霜噬', '护盾术', '镜影术', '反制法术', '放逐术', '传送法阵', '解离术', '虹光喷射', '心灵屏障', '预警术',
@@ -286,7 +293,7 @@ globalThis.canvas = { ready: true, scene: { id: 'fixture' }, tokens: {
 globalThis.CONFIG = { DND5E: { tools: { thief: { label: '盗贼工具' } } } };
 globalThis.ui = { notifications: { warn: message => warnings.push(message) }, chat: { activate() {} } };
 const user = {
-  id: 'fixture-user', character: mage, isGM: false, targets: new Set([guardToken, hiddenToken]),
+  id: 'fixture-user', character: mage, isGM: false, active: true, targets: new Set([guardToken, hiddenToken]),
   getFlag() { return JSON.parse(localStorage.getItem(flagsKey) ?? '{}'); },
   async setFlag(scope, path, data) {
     const flags = user.getFlag();
@@ -297,6 +304,8 @@ const user = {
 };
 globalThis.game = {
   user, modules: new Map([['player-workspace-demo', {}]]), combat, messages, system: { id: 'dnd5e', version: systemVersion },
+  world: { id: 'fixture' }, users: [user, { id: 'fixture-gm', isGM: true, active: true }],
+  actors: { party: { system: { members: [mage, familiar, ally, missing].map(actor => ({ actor })) } } },
   i18n: { localize: key => key }, keybindings: { register(scope, key, config) {
     window.addEventListener('keydown', event => {
       if (event.altKey && event.code === 'KeyW') { event.preventDefault(); config.onDown(); }
@@ -307,9 +316,18 @@ document.querySelector('#board').onclick = () => {
   calls.push({ name: 'map.click' });
 };
 document.querySelector('#left-toggle').onclick = event => {
-  const expanded = event.currentTarget.parentElement.classList.toggle('expanded');
+  const expanded = event.currentTarget.closest('#scene-controls').classList.toggle('expanded');
   event.currentTarget.setAttribute('aria-label', expanded ? '折叠左栏' : '展开左栏');
 };
+for (const tab of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
+  tab.onclick = () => {
+    for (const other of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
+      other.classList.toggle('active', other === tab);
+      document.getElementById(other.dataset.tab).hidden = other !== tab;
+    }
+    emit('renderSidebar');
+  };
+}
 document.querySelector('#right-toggle').onclick = event => {
   const collapsed = document.querySelector('#sidebar').classList.toggle('collapsed');
   event.currentTarget.setAttribute('aria-label', collapsed ? '展开右栏' : '折叠右栏');
@@ -357,6 +375,15 @@ if (dasMode) {
 }
 globalThis.fixture = {
   calls, warnings, dialogs, mage, familiar, guard, tokens, combat, emit,
+  setPartySize(size) {
+    const members = [mage, familiar, ally, missing];
+    while (members.length < size + 1) {
+      const index = members.length;
+      members.push({ ...ally, id: 'ally-' + index, uuid: 'Actor.ally-' + index, name: '队员 ' + index });
+    }
+    game.actors.party.system.members = members.map(actor => ({ actor }));
+    emit('updateActor', mage);
+  },
   setDasAwaiting(entries) {
     dasAwaiting = entries;
     emit('dnd5e-combat.awaiting', entries);

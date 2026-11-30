@@ -57,7 +57,8 @@ try {
       await dock.waitFor();
       await page.evaluate(() => document.fonts.ready);
     };
-    const hostChrome = () => page.evaluate(() => ['#scene-navigation .scene', '#scene-controls', '#sidebar', '#chat-log article', '#chat-message'].map(selector => {
+    const hostChrome = () => page.evaluate(() => ['#scene-navigation .scene', '#scene-controls', '#sidebar',
+      '#chat-log article', '#chat-message', '#settings', '#fixture-settings'].map(selector => {
       const style = getComputedStyle(document.querySelector(selector));
       return [style.backgroundColor, style.backgroundImage, style.color, style.borderColor, style.fontFamily];
     }));
@@ -75,6 +76,82 @@ try {
     await tooltip.waitFor({ state: 'detached' });
     assert.equal(await hud.locator('.pw-tab .pw-tab-title').count(), 1);
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'hidden');
+    const party = page.getByRole('region', { name: '组队 HUD' });
+    const partyDrag = party.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
+    const partyOverlap = target => target.evaluate(node => {
+      const a = node.getBoundingClientRect();
+      return ['#scene-controls', '#scene-navigation', '#sidebar', '.pw-dock', '.pw-popup'].some(selector => {
+        const chrome = document.querySelector(selector);
+        if (!chrome?.getClientRects().length) return false;
+        const b = chrome.getBoundingClientRect();
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      });
+    });
+    await party.waitFor();
+    const startParty = await party.boundingBox();
+    const toolsBox = await page.locator('#scene-controls').boundingBox();
+    assert(startParty.y >= toolsBox.y + toolsBox.height);
+    assert.equal(startParty.width, 224);
+    assert.equal(await page.locator('#players').evaluate(node => getComputedStyle(node).visibility), 'hidden');
+    assert.equal(await party.locator('.pw-party-unit').count(), 3);
+    assert.equal(await party.locator('[data-actor="ally"]').evaluate(node => node.tagName), 'DIV');
+    assert.equal(await party.locator('[data-actor="hidden"]').count(), 0);
+    assert.equal(await party.locator('[data-actor="mage"] .pw-party-slot').count(), 10);
+    const caster = party.locator('[data-actor="mage"]');
+    const slots = await caster.locator('.pw-party-slots').first().getAttribute('title');
+    assert.match(slots, /1环 2\/4.*9环 1\/1/);
+    assert.match(await caster.locator('.pw-party-pact-slots').getAttribute('title'), /契约5环 1\/2/);
+    const face = await caster.locator('.pw-party-face').boundingBox();
+    const ac = await caster.locator('.pw-party-ac').boundingBox();
+    assert.deepEqual([face.width, face.height, ac.x + ac.width - face.x - face.width,
+      ac.y + ac.height - face.y - face.height, ac.height], [38, 38, 4, 3, 15]);
+    assert.equal((await caster.locator('.pw-party-hp').boundingBox()).height, 5);
+    assert.equal((await caster.locator('.pw-party-slot').first().boundingBox()).width, 14);
+    assert.equal((await caster.locator('.pw-party-effect').first().boundingBox()).width, 17);
+    assert.match(await party.locator('.pw-party-effect').first().getAttribute('title'), /防护结界.*2 轮/);
+    assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('title'), '中毒 · 1 轮');
+    await party.getByRole('button', { name: '选择 灰羽 · 魔宠' }).click();
+    await page.waitForFunction(() => document.querySelector('.pw-actor-name')?.textContent.includes('魔宠'));
+    await party.locator('button[data-actor="mage"]').click();
+    await page.waitForFunction(() => document.querySelector('.pw-actor-name')?.textContent.includes('银梧桐'));
+    await key('short-rest').click();
+    await key('long-rest').click();
+    assert.equal((await calls('shortRest')).at(-1).actor, 'mage');
+    assert.equal((await calls('longRest')).at(-1).actor, 'mage');
+    const grip = await partyDrag.boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(width * .44, height * .29, { steps: 8 });
+    await page.mouse.up();
+    const moved = await party.boundingBox();
+    assert(moved.x > startParty.x + 200);
+    assert.equal(await partyOverlap(party), false);
+    await page.reload();
+    await loaded();
+    await party.waitFor();
+    assert.equal((await party.boundingBox()).x, moved.x);
+    await partyDrag.press('ArrowRight');
+    assert.equal(Math.round((await party.boundingBox()).x - moved.x), 16);
+    await partyDrag.press('Home');
+    assert.equal((await party.boundingBox()).x, startParty.x);
+    await page.evaluate(() => fixture.setPartySize(10));
+    await page.waitForFunction(() => document.querySelectorAll('.pw-party-unit').length === 10);
+    const roster = party.getByRole('group', { name: '队员' });
+    const overflow = await roster.evaluate(node => {
+      node.scrollTop = node.scrollHeight;
+      const right = node.getBoundingClientRect().left + node.clientWidth;
+      const lastSlot = node.querySelector('[data-slot="spell9"]').getBoundingClientRect();
+      return { scroll: node.scrollTop, clippedSlots: lastSlot.right > right };
+    });
+    assert(overflow.scroll > 0);
+    assert.equal(overflow.clippedSlots, false);
+    assert.equal(await partyOverlap(party), false);
+    await page.evaluate(() => fixture.setPartySize(3));
+    await page.waitForFunction(() => document.querySelectorAll('.pw-party-unit').length === 3);
+    await page.locator('#sidebar-tabs [data-tab="settings"]').click();
+    await page.locator('#fixture-settings').waitFor();
+    assert.deepEqual((await hostChrome()).slice(-2), activeHostChrome.slice(-2));
+    await page.locator('#sidebar-tabs [data-tab="chat"]').click();
 
     async function geometry(subject) {
       const data = await page.evaluate(() => {
@@ -374,6 +451,8 @@ try {
     await hud.waitFor({ state: 'detached' });
     const inactiveHostChrome = await hostChrome();
     for (const [i, style] of inactiveHostChrome.entries()) assert.notDeepEqual(style, activeHostChrome[i]);
+    await party.waitFor({ state: 'detached' });
+    await page.locator('#players').waitFor();
     await page.mouse.click(width * .27, height * .43);
     assert.equal((await calls('map.click')).length, 1);
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'visible');
@@ -578,6 +657,25 @@ try {
     let scaledLayout;
     try {
       await scaled.goto(url.replace('spells=' + spells, 'spells=4') + '&reported-ui=1');
+      const smallParty = scaled.getByRole('region', { name: '组队 HUD' });
+      const smallGrip = smallParty.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
+      const gripBox = await smallGrip.boundingBox();
+      await scaled.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+      await scaled.mouse.down();
+      await scaled.mouse.move(Math.floor(width / 1.5) * .48, 120, { steps: 6 });
+      await scaled.mouse.up();
+      assert.equal(await partyOverlap(smallParty), false);
+      if (width === 1280) {
+        await scaled.screenshot({ path: resolve(artifactDir, 'workspace-party-853x480.png'), animations: 'disabled', scale: 'css' });
+        await scaled.setViewportSize({ width: 540, height: 420 });
+        const smallRight = await scaled.locator('#sidebar').evaluate(node => node.getBoundingClientRect().left);
+        await scaled.waitForFunction(edge => {
+          const hud = document.querySelector('.pw-party-hud');
+          return hud?.hidden || hud?.getBoundingClientRect().right <= edge;
+        }, smallRight);
+        await scaled.setViewportSize({ width: 853, height: 480 });
+        await smallParty.waitFor();
+      }
       await scaled.locator('[data-tab="Spells"]').click();
       await scaled.locator('[data-focus="library"]').click();
       scaledLayout = await scaled.locator('.pw-library').evaluate(panel => {
@@ -595,6 +693,7 @@ try {
         };
       });
       assert(scaledLayout.nameFits && scaledLayout.libraryFits);
+      if (await smallParty.isVisible()) assert.equal(await partyOverlap(smallParty), false);
     } finally {
       await scaled.close();
     }

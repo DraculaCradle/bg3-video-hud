@@ -1,5 +1,7 @@
 import { values } from './model.js';
 
+const harmfulStatuses = new Set(['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened',
+  'grappled', 'incapacitated', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious']);
 // Read the selected (possibly synthetic) actor, never the world actor by ID.
 // Native temporaryEffects already accounts for transferred/active effects.
 export function portraitConditions(actor, token, registry = globalThis.CONFIG?.statusEffects ?? [], localize = key => globalThis.game?.i18n?.localize?.(key) ?? key) {
@@ -28,7 +30,11 @@ export function portraitConditions(actor, token, registry = globalThis.CONFIG?.s
     const name = effect.name || effect.label || definition?.name || definition?.label;
     if (!img && !name) continue;
     const key = effect.uuid || `${effect.parent?.uuid ?? 'actor'}.${effect.id ?? effect._id ?? result.length}`;
-    add({ key, name: label(name, registeredId || '状态'), img });
+    const rounds = effect.duration?.remaining;
+    const duration = effect.duration?.type === 'turns' && Number.isFinite(rounds) ? '剩余 ' + rounds + ' 轮'
+      : effect.duration?.label;
+    add({ key, name: label(name, registeredId || '状态'), img, duration,
+      harmful: statuses.some(id => harmfulStatuses.has(id)) });
     statuses.forEach(id => seen.add(id));
   }
   // D&D5e also uses this aggregate for internal effect evaluation.
@@ -36,7 +42,8 @@ export function portraitConditions(actor, token, registry = globalThis.CONFIG?.s
     if (seen.has(id)) continue;
     const definition = definitions.get(id);
     if (!definition) continue;
-    add({ key: `status.${id}`, name: label(definition?.name || definition?.label, id), img: definition?.img || definition?.icon || '' });
+    add({ key: `status.${id}`, name: label(definition?.name || definition?.label, id), img: definition?.img || definition?.icon || '',
+      harmful: harmfulStatuses.has(id) });
     seen.add(id);
   }
   const overlay = token?.document?.overlayEffect ?? token?.overlayEffect;

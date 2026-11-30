@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/styles/workspace.css">
 <link rel="stylesheet" href="./fixture.css">
 <link rel="stylesheet" href="/styles/foundry-theme.css">
+<link rel="stylesheet" href="/styles/party.css">
 </head>
 <body class="foundry-host">
 <div id="board" aria-label="雨后修道院测试地图"></div>
@@ -18,11 +19,15 @@
   <span>Chromium 测试场景</span>
 </header>
 <nav id="scene-controls" aria-label="模拟地图工具">
+  <div id="scene-controls-layers">
   <button id="left-toggle" type="button" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button>
   <button type="button" aria-pressed="true"><i class="fa-solid fa-arrow-pointer"></i><span>选择</span></button>
+  </div>
+  <div id="scene-controls-tools">
   <button type="button"><i class="fa-solid fa-ruler"></i><span>测距</span></button>
   <button type="button"><i class="fa-solid fa-bullseye"></i><span>目标</span></button>
   <button type="button"><i class="fa-solid fa-layer-group"></i><span>图层</span></button>
+  </div>
 </nav>
 <aside id="sidebar" aria-label="模拟 Foundry 侧边栏">
   <header id="sidebar-tabs">
@@ -30,8 +35,10 @@
     <button type="button" aria-label="聊天" class="active" data-tab="chat"><i class="fa-solid fa-comment"></i></button>
     <button type="button" aria-label="战斗"><i class="fa-solid fa-crosshairs"></i></button>
     <button type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button>
+    <button type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button>
   </header>
   <div id="sidebar-content">
+    <section id="chat" class="sidebar-tab">
     <h2>战斗记录</h2>
     <div id="chat-log">
       <article class="chat-message">
@@ -48,8 +55,14 @@
       </article>
     </div>
     <label id="chat-input"><textarea id="chat-message" aria-label="模拟聊天输入" placeholder="输入消息"></textarea></label>
+    </section>
+    <section id="settings" class="sidebar-tab" hidden>
+      <h2>游戏设置</h2>
+      <button type="button" id="fixture-settings">配置设置</button>
+    </section>
   </div>
 </aside>
+<div id="players" aria-label="模拟原生玩家列表">主持人 · 灯火</div>
 <div id="hotbar" aria-label="模拟原生快捷栏">1　2　3　4　5　6　7　8　9　0</div>
 <script type="module" src="./fixture.js"></script>
 </body>

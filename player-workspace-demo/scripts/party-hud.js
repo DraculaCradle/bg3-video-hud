@@ -1,0 +1,305 @@
+import { MODULE_ID, canUseActor, nativeItemVisible, slotPools, usesLabel, values } from './model.js';
+import { portraitConditions } from './conditions.js';
+import { hpView } from './view-model.js';
+import { append, button, el, icon, image } from './ui.js';
+import { dasCombatState } from './das.js';
+
+const panelWidth = 224;
+const handleHeight = 28;
+const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function partyHint(node, label) {
+  if (globalThis.game?.tooltip) {
+    const text = document.createElement('span');
+    text.textContent = label;
+    node.dataset.tooltip = text.innerHTML;
+    node.dataset.tooltipClass = 'pw-party-tooltip';
+  } else node.title = label;
+}
+
+function around(area, obstacle) {
+  if (area.left >= obstacle.right || area.right <= obstacle.left
+    || area.top >= obstacle.bottom || area.bottom <= obstacle.top) return [area];
+  return [
+    { ...area, right: obstacle.left }, { ...area, left: obstacle.right },
+    { ...area, bottom: obstacle.top }, { ...area, top: obstacle.bottom }
+  ].filter(rect => rect.right > rect.left && rect.bottom > rect.top);
+}
+
+export function partyPlacement(bounds, obstacles, preferred, wantedHeight) {
+  const free = obstacles.reduce((areas, rect) => areas.flatMap(area => around(area, rect)), [bounds]);
+  const candidates = (compact, minWidth, minHeight) => free.filter(area =>
+    area.right - area.left >= minWidth && area.bottom - area.top >= minHeight
+  ).map(area => {
+    const width = Math.min(compact ? 146 : panelWidth, area.right - area.left);
+    const height = Math.min(compact ? handleHeight : wantedHeight, area.bottom - area.top);
+    const left = clamp(preferred.x, area.left, area.right - width);
+    const top = clamp(preferred.y, area.top, area.bottom - height);
+    return {
+      left, top, width, height, compact,
+      distance: Math.hypot(left - preferred.x, top - preferred.y) + (compact ? 0 : (wantedHeight - height) * .18)
+    };
+  }).sort((a, b) => a.distance - b.distance);
+  return candidates(false, panelWidth, Math.min(104, wantedHeight))[0]
+    || candidates(true, 100, handleHeight)[0] || null;
+}
+
+function canRead(actor, user) {
+  return Boolean(actor && (user?.isGM || canUseActor(actor, user) || actor.testUserPermission?.(user, 'OBSERVER')));
+}
+
+export function partyActors(game, canvas) {
+  const users = values(game.users);
+  const members = values(game.actors?.party?.system?.members).map(member => member.actor);
+  const assigned = [...users.map(user => user.character), game.user?.character];
+  const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
+    token.actor && token.visible !== false && !token.document?.hidden) : [];
+  return [...new Map((members.length ? members : assigned).filter(actor => canRead(actor, game.user))
+    .map(actor => [actor.uuid ?? actor.id, actor])).values()].map(actor => {
+    const matching = tokens.filter(token => (token.document?.actorId ?? token.actor.id) === actor.id);
+    const token = matching.find(entry => entry.controlled) ?? matching.find(entry => entry.actor.uuid === actor.uuid)
+      ?? (matching.length === 1 ? matching[0] : null);
+    return {
+      actor: token && canRead(token.actor, game.user) ? token.actor : actor,
+      token: token && canUseActor(token.actor, game.user) ? token : null
+    };
+  });
+}
+
+function partyHealth(hp, wounded) {
+  const track = el('span', 'pw-party-hp' + (wounded ? ' pw-party-wounded' : ''));
+  if (!hp) {
+    track.title = '生命值未知';
+    return track;
+  }
+  const total = Math.max(hp.max, hp.current + hp.temp);
+  track.title = '生命值 ' + hp.current + '/' + hp.max + (hp.temp ? '（临时 +' + hp.temp + '）' : '');
+  for (const [value, cls] of [[hp.current, 'pw-party-hp-base'], [hp.temp, 'pw-party-hp-temp']]) {
+    if (!value || !total) continue;
+    const fill = el('span', cls);
+    fill.style.width = value / total * 100 + '%';
+    track.append(fill);
+  }
+  return track;
+}
+
+function spellMatrix(pools) {
+  if (!pools.length) return null;
+  const row = el('div', 'pw-party-slots');
+  const description = pools.map(pool => pool.label + ' ' + (pool.value ?? '—') + '/' + (pool.max ?? '—')).join(' · ');
+  row.setAttribute('aria-label', description);
+  partyHint(row, description);
+  for (const [index, pool] of pools.entries()) {
+    if (pool.level >= 6 && pools[index - 1]?.level < 6) row.append(el('span', 'pw-party-slot-separator'));
+    const ratio = pool.max > 0 ? clamp((pool.value ?? 0) / pool.max, 0, 1) : 0;
+    const cell = el('span', 'pw-party-slot');
+    cell.dataset.slot = pool.key;
+    if (!pool.value) cell.classList.add('pw-party-slot-empty');
+    if (pool.level >= 6) cell.classList.add('pw-party-major');
+    const fill = el('span', 'pw-party-slot-fill');
+    fill.style.width = ratio * 100 + '%';
+    const amount = el('small', '', pool.value ?? '—');
+    row.append(append(cell, append(el('span', 'pw-party-slot-bar'), fill), amount));
+  }
+  return row;
+}
+
+function partyResources(actor) {
+  for (const [name, uses] of [
+    ...Object.values(actor.system?.resources ?? {}).filter(resource => resource?.label).map(resource => [resource.label, resource]),
+    ...values(actor.items).filter(item => item.type === 'feat' && item.system?.type?.value === 'class'
+      && item.system?.identified !== false && nativeItemVisible(item, actor)).map(item => [item.name, item.system.uses])
+  ]) {
+    const count = usesLabel({ system: { uses } });
+    if (!count) continue;
+    return { name, count: count.replace(/ 次$/, ''), uses };
+  }
+  return null;
+}
+
+function resourceRow(actor) {
+  const pools = slotPools(actor);
+  const standard = spellMatrix(pools.filter(pool => pool.key !== 'pact'));
+  const pact = spellMatrix(pools.filter(pool => pool.key === 'pact'));
+  if (pact) pact.classList.add('pw-party-pact-slots');
+  const resource = partyResources(actor);
+  const row = el('div', 'pw-party-resources');
+  if (standard) row.append(standard);
+  if (pact) row.append(pact);
+  if (resource) {
+    const { name, count, uses } = resource;
+    row.title = name + ' ' + count;
+    if (!pools.length && /^\d+\//.test(count)) {
+      const resourcePips = el('span', 'pw-party-resource-pips');
+      const remaining = Number(count.split('/')[0]);
+      for (let index = 0; index < Math.min(8, Number(uses.max)); index++) {
+        resourcePips.append(el('span', 'pw-party-resource-pip' + (index >= remaining ? ' pw-party-resource-spent' : '')));
+      }
+      row.append(resourcePips);
+    }
+    row.append(el('small', 'pw-party-resource-label', row.title));
+  }
+  return row.children.length ? row : null;
+}
+
+function unit(member, selected, selectedToken, api, game, canvas, ledger) {
+  const { actor, token } = member;
+  const dom = el(token ? 'button' : 'div', 'pw-party-unit');
+  dom.dataset.actor = actor.id;
+  if (token) {
+    dom.type = 'button';
+    dom.setAttribute('aria-label', '选择 ' + actor.name);
+    dom.onclick = () => {
+      const live = values(canvas?.tokens?.placeables).find(entry => entry === token);
+      if (live?.visible !== false && !live?.document?.hidden && canUseActor(live?.actor, game.user)) {
+        live.control({ releaseOthers: true });
+      }
+    };
+  }
+  if (actor.uuid === selected?.uuid && (!selectedToken || !token || selectedToken.id === token.id)) {
+    dom.setAttribute('aria-current', 'true');
+  }
+  const attributes = actor.system?.attributes;
+  const hp = Number.isFinite(attributes?.hp?.value) && Number.isFinite(attributes.hp.max) ? hpView(actor) : null;
+  const wounded = hp?.percent <= 40;
+  const face = append(el('span', 'pw-party-face'),
+    image(token?.document?.texture?.src || actor.img || 'icons/svg/mystery-man.svg'),
+    el('small', 'pw-party-ac', attributes?.ac?.value ?? '—'));
+  face.lastChild.title = '护甲等级 ' + face.lastChild.textContent;
+  if (wounded) face.classList.add('pw-party-wounded');
+  else if (dom.getAttribute('aria-current') !== 'true') face.classList.add('pw-party-ally');
+
+  const name = el('strong', '', actor.name);
+  name.title = actor.name;
+  const count = el('span', 'pw-party-hp-number' + (wounded ? ' pw-party-wounded' : ''), hp ? hp.current + '/' + hp.max : '—');
+  const budget = dasCombatState(api, actor, token, game).budget;
+  const economy = el('span', 'pw-party-economy');
+  for (const [type, label] of [['action', '动作'], ['bonus', '附赠动作'], ['reaction', '反应']]) {
+    const pip = el('span', 'pw-party-pip pw-party-pip-' + type);
+    const used = ledger?.state(actor, type, game.combat).used;
+    const state = budget?.[type];
+    pip.dataset.state = state === false || (state == null && used > 0) ? 'spent' : state === true ? 'ready' : 'unknown';
+    pip.title = label + ' · ' + ({ spent: '已用', ready: '可用', unknown: '未确认' })[pip.dataset.state];
+    economy.append(pip);
+  }
+  const effects = portraitConditions(actor, token);
+  const flags = el('div', 'pw-party-effects');
+  for (const effect of effects.slice(0, 4)) {
+    const badge = el('span', 'pw-party-effect' + (effect.harmful ? ' pw-party-debuff' : ''));
+    const description = [effect.name, effect.duration].filter(Boolean).join(' · ');
+    badge.setAttribute('aria-label', description);
+    partyHint(badge, description);
+    badge.append(effect.img ? image(effect.img) : icon('circle-exclamation'));
+    flags.append(badge);
+  }
+  if (effects.length > 4) {
+    const rest = el('small', '', '+' + (effects.length - 4));
+    partyHint(rest, effects.slice(4).map(effect => [effect.name, effect.duration].filter(Boolean).join(' · ')).join(' / '));
+    flags.append(rest);
+  }
+
+  return append(dom, face, append(el('div', 'pw-party-unit-body'),
+    append(el('div', 'pw-party-name-row'), name, append(el('span', 'pw-party-top-right'), count, economy)),
+    partyHealth(hp, wounded), resourceRow(actor), flags.children.length && flags));
+}
+
+export class PartyHud {
+  constructor(game, requestFit) {
+    this.game = game;
+    this.requestFit = requestFit;
+    this.storageKey = MODULE_ID + '.party.' + (game.world?.id ?? 'world') + '.' + game.user.id;
+    try {
+      const value = JSON.parse(localStorage.getItem(this.storageKey));
+      if (Number.isFinite(value?.x) && Number.isFinite(value?.y)) this.position = value;
+    } catch { /* Browser storage is optional. */ }
+
+    this.node = el('section', 'pw-party-hud');
+    this.node.setAttribute('aria-label', '组队 HUD');
+    this.handle = button('移动组队 HUD（方向键移动，Home 复位）', () => {}, { iconOnly: true, className: 'pw-party-drag' });
+    this.presence = el('span', 'pw-party-presence');
+    this.label = el('span', 'pw-party-title');
+    this.handle.append(this.presence, this.label);
+    this.list = el('div', 'pw-party-list');
+    this.list.tabIndex = 0;
+    this.list.setAttribute('role', 'group');
+    this.list.setAttribute('aria-label', '队员');
+    this.node.append(this.list, this.handle);
+    this.bindDrag();
+  }
+
+  bindDrag() {
+    this.handle.onpointerdown = event => {
+      if (event.button !== 0) return;
+      const rect = this.node.getBoundingClientRect();
+      this.drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+      this.handle.setPointerCapture(event.pointerId);
+      this.node.classList.add('pw-party-dragging');
+      event.stopPropagation();
+    };
+    this.handle.onpointermove = event => {
+      if (event.pointerId !== this.drag?.id) return;
+      this.position = { x: event.clientX - this.drag.dx, y: event.clientY - this.drag.dy };
+      this.requestFit();
+    };
+    this.handle.onlostpointercapture = () => {
+      if (!this.drag) return;
+      this.drag = null;
+      this.node.classList.remove('pw-party-dragging');
+      this.save();
+    };
+    this.handle.onkeydown = event => {
+      const step = directions[event.key];
+      if (event.key !== 'Home' && !step) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (step) {
+        const rect = this.node.getBoundingClientRect();
+        const distance = event.shiftKey ? 48 : 16;
+        this.position = { x: rect.left + step[0] * distance, y: rect.top + step[1] * distance };
+      } else this.position = null;
+      this.requestFit();
+      this.save();
+    };
+  }
+
+  save() {
+    try {
+      if (this.position) localStorage.setItem(this.storageKey, JSON.stringify(this.position));
+      else localStorage.removeItem(this.storageKey);
+    } catch { /* Drag remains available without browser storage. */ }
+  }
+
+  get visible() { return this.node.isConnected; }
+
+  render(canvas, selected, selectedToken, api, ledger) {
+    const members = partyActors(this.game, canvas);
+    if (!canvas?.ready || !members.length) return this.hide();
+    if (!this.visible) document.body.append(this.node);
+    const gmOnline = values(this.game.users).some(user => user.isGM && user.active);
+    this.presence.classList.toggle('pw-party-online', gmOnline);
+    this.label.textContent = (gmOnline ? 'GM 主持人在线' : 'GM 主持人离线') + ' · ' + members.length + ' 名队员';
+    const focused = this.list.contains(document.activeElement) ? document.activeElement.dataset.actor : null;
+    const scroll = this.list.scrollTop;
+    this.list.replaceChildren(...members.map(member => unit(member, selected, selectedToken, api, this.game, canvas, ledger)));
+    if (scroll) this.list.scrollTop = scroll;
+    if (focused) [...this.list.children].find(node => node.dataset.actor === focused)?.focus({ preventScroll: true });
+  }
+
+  fit(bounds, obstacles, preferred) {
+    if (!this.visible) return;
+    const needed = Math.max(104, (this.list.scrollHeight || this.list.children.length * 86) + handleHeight);
+    const place = partyPlacement(bounds, obstacles, this.position ?? preferred, needed);
+    this.node.hidden = !place;
+    document.body.classList.toggle('pw-party-active', Boolean(place));
+    if (!place) return;
+    const { left, top, width, height, compact } = place;
+    this.node.dataset.compact = String(compact);
+    Object.assign(this.node.style, { left: left + 'px', top: top + 'px', width: width + 'px', maxHeight: height + 'px' });
+  }
+
+  hide() {
+    this.node.remove();
+    document.body.classList.remove('pw-party-active');
+  }
+}

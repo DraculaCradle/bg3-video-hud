@@ -1,4 +1,4 @@
-# 战术工作台 · Demo v0.2.6
+# 战术工作台 · Demo v0.2.7
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,16 +12,18 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v0.2.6 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.6.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v0.2.7 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.7.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
 - 点击头像直接打开 Foundry 原生人物卡。人物卡的版式由 dnd5e 系统管理。
-- 无边框行动栏只显示当前分类的一排能力。动作、附赠动作和反应用菱形、三角和空心圆区分。多页时可点击箭头，或在能力上用 Page Up／Page Down 翻页。分类按钮支持左右方向键和 Home／End。选中分类显示全称与羊皮纸下划线。
+- 无边框行动栏停靠在可用地图区域的左下角，只显示当前分类的一排能力。动作、附赠动作和反应用菱形、三角和空心圆区分。多页时可点击箭头，或在能力上用 Page Up／Page Down 翻页。分类按钮支持左右方向键和 Home／End。选中分类显示全称与羊皮纸下划线。
+- 组队 HUD 默认位于工具栏下方。拖动底部「GM 主持人」状态行移动位置，或聚焦该行后用方向键微调，按 Home 回到默认位置。位置按世界与玩家保存在本机浏览器。小窗口会自动避让工具栏、侧栏、行动栏和工作台弹窗，队伍过长时在列表内滚动，空间不足时仅保留可拖动的状态行。
+- 组队 HUD 展示可查看的队员、生命值、AC、状态、余量和按环位排列的法术位。点击有控制权的队员可切换到其场景 Token。行动栏右侧的短休、长休走 dnd5e 原生休息流程。
 - 行动栏分类右侧的按钮可切换到按行动消耗分组。悬停或用键盘聚焦法术可查看环位、施法时间、射程、学派和可见描述。右键或 Shift+F10 打开详情。
 - 右侧工具可搜索当前分类、固定默认分类、展开能力库或打开更多操作。搜索栏的地球图标可搜索全部分类。法术库用胶囊筛选环位、已准备、仪式、专注和收藏。「更多筛选」可选未准备、来源、施法时间和学派，和胶囊条件一起生效。收藏与默认分类按用户和角色保存。
 - 「资源」分类展示可使用的有限资源能力及可读的剩余次数。点击能力走原生使用流程或再充能选项。「更多操作」可打开法术位与资源池总览，以及按原生活动汇总的战斗记录。
-- 顶部场景导航、左侧工具和右侧聊天采用黑曜羊皮纸配色，操作沿用 Foundry 控件。受控且有权限的 Token 优先。Alt+W 可关闭工作台及主题，恢复原生配色和快捷栏。
+- 顶部场景导航、左侧工具和右侧栏各页签采用黑曜羊皮纸配色，操作沿用 Foundry 控件。受控且有权限的 Token 优先。Alt+W 可关闭工作台及主题，恢复原生配色、玩家列表和快捷栏。
 - 在「更多操作 → 编辑收藏与攻击附加」标记能力和触发时机。攻击附加面板显示可见的攻击和目标供核对。未启用 DAS 时，可经 GM 确认后调用原生活动。
 - 检定使用原生掷骰窗口，资源池的再充能沿用原生方法。擒抱／推撞优先使用角色持有的 2024 原生徒手打击活动，其余通用动作提供对应的 GM 裁定提示。
 

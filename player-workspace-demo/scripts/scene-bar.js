@@ -67,9 +67,10 @@ class SceneBar {
     this.signature = signature;
     const focusLevel = this.levels.contains(document.activeElement) ? document.activeElement.dataset.levelId : null;
     const title = append(el('span', 'pw-scene-title'),
-      current.active && el('span', 'pw-scene-live', '已激活'), el('span', 'pw-scene-name', nameOf(current)), icon('chevron-down'));
+      current.active && el('span', 'pw-scene-live', 'ACTIVE'), el('span', 'pw-scene-name', nameOf(current)), icon('chevron-down'));
     this.trigger.replaceChildren(el('span', 'pw-scene-caption', 'FVTT V14 · 场景导航'), title);
-    this.trigger.setAttribute('aria-label', '切换场景 · ' + nameOf(current));
+    this.trigger.title = '切换场景 · ' + nameOf(current);
+    this.trigger.setAttribute('aria-label', this.trigger.title);
     this.menu.replaceChildren(...scenes.map(scene => {
       const option = button(nameOf(scene), () => {
         this.close(true);

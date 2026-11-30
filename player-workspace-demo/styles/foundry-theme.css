@@ -207,8 +207,17 @@ body.pw-workspace-theme #sidebar #scenes .scene:is(.active, .context)::after {
 
 body.pw-workspace-theme #ui-right #sidebar {
   --sidebar-scroll-gutter: 0px;
-  margin-inline-end: calc(12px / var(--ui-scale, 1));
   height: calc(100% - 16px / var(--ui-scale, 1));
+}
+
+body.pw-workspace-theme #sidebar-content {
+  transition: margin-right 250ms ease, margin-left 250ms ease, visibility 0s;
+}
+
+body.pw-workspace-theme #sidebar-content:not(.expanded) {
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, 0s, 250ms;
 }
 
 body.pw-workspace-theme #sidebar-tabs {

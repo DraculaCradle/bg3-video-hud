@@ -39,11 +39,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 984,
+          "x": 996,
           "y": 0,
           "width": 284,
           "height": 704,
-          "right": 1268,
+          "right": 1280,
           "bottom": 704
         },
         "lane": {
@@ -87,11 +87,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 984,
+          "x": 996,
           "y": 0,
           "width": 284,
           "height": 704,
-          "right": 1268,
+          "right": 1280,
           "bottom": 704
         },
         "lane": {
@@ -135,11 +135,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1228,
+          "x": 1240,
           "y": 0,
           "width": 40,
           "height": 704,
-          "right": 1268,
+          "right": 1280,
           "bottom": 704
         },
         "lane": {
@@ -183,11 +183,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 984,
+          "x": 996,
           "y": 0,
           "width": 284,
           "height": 704,
-          "right": 1268,
+          "right": 1280,
           "bottom": 704
         },
         "lane": {
@@ -238,11 +238,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 984,
+          "x": 996,
           "y": 0,
           "width": 284,
           "height": 704,
-          "right": 1268,
+          "right": 1280,
           "bottom": 704
         },
         "lane": {
@@ -286,11 +286,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 984,
+          "x": 996,
           "y": 0,
           "width": 284,
           "height": 704,
-          "right": 1268,
+          "right": 1280,
           "bottom": 704
         },
         "lane": {
@@ -326,6 +326,35 @@
         ],
         "nameFits": true,
         "libraryFits": true
+      },
+      "sidebarEdges": {
+        "expanded": 1280,
+        "collapsed": 1280
+      },
+      "sceneLayout": {
+        "trigger": {
+          "x": 16,
+          "y": 12,
+          "width": 320,
+          "height": 40,
+          "top": 12,
+          "right": 336,
+          "bottom": 52,
+          "left": 16
+        },
+        "levels": {
+          "x": 346,
+          "y": 12,
+          "width": 214.484375,
+          "height": 40,
+          "top": 12,
+          "right": 560.484375,
+          "bottom": 52,
+          "left": 346
+        },
+        "borderlessTrigger": true,
+        "nameEllipsized": true,
+        "caretFits": true
       }
     },
     {
@@ -364,11 +393,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1624,
+          "x": 1636,
           "y": 0,
           "width": 284,
           "height": 1064,
-          "right": 1908,
+          "right": 1920,
           "bottom": 1064
         },
         "lane": {
@@ -412,11 +441,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1624,
+          "x": 1636,
           "y": 0,
           "width": 284,
           "height": 1064,
-          "right": 1908,
+          "right": 1920,
           "bottom": 1064
         },
         "lane": {
@@ -460,11 +489,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1868,
+          "x": 1880,
           "y": 0,
           "width": 40,
           "height": 1064,
-          "right": 1908,
+          "right": 1920,
           "bottom": 1064
         },
         "lane": {
@@ -508,11 +537,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1624,
+          "x": 1636,
           "y": 0,
           "width": 284,
           "height": 1064,
-          "right": 1908,
+          "right": 1920,
           "bottom": 1064
         },
         "lane": {
@@ -563,11 +592,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1624,
+          "x": 1636,
           "y": 0,
           "width": 284,
           "height": 1064,
-          "right": 1908,
+          "right": 1920,
           "bottom": 1064
         },
         "lane": {
@@ -618,11 +647,11 @@
           "bottom": 158
         },
         "right": {
-          "x": 1624,
+          "x": 1636,
           "y": 0,
           "width": 284,
           "height": 1064,
-          "right": 1908,
+          "right": 1920,
           "bottom": 1064
         },
         "lane": {
@@ -658,6 +687,35 @@
         ],
         "nameFits": true,
         "libraryFits": true
+      },
+      "sidebarEdges": {
+        "expanded": 1920,
+        "collapsed": 1920
+      },
+      "sceneLayout": {
+        "trigger": {
+          "x": 16,
+          "y": 12,
+          "width": 320,
+          "height": 40,
+          "top": 12,
+          "right": 336,
+          "bottom": 52,
+          "left": 16
+        },
+        "levels": {
+          "x": 346,
+          "y": 12,
+          "width": 214.484375,
+          "height": 40,
+          "top": 12,
+          "right": 560.484375,
+          "bottom": 52,
+          "left": 346
+        },
+        "borderlessTrigger": true,
+        "nameEllipsized": true,
+        "caretFits": true
       }
     }
   ]

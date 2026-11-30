@@ -7,8 +7,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(#141e15a0, transparent 20%, transparent 70%, #111a12a8),
-    repeating-linear-gradient(0deg, #e1dfb921 0 1px, transparent 1px 55px),
+  background: repeating-linear-gradient(0deg, #e1dfb921 0 1px, transparent 1px 55px),
     repeating-linear-gradient(90deg, #e1dfb91a 0 1px, transparent 1px 55px);
   pointer-events: none;
 }
@@ -16,6 +15,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @layer host {
   #scene-navigation {
     position: fixed;
+    z-index: 30;
     left: 114px;
     top: 12px;
     width: 214px;
@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #scene-navigation.expanded #scene-navigation-inactive { visibility: visible; }
   #scene-controls {
     position: fixed;
+    z-index: 30;
     left: 12px;
     top: 60px;
     display: flex;
@@ -72,24 +73,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #scene-controls.expanded button { justify-content: start; padding-left: 8px; min-width: 55px; }
   #scene-controls.expanded #scene-controls-controls button { width: 80px; }
   #scene-controls:not(.expanded) span { display: none; }
-  #ui-right { position: fixed; inset: 0 0 0 auto; width: 0; }
+  #ui-right { position: fixed; z-index: 30; inset: 0 0 0 auto; width: max-content; pointer-events: none; }
   #sidebar {
     --sidebar-scroll-gutter: 12px;
-    position: fixed;
+    --sidebar-full-width: calc(244px + var(--sidebar-scroll-gutter));
+    height: 100%;
     display: flex;
-    top: 0;
-    right: 0;
-    bottom: 16px;
-    width: auto;
   }
-  #sidebar.collapsed { width: 40px; }
   #sidebar-tabs { width: 40px; flex: 0 0 40px; height: 100%; background: #18211b; }
   #sidebar-tabs menu { height: 100%; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 4px; list-style: none; }
   #sidebar-tabs menu li:last-child { margin-top: auto; }
-  #sidebar-content { flex: none; width: calc(244px + var(--sidebar-scroll-gutter)); display: flex; flex-direction: column; }
-  #sidebar-content.expanded { margin-inline-start: calc(var(--sidebar-scroll-gutter) * -1); }
+  #sidebar-content {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: var(--sidebar-full-width);
+    margin-right: calc(var(--sidebar-full-width) * -1);
+    pointer-events: auto;
+  }
+  #sidebar-content.expanded { margin-right: 0; margin-left: calc(var(--sidebar-scroll-gutter) * -1); }
   #sidebar-content section:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  #sidebar.collapsed #sidebar-content { display: none; }
   #combat { padding: 6px; }
   .combat-tracker { list-style: none; padding: 0; margin: 5px 0; }
   .combatant { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px; }
@@ -129,7 +132,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #chat-message > .editor-container { flex: 1; min-height: 0; border: 2px solid #494765; border-radius: 4px; background: #17162c; }
   .editor-content { min-height: 100%; padding: 8px; }
   .editor-content:empty::before { content: "输入消息"; opacity: .65; }
-  #chat-notifications { position: fixed; right: 302px; bottom: 16px; }
+  #chat-notifications { position: fixed; z-index: 30; right: 302px; bottom: 16px; }
 }
 #hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
 #players { position: fixed; bottom: 24px; left: 16px; padding: 6px; }

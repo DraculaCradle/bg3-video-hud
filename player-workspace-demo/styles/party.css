@@ -31,7 +31,7 @@ body.pw-party-active #players {
   color: #a89f8d;
   font: 10.5px/1.2 var(--pw-display);
   box-shadow: none;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: none;
   cursor: grab;
   touch-action: none;
 }
@@ -74,7 +74,7 @@ body.pw-party-active #players {
   border-radius: 0;
   overflow: visible;
   white-space: normal;
-  background: linear-gradient(90deg, #0d0c0acc 0%, #0d0c0a80 68%, #0d0c0a00 100%);
+  background: transparent;
   color: #efe7d6;
   font: inherit;
   text-align: start;
@@ -82,7 +82,7 @@ body.pw-party-active #players {
   text-shadow: none;
   transition: background 150ms ease;
 }
-.pw-party-hud button.pw-party-unit:hover { background: linear-gradient(90deg, #1a1713e0 0%, #14120f8f 72%, #0d0c0a00 100%); }
+.pw-party-hud button.pw-party-unit:hover { background: rgb(36 33 28 / .64); }
 .pw-party-hud :focus-visible { outline: 2px solid var(--pw-focus); outline-offset: -2px; }
 .pw-party-unit[aria-current="true"]::before {
   content: "";
@@ -106,7 +106,7 @@ body.pw-party-active #players {
   object-fit: cover;
   border: 1.5px solid #cfa962;
   border-radius: 50%;
-  box-shadow: 0 3px 10px #000a;
+  box-shadow: none;
 }
 .pw-party-ally img { border-color: #699473; }
 .pw-party-face.pw-party-wounded img { border-color: #b8443d; }
@@ -125,7 +125,6 @@ body.pw-party-active #players {
   background: #14120f;
   color: #e4d8bc;
   font: 700 9.5px/1 var(--pw-display);
-  box-shadow: 0 2px 6px #000b;
 }
 .pw-party-unit-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .pw-party-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

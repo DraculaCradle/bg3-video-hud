@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.11 测试报告
+# 战术工作台 Demo v0.2.12 测试报告
 
 ## 运行结果
 
@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
 | 独立模组单元测试 | `npm test` | 22 通过 |
-| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 10 组，共 40 组通过 |
-| Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×720、1920×1080 均通过 |
+| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 11 组，共 44 组通过 |
+| Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×720、1920×1080 各测 100% 与 80% UI 缩放，均通过 |
 | 仓库离线回归 | Node、Python、Chromium 及 WebGL2 启动检查 | 153 项 Node、77 项 Python、140 项浏览器回归通过 |
 | dnd5e 上游契约 | 6.1.1 与 6.1.2 发布源码 | 原生接口及聊天来源解析通过 |
 | DAS 上游契约 | v0.296.0 源码，直接读取 7 个实际规则条目及 2 种仪式判定 | 通过 |
@@ -26,6 +26,9 @@
 | 1920×1080 | 牧师，200 个法术 | 878×105 | 878×105 | 每页 9 个，共 23 页 |
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
+- 右栏展开时，页签与面板相接，面板右边缘与视口相齐。收起动画结束后，页签沿右边缘排列，面板完全移出画布。两档视口验证长中英文混合场景名在导航条内省略，完整名称可在下拉、悬停和无障碍标签中获取。无底框的场景入口与楼层分段器对齐，验证随包 Cinzel 和 Noto Serif SC 文件正常加载。
+- 验证组队 HUD 与行动栏的面板底部透明。四周黑色渐变覆盖视口并允许地图交互，按 Alt+W 随主题关闭。
+- 两款场景导航字体在安装包内提供，Noto Serif SC 保留 GB2312 字符集及常用拉丁字符和标点。 [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) · [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)
 - 把 V14 场景导航外壳设为与视口等高，旧版会隐藏已有队伍。新版按可见导航条目、楼层控件和展开按钮避让。验证导航展开及收起都不会挤掉队伍。另覆盖没有主队伍、没有分配角色且选中隐藏 Token 的 GM。
 - V5 先攻条测试准备阶段显示轮次 0、进入探索和结束战斗时隐藏、头像定位、原生掷骰、回车与失焦编辑、Escape 取消、当前行动者在重排后保留高亮、骷髅战败标记及其恢复，且调用原生地图覆盖图开关。验证 GM 的结束战斗取消和确认路径，以及顶部切换回合时底部按钮暂停。玩家看不到隐藏参战者或无权限血量，编辑和战败标记遵循 Combatant 修改权限，回退回合和结束战斗由 GM 控制。
 - 右栏贴顶。验证页签栏与战斗面板紧贴且不互相遮挡。未掷先攻的原生按钮显示骰子，已掷结果保留数值编辑，无权限的条目不生成按钮。用键盘验证原生先攻入口收到点击。
@@ -58,7 +61,8 @@
 - [1280×720 V5 先攻顺序条](artifacts/workspace-initiative-1280x720.png)
 - [1920×1080 V5 先攻顺序条](artifacts/workspace-initiative-1920x1080.png)
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
-- [1280×720 场景下拉、楼层分段器和场景目录](artifacts/workspace-scene-picker-1280x720.png)
+- [1280×720 长场景名下拉、等高楼层分段器和展开的聊天框](artifacts/workspace-scene-picker-1280x720.png)
+- [1280×720 右侧面板收起](artifacts/workspace-sidebar-collapsed-1280x720.png)
 - [1280×720 战斗面板与先攻控件](artifacts/workspace-combat-tracker-1280x720.png)
 - [853×480 拖动后组队 HUD](artifacts/workspace-party-853x480.png)
 - [1920×1080 行动栏和法术库 Chromium 截图](artifacts/workspace-1920x1080.png)
@@ -71,8 +75,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.11.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.11.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.12.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.12.zip)
 
 ## 规则与实机验收边界
 

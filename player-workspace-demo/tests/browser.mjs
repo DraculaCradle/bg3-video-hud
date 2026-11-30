@@ -106,6 +106,7 @@ try {
     assert(toolsBox.height < 248);
     assert(toggle.y + toggle.height < 220);
     assert.equal(sidebar.y, 0);
+    assert.equal(sidebar.x + sidebar.width, width);
     assert(chatControls.y - sidebar.y <= 8);
     assert(chatControls.y + chatControls.height <= messages.y);
     assert(composer.y >= messages.y + messages.height);
@@ -223,15 +224,11 @@ try {
     await sceneEntry.locator('.entry-name').click();
     assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
     assert.equal((await page.locator('#sidebar').boundingBox()).y, 0);
-    if (width === 1280) {
-      await sceneToggle.click();
-      await page.screenshot({ path: resolve(artifactDir, 'workspace-scene-picker-1280x720.png'), animations: 'disabled' });
-      await sceneMenu.locator('[aria-current="true"]').press('Escape');
-    }
     await page.getByRole('button', { name: '战斗' }).click();
     const rail = await page.locator('#sidebar-tabs').boundingBox();
     const sidebarContent = await page.locator('#sidebar-content').boundingBox();
     assert.equal(sidebarContent.x, rail.x + rail.width);
+    assert.equal(sidebarContent.x + sidebarContent.width, width);
     assert.equal((await dock.boundingBox()).x, 16);
     const roll = page.getByRole('button', { name: '为璃安娜掷先攻' });
     const iconContent = await roll.evaluate(button => getComputedStyle(button, '::before').content);
@@ -337,8 +334,14 @@ try {
     assert.equal(expanded.dock.x, 16);
     await page.locator('#right-toggle').click();
     await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-right')) < 75);
+    await page.locator('#sidebar-content').waitFor({ state: 'hidden' });
+    const closedPanel = await page.locator('#sidebar-content').boundingBox();
+    const closedRail = await page.locator('#sidebar-tabs').boundingBox();
+    assert(closedPanel.x >= width - .5);
+    assert.equal(closedRail.x + closedRail.width, width);
     const collapsed = await geometry('右栏收起');
     await page.locator('#right-toggle').click();
+    await page.waitForFunction(() => Math.abs(document.querySelector('#sidebar-content').getBoundingClientRect().right - innerWidth) < .5);
     await page.locator('#left-toggle').click();
     await page.waitForFunction(edge =>
       parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-popup-left')) < edge, expanded.left.right - 20);
@@ -562,6 +565,7 @@ try {
     assert.equal((await calls('nextTurn')).length, 1);
     await page.keyboard.press('Alt+w');
     await hud.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'none');
     await page.locator('#scene-navigation').waitFor();
     await page.locator('.pw-scene-bar').waitFor({ state: 'detached' });
     const inactiveHostChrome = await hostChrome();
@@ -936,7 +940,66 @@ try {
     assert.equal((await calls('endCombat')).length, 2);
     assert.deepEqual(errors, []);
     passed(viewport, 'V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认');
-    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout });
+
+    const longName = '雨后修道院北翼与旧钟塔地下回廊连通区第四幕WestWatchGalleryUpperWalkway20261130';
+    await page.goto(url + '&active-scene-name=' + encodeURIComponent(longName));
+    await loaded();
+    await page.mouse.move(width / 2, 138);
+    assert.equal(await sceneToggle.getAttribute('title'), '切换场景 · ' + longName);
+    assert.equal(await sceneToggle.getAttribute('aria-label'), '切换场景 · ' + longName);
+    const sceneLayout = await sceneBar.evaluate(node => {
+      const triggerButton = node.querySelector('.pw-scene-trigger');
+      const trigger = triggerButton.getBoundingClientRect();
+      const levels = node.querySelector('.pw-levels').getBoundingClientRect();
+      const name = node.querySelector('.pw-scene-name');
+      const caret = node.querySelector('.fa-chevron-down').getBoundingClientRect();
+      const style = getComputedStyle(triggerButton);
+      return {
+        trigger: trigger.toJSON(), levels: levels.toJSON(),
+        borderlessTrigger: style.borderTopWidth === '0px' && style.backgroundColor === 'rgba(0, 0, 0, 0)',
+        nameEllipsized: name.scrollWidth > name.clientWidth && getComputedStyle(name).textOverflow === 'ellipsis',
+        caretFits: caret.left >= name.getBoundingClientRect().right && caret.right < trigger.right
+      };
+    });
+    assert.equal(sceneLayout.trigger.x, 16);
+    assert.equal(sceneLayout.trigger.top, sceneLayout.levels.top);
+    assert.equal(sceneLayout.trigger.height, sceneLayout.levels.height);
+    assert(sceneLayout.trigger.right < sceneLayout.levels.left);
+    assert(sceneLayout.borderlessTrigger && sceneLayout.nameEllipsized && sceneLayout.caretFits);
+    assert(await page.evaluate(() => ['PW Cinzel', 'PW Noto Serif SC'].every(family =>
+      [...document.fonts].some(face => face.family.replaceAll('"', '') === family && face.status === 'loaded'))));
+    await party.waitFor();
+    assert(await page.evaluate(() => {
+      const shade = getComputedStyle(document.body, '::before');
+      return shade.backgroundImage.includes('gradient') && shade.position === 'fixed'
+        && shade.pointerEvents === 'none' && shade.top === '0px' && shade.bottom === '0px'
+        && shade.left === '0px' && shade.right === '0px'
+        && document.elementFromPoint(innerWidth / 2, 4)?.id === 'board'
+        && ['.pw-dock', '.pw-party-unit'].every(selector => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return style.backgroundImage === 'none' && style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.boxShadow === 'none';
+        });
+    }));
+    await sceneToggle.click();
+    const fullScene = sceneMenu.locator('[aria-current="true"] > span:first-child');
+    assert.equal(await fullScene.innerText(), longName);
+    assert(await fullScene.evaluate(node => node.scrollWidth <= node.clientWidth && node.getClientRects()[0].height > 16));
+    if (width === 1280) {
+      await page.mouse.move(width / 2, 138);
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-scene-picker-1280x720.png'), animations: 'disabled' });
+    }
+    await sceneMenu.locator('[aria-current="true"]').press('Escape');
+    assert(await sceneMenu.isHidden());
+    if (width === 1280) {
+      await page.locator('#right-toggle').click();
+      await page.locator('#sidebar-content').waitFor({ state: 'hidden' });
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-sidebar-collapsed-1280x720.png'), animations: 'disabled' });
+    }
+    assert.deepEqual(errors, []);
+    passed(viewport, '右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD');
+    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
+      sidebarEdges: { expanded: sidebarContent.x + sidebarContent.width, collapsed: closedPanel.x },
+      sceneLayout });
     await page.close();
   }
   await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({

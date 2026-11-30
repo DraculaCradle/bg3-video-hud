@@ -355,7 +355,7 @@ const user = {
   }
 };
 const scenes = new Map([
-  { id: 'fixture', name: '雨后修道院', active: true, availableLevels: new Set([
+  { id: 'fixture', name: params.get('active-scene-name') || '雨后修道院', active: true, availableLevels: new Set([
     { id: 'b1', name: 'B1 墓室' }, { id: '1f', name: '1F 中庭' }, { id: '2f', name: '2F 钟廊' }
   ]) },
   { id: 'undercrypt', name: '地下圣骸厅', navigation: true, visible: true, availableLevels: new Set([
@@ -429,9 +429,8 @@ for (const tab of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
   };
 }
 document.querySelector('#right-toggle').onclick = event => {
-  const collapsed = document.querySelector('#sidebar').classList.toggle('collapsed');
-  document.getElementById('sidebar-content').classList.toggle('expanded', !collapsed);
-  event.currentTarget.setAttribute('aria-label', collapsed ? '展开右栏' : '折叠右栏');
+  const expanded = document.getElementById('sidebar-content').classList.toggle('expanded');
+  event.currentTarget.setAttribute('aria-label', expanded ? '折叠右栏' : '展开右栏');
   emit('collapseSidebar');
 };
 document.querySelector('#chat-controls').onclick = event => {

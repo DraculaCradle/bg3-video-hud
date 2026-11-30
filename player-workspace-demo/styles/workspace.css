@@ -1,3 +1,19 @@
+@font-face {
+  font-family: "PW Cinzel";
+  src: url("../fonts/cinzel.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PW Noto Serif SC";
+  src: url("../fonts/noto-serif-sc.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 body.pw-workspace-theme {
   --pw-surface: rgb(15 14 12 / .90);
   --pw-surface-raised: #181613;
@@ -17,6 +33,19 @@ body.pw-workspace-theme {
   --pw-astral: #91afc2;
   --pw-display: "Noto Serif SC", "Cinzel", Georgia, "Noto Serif CJK SC", "Songti SC", SimSun, serif;
   --pw-sans: "Inter", system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+}
+
+/* Darken the board edges behind the Foundry UI and workspace controls. */
+body.pw-workspace-theme::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: calc(var(--z-index-canvas, 0) + 1);
+  background:
+    linear-gradient(to bottom, rgb(10 9 8 / .84), transparent 14%),
+    linear-gradient(to top, rgb(9 8 7 / .96), rgb(10 9 8 / .65) 10%, transparent 26%),
+    radial-gradient(ellipse at center, transparent 56%, rgb(8 7 6 / .68));
 }
 
 #player-workspace-demo {
@@ -92,7 +121,6 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   height: var(--pw-dock-height);
   padding: 6px;
   pointer-events: auto;
-  background: radial-gradient(ellipse 90% 115% at 42% 100%, #0d0c0aeb 10%, #0d0c0a91 60%, #0d0c0a00 100%);
 }
 
 #player-workspace-demo .pw-identity {
@@ -119,10 +147,10 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   width: 43px;
   height: 43px;
   flex: 0 0 43px;
-  border: 2px solid #a24640;
+  border: 3px double #b8443d;
   border-radius: 50%;
   background: var(--pw-field);
-  box-shadow: 0 0 0 2px #0c0b09, 0 0 0 3px #b8443d80, 0 4px 12px #000a;
+  box-shadow: none;
 }
 #player-workspace-demo .pw-portrait { width: 100%; height: 100%; border-radius: 50%; }
 #player-workspace-demo .pw-actor-name {
@@ -630,19 +658,22 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 
 .pw-scene-bar {
   --pw-nav-right: 16px;
+  --pw-scene-serif: "PW Noto Serif SC", var(--pw-display);
+  --pw-scene-display: "PW Cinzel", var(--pw-scene-serif);
   position: fixed;
   inset: 12px var(--pw-nav-right) auto 16px;
   width: max-content;
   max-width: max(0px, calc(100vw - var(--pw-nav-right) - 16px));
   z-index: 62;
   color: var(--pw-text);
-  font-family: var(--pw-display);
+  font-family: var(--pw-scene-serif);
   pointer-events: none;
 }
 
 .pw-scene-top {
+  --pw-scene-bar-height: 40px;
   display: flex;
-  align-items: end;
+  align-items: stretch;
   gap: 10px;
   max-width: 100%;
 }
@@ -659,7 +690,7 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
   box-shadow: none;
   text-shadow: none;
   padding: 3px 8px;
-  font: 600 12px/1.25 var(--pw-display);
+  font: 600 12px/1.25 var(--pw-scene-serif);
   cursor: pointer;
 }
 
@@ -667,29 +698,39 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 .pw-scene-bar button:focus-visible { outline: 2px solid var(--pw-focus); outline-offset: -2px; }
 
 .pw-scene-bar .pw-scene-trigger {
-  display: grid;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: start;
   gap: 2px;
   flex: 0 1 auto;
+  box-sizing: border-box;
   min-width: 66px;
-  min-height: 40px;
-  max-width: 222px;
-  padding: 3px 7px;
-  background: var(--pw-surface);
+  min-height: var(--pw-scene-bar-height);
+  max-width: 320px;
+  padding: 3px 8px 3px 4px;
+  transition: background-color 150ms ease;
 }
+
+.pw-scene-bar .pw-scene-trigger:hover { background: rgb(24 22 19 / .72); }
+.pw-scene-bar .pw-scene-trigger:focus:not(:focus-visible) { outline: none; }
 
 .pw-scene-caption {
   color: var(--pw-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 10px;
   font-weight: 400;
+  letter-spacing: .14em;
+  padding-inline-start: 2px;
 }
 
 .pw-scene-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  min-width: 0;
   font-size: 14px;
 }
 
@@ -698,6 +739,7 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: .06em;
 }
 
 .pw-scene-live, .pw-scene-state {
@@ -708,19 +750,34 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 }
 
 .pw-scene-live {
-  padding: 2px 5px;
-  border: 1px solid var(--pw-line-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid rgb(207 169 98 / .35);
   border-radius: 12px;
-  background: var(--pw-selected);
+  background: rgb(207 169 98 / .15);
+  font: 600 9px/1.2 var(--pw-scene-display);
+  letter-spacing: .08em;
 }
 
-.pw-scene-title .fa-chevron-down { color: var(--pw-muted); font-size: 9px; }
+.pw-scene-live::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pw-scene-title .fa-chevron-down { flex: none; color: var(--pw-muted); font-size: 9px; }
 
 .pw-levels {
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
+  min-height: var(--pw-scene-bar-height);
+  box-sizing: border-box;
   overflow: auto hidden;
   scrollbar-width: none;
   padding: 3px;
@@ -732,15 +789,18 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 
 .pw-levels[hidden], .pw-scene-menu[hidden] { display: none; }
 .pw-levels button { flex-shrink: 0; white-space: nowrap; }
+.pw-levels .pw-level-segment:not([aria-pressed="true"]) { color: var(--pw-muted); }
 .pw-levels button[aria-pressed="true"] { color: var(--pw-ink); background: var(--pw-parchment-wash); }
-.pw-levels .pw-level-cycle { color: var(--pw-muted); border-inline-start: 1px solid var(--pw-line); }
+.pw-levels .pw-level-cycle { color: var(--pw-muted); }
 
 .pw-scene-menu {
   position: absolute;
   inset: calc(100% + 5px) auto auto 0;
   display: grid;
+  width: max-content;
   min-width: min(200px, 100%);
-  max-width: 100%;
+  max-width: min(380px, 100%);
+  box-sizing: border-box;
   max-height: min(38vh, 265px);
   overflow: auto;
   gap: 2px;
@@ -758,6 +818,12 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
   justify-content: space-between;
   gap: 10px;
   text-align: start;
+}
+
+.pw-scene-option > span:first-child {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pw-scene-menu .pw-scene-option[aria-current="true"] {

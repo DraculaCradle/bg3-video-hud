@@ -43,6 +43,14 @@ function hint(node, description) {
   } else node.title = description;
 }
 
+function defeatedIcon() {
+  const config = globalThis.CONFIG;
+  const id = config?.specialStatusEffects?.DEFEATED;
+  const status = values(config?.statusEffects).find(effect => effect?.id === id);
+  const src = status?.img || config?.controlIcons?.defeated;
+  return src ? image(src) : icon('skull');
+}
+
 export class InitiativeBar {
   constructor(game, refresh, warn) {
     Object.assign(this, { game, refresh, warn });
@@ -188,8 +196,7 @@ export class InitiativeBar {
         defeat.setAttribute('aria-label', '已战败 · ' + row.name);
       }
       defeat.classList.toggle('pw-init-defeated-overlay', row.defeated);
-      const skull = row.defeated && globalThis.CONFIG?.controlIcons?.defeated;
-      defeat.append(skull ? image(skull) : icon('skull'));
+      defeat.append(row.defeated ? defeatedIcon() : icon('skull'));
       defeat.dataset.initFocus = 'defeat:' + row.id;
       portrait.append(defeat);
     }

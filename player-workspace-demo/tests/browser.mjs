@@ -930,12 +930,15 @@ try {
     assert.deepEqual((await calls('rollInitiative')).at(-1).ids, ['combatant-familiar']);
     await rollFamiliar.waitFor({ state: 'detached' });
     await page.evaluate(() => {
-      CONFIG.controlIcons = { defeated: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9"/></svg>' };
+      CONFIG.controlIcons = { defeated: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' };
+      CONFIG.statusEffects = [{ id: 'dead',
+        img: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9"/></svg>' }];
       return game.combat.turns.find(entry => entry.id === 'combatant-guard').update({defeated: true});
     });
     const readOnlySkull = initiative.getByRole('img', { name: '已战败 · 中庭石卫' });
     await readOnlySkull.waitFor();
-    assert(await readOnlySkull.locator('img').evaluate(node => node.complete && node.naturalWidth > 0));
+    await readOnlySkull.locator('img').evaluate(node => node.decode());
+    assert.equal(await readOnlySkull.locator('img').evaluate(node => node.naturalWidth), 20);
     assert.equal(await initiative.locator('[data-combatant-id="combatant-guard"] .pw-init-roll').count(), 0);
     assert.equal(await initiative.getByRole('button', { name: '取消战败标记 · 中庭石卫' }).count(), 0);
 

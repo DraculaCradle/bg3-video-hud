@@ -92,7 +92,7 @@
 
 核对 dnd5e 6.1.1 与 6.1.2 的主队伍成员访问路径 `game.actors.party.system.members` 与 `Actor5e.shortRest()`、`Actor5e.longRest()`。角色休息和资源恢复由原生系统处理。
 
-使用 Foundry 14.371 公开样式交叉验证侧栏展开和收起、聊天标题、模式行、格式工具及编辑区域。100% 和 80% UI 缩放下，收起后页签栏右侧均留下 12 px，面板完全移出窗口。V14 原生先攻按钮仍为 28×28 px。顶部先攻条另用公开的 `CONFIG.controlIcons.defeated` 资源核对在两档分辨率的头像覆盖。该资源由 Foundry 提供。Foundry 14.370 备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html) · [原生骷髅](https://demo.foundryvtt.com/icons/svg/skull.svg)
+使用 Foundry 14.371 公开样式交叉验证侧栏展开和收起、聊天标题、模式行、格式工具及编辑区域。100% 和 80% UI 缩放下，收起后页签栏右侧均留下 12 px，面板完全移出窗口。V14 原生先攻按钮仍为 28×28 px。顶部先攻条在两档分辨率使用 D&D5e 原生战败状态图标核对头像覆盖。6.1.1 和 6.1.2 的该图标文件一致。缺少系统图标配置时使用 Foundry 的通用战败图标。Foundry 14.370 备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html) · [D&D5e 战败图标](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/icons/svg/statuses/dead.svg)
 
 对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
 

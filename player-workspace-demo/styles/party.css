@@ -155,13 +155,14 @@ body.pw-party-active #players {
 .pw-party-resources { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 14px; }
 .pw-party-slots { display: inline-flex; align-items: flex-end; gap: 2.5px; }
 .pw-party-slot { display: flex; flex-direction: column; align-items: center; width: 14px; gap: 1.5px; }
-.pw-party-slot small { color: #e4d8bc; font: 9px/1 var(--pw-display); opacity: .92; }
+.pw-party-slot small { color: #e4d8bc; font: 9px/1 var(--pw-caps); opacity: .92; }
 .pw-party-slot-bar { width: 100%; height: 2px; border-radius: 99px; overflow: hidden; background: #e5d9bf24; }
 .pw-party-slot-fill { display: block; height: 100%; border-radius: 99px; background: #cfa962; }
 .pw-party-major .pw-party-slot-fill { background: linear-gradient(90deg, #d8b56c, #f0dfc0); }
 .pw-party-slot-empty small { color: #6f685b; opacity: .38; }
 .pw-party-slot-separator { width: 1px; height: 9px; background: #e5d9bf2e; margin: 0 1px 1px; }
 .pw-party-pact-slots .pw-party-slot-fill { background: #c9b6da; }
+.pw-party-resource { display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 100%; }
 .pw-party-resource-pips { display: inline-flex; gap: 3px; }
 .pw-party-resource-pip { width: 8px; height: 2.5px; border-radius: 99px; background: #cfa962; opacity: .85; }
 .pw-party-resource-spent { background: #e5d9bf29; }

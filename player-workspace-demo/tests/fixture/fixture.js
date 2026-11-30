@@ -12,6 +12,7 @@ function emit(name, ...args) {
 const params = new URLSearchParams(location.search);
 const dasMode = params.get('das');
 const reportedUI = params.get('reported-ui') === '1';
+const partyDesign = params.has('party-resources');
 const unassignedGM = params.get('solo-gm') === '1';
 const systemVersion = params.get('system') ?? '6.1.2';
 const spellCount = Number(params.get('spells') ?? 120);
@@ -149,6 +150,24 @@ ally.testUserPermission = (user, level) => user.isGM || user.id === 'fixture-all
 ally.system.attributes.hp = { value: 5, max: 24, temp: 3 };
 ally.system.spells = {};
 ally.temporaryEffects = [{ id: 'poison', name: '中毒', statuses: new Set(['poisoned']), duration: { label: '1 轮' } }];
+const cleric = partyDesign ? actor('party-cleric', '布鲁娜·牧师', false, guardArt) : null;
+if (cleric) {
+  const slots = (current, max) => Object.fromEntries(current.map((value, index) =>
+    ['spell' + (index + 1), { value, max: max[index] }]));
+  mage.system.spells = slots([4, 3, 2, 3, 2, 2, 1, 0, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1]);
+  ally.name = '芬恩·斥候';
+  ally.system.attributes.hp = { value: 52, max: 58 };
+  ally.items.set('superiority-pool', item(ally, 'superiority-pool', 'Combat Superiority', 'feat', {
+    identifier: 'combat-superiority', type: { value: 'class' }, uses: { max: 4, spent: 1 }
+  }, '', featureArt, { passive: true }));
+  cleric.type = 'character';
+  cleric.testUserPermission = (user, level) => user.isGM || level === 'OBSERVER';
+  cleric.system.attributes.hp = { value: 26, max: 68 };
+  cleric.system.spells = slots([3, 2, 1, 0], [4, 3, 3, 1]);
+  cleric.items.set('divinity-pool', item(cleric, 'divinity-pool', 'Channel Divinity', 'feat', {
+    identifier: 'channel-divinity-cleric', type: { value: 'class', subtype: 'channelDivinity' }, uses: { max: 2, spent: 1 }
+  }, '', featureArt, { passive: true }));
+}
 const spellNames = [
   '火焰箭', '魔法飞弹', '迷踪步', '火球术', '高等隐形术', '力场墙', '连锁闪电', '传送术', '迷宫术', '时间停止',
   '霜噬', '护盾术', '镜影术', '反制法术', '放逐术', '传送法阵', '解离术', '虹光喷射', '心灵屏障', '预警术',
@@ -394,7 +413,7 @@ globalThis.game = {
     user, { id: 'fixture-gm', isGM: true, active: true, color: '#9567c6' },
     { id: 'fixture-ally', isGM: false, active: true, color: '#699473' }
   ],
-  actors: { party: { system: { members: [mage, familiar, ally, missing].map(actor => ({ actor })) } } },
+  actors: { party: { system: { members: [mage, familiar, ally, missing, cleric].filter(Boolean).map(actor => ({ actor })) } } },
   scenes: params.get('native-scene-nav') === '1' ? undefined : scenes,
   i18n: { localize: key => key }, keybindings: { register(scope, key, config) {
     window.addEventListener('keydown', event => {
@@ -537,7 +556,7 @@ if (dasMode) {
   });
 }
 globalThis.fixture = {
-  calls, warnings, dialogs, mage, familiar, guard, tokens, combat, emit,
+  calls, warnings, dialogs, mage, familiar, guard, ally, cleric, tokens, combat, emit,
   setPartySize(size) {
     const members = [mage, ally];
     while (members.length < size) {

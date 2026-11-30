@@ -285,12 +285,17 @@ export function spellLevels(actor, layout = {}) {
   return Array.from({ length: Math.min(9, max) + 1 }, (_, i) => i);
 }
 
-export function usesLabel(item) {
-  const uses = item.system?.uses;
+export function useCount(uses) {
   const max = numberOrNull(uses?.max);
-  if (max === null || max <= 0) return '';
-  const remaining = numberOrNull(uses.value) ?? (uses.spent != null ? max - Number(uses.spent) : null);
-  return `${remaining === null ? '?' : Math.max(0, remaining)}/${max} 次`;
+  if (max === null || max <= 0) return null;
+  const spent = numberOrNull(uses.spent);
+  const remaining = numberOrNull(uses.value) ?? (spent === null ? null : max - spent);
+  return { max, remaining: remaining === null ? null : Math.max(0, remaining) };
+}
+
+export function usesLabel(item) {
+  const count = useCount(item.system?.uses);
+  return count ? `${count.remaining ?? '?'}/${count.max} 次` : '';
 }
 
 export function actorStats(actor) {

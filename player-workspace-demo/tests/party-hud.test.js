@@ -1,6 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { partyPlacement } from '../scripts/party-hud.js';
+import { partyPlacement, partyResources } from '../scripts/party-hud.js';
+
+test('party resources prefer the named native pools and use legacy counters only as a fallback', () => {
+  const feat = (name, identifier, uses) => ({ type: 'feat', name, system: { identifier, uses } });
+  const actor = {
+    system: { resources: {
+      primary: { label: '专注点', max: 6, value: 4 },
+      superiorityDice: { label: '旧卓越骰', max: 4, value: 4 },
+      channelDivinity: { label: '旧神力', max: 2, value: 1 }
+    } },
+    items: [
+      feat('战技共享池', 'combat-superiority', { max: 4, spent: 1 }),
+      { ...feat('不可见', 'channel-divinity-paladin', { max: 2, value: 2 }), isHidden: true },
+      { ...feat('未辨认', 'channel-divinity-cleric', { max: 2, value: 2 }),
+        system: { identifier: 'channel-divinity-cleric', uses: { max: 2, value: 2 }, identified: false } }
+    ]
+  };
+  assert.deepEqual(partyResources(actor), [
+    { name: '战技共享池', kind: 'superiority', max: 4, remaining: 3 },
+    { name: '旧神力', kind: 'divinity', max: 2, remaining: 1 }
+  ]);
+  actor.items.push(feat('引导神力', 'channel-divinity-cleric', { max: 2, value: 0 }));
+  assert.deepEqual(partyResources(actor).map(resource => [resource.kind, resource.remaining]), [['superiority', 3], ['divinity', 0]]);
+  assert.equal(partyResources({ system: { resources: { primary: actor.system.resources.primary } } })[0].name, '专注点');
+});
 
 test('party placement avoids the toolbar and drawer with the full roster', () => {
   const bounds = { left: 12, top: 54, right: 541, bottom: 365 };

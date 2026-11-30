@@ -1,4 +1,4 @@
-import { MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, usesLabel, values } from './model.js';
+import { MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, useCount, values } from './model.js';
 import { portraitConditions } from './conditions.js';
 import { hpView } from './view-model.js';
 import { append, button, el, icon, image } from './ui.js';
@@ -117,17 +117,51 @@ function spellMatrix(pools) {
   return row;
 }
 
-function partyResources(actor) {
-  for (const [name, uses] of [
-    ...Object.values(actor.system?.resources ?? {}).filter(resource => resource?.label).map(resource => [resource.label, resource]),
-    ...values(actor.items).filter(item => item.type === 'feat' && item.system?.type?.value === 'class'
-      && item.system?.identified !== false && nativeItemVisible(item, actor)).map(item => [item.name, item.system.uses])
-  ]) {
-    const count = usesLabel({ system: { uses } });
+function resourceKind(value) {
+  if (typeof value !== 'string') return;
+  const key = value.toLowerCase().replace(/[\s_-]/g, '');
+  if (['combatsuperiority', 'superioritydice', 'superiority', '卓越骰', '战斗卓越'].includes(key)) return 'superiority';
+  if (['channeldivinity', 'channeldivinitycleric', 'channeldivinitypaladin', '引导神力', '导引神力', '神力'].includes(key)) return 'divinity';
+}
+
+export function partyResources(actor) {
+  const items = [];
+  const generic = [];
+  for (const item of values(actor.items)) {
+    if (item.type !== 'feat' || item.system?.identified === false || !nativeItemVisible(item, actor)) continue;
+    const count = useCount(item.system?.uses);
     if (!count) continue;
-    return { name, count: count.replace(/ 次$/, ''), uses };
+    const kind = resourceKind(item.system?.identifier) ?? resourceKind(item.name);
+    if (kind) items.push({ name: item.name, kind, ...count });
+    else if (item.system?.type?.value === 'class') generic.push({ name: item.name, ...count });
   }
-  return null;
+  const legacy = Object.entries(actor.system?.resources ?? {}).flatMap(([key, resource]) => {
+    const count = useCount(resource);
+    if (!count) return [];
+    const kind = resourceKind(key) ?? resourceKind(resource.label);
+    return kind || resource.label ? [{ name: resource.label, kind, ...count }] : [];
+  });
+  const named = [...items, ...legacy.filter(resource => resource.kind && !items.some(item => item.kind === resource.kind))];
+  return named.length ? named : [...legacy, ...generic].slice(0, 1);
+}
+
+function resourceBadge(resource, hasSpellSlots) {
+  const { name, kind, remaining, max } = resource;
+  const label = kind === 'superiority' ? '卓越骰' : kind === 'divinity' ? '神力' : name;
+  const count = (remaining ?? '—') + '/' + max;
+  const badge = el('span', 'pw-party-resource');
+  if (kind) badge.dataset.resource = kind;
+  const tooltip = (kind === 'divinity' ? '引导神力' : label) + ' ' + count;
+  partyHint(badge, name && name !== label ? tooltip + ' · ' + name : tooltip);
+  if (remaining !== null && (kind === 'superiority' || (!kind && !hasSpellSlots))) {
+    const pips = el('span', 'pw-party-resource-pips');
+    pips.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < Math.min(8, max); index++) {
+      pips.append(el('span', 'pw-party-resource-pip' + (index >= remaining ? ' pw-party-resource-spent' : '')));
+    }
+    badge.append(pips);
+  }
+  return append(badge, el('small', 'pw-party-resource-label', label + ' ' + count));
 }
 
 function resourceRow(actor) {
@@ -135,23 +169,10 @@ function resourceRow(actor) {
   const standard = spellMatrix(pools.filter(pool => pool.key !== 'pact'));
   const pact = spellMatrix(pools.filter(pool => pool.key === 'pact'));
   if (pact) pact.classList.add('pw-party-pact-slots');
-  const resource = partyResources(actor);
   const row = el('div', 'pw-party-resources');
   if (standard) row.append(standard);
   if (pact) row.append(pact);
-  if (resource) {
-    const { name, count, uses } = resource;
-    row.title = name + ' ' + count;
-    if (!pools.length && /^\d+\//.test(count)) {
-      const resourcePips = el('span', 'pw-party-resource-pips');
-      const remaining = Number(count.split('/')[0]);
-      for (let index = 0; index < Math.min(8, Number(uses.max)); index++) {
-        resourcePips.append(el('span', 'pw-party-resource-pip' + (index >= remaining ? ' pw-party-resource-spent' : '')));
-      }
-      row.append(resourcePips);
-    }
-    row.append(el('small', 'pw-party-resource-label', row.title));
-  }
+  row.append(...partyResources(actor).map(resource => resourceBadge(resource, pools.length > 0)));
   return row.children.length ? row : null;
 }
 

@@ -927,6 +927,7 @@ try {
     await tab('Resources').click();
     const preserve = tile('preserve-life');
     assert.equal(await preserve.locator('.pw-tile-fact').innerText(), '2/3');
+    assert.equal(await party.locator('[data-actor="mage"] [data-resource="divinity"]').innerText(), '神力 2/3');
     assert.equal(await tile('pool:divinity').count(), 0);
     if (width === 1920) await page.screenshot({ path: resolve(artifactDir, 'workspace-resources-1920x1080.png'), animations: 'disabled' });
     await preserve.click();
@@ -934,6 +935,7 @@ try {
     assert.equal(await page.evaluate(() => fixture.mage.items.get('divinity').system.uses.value), 2);
     await page.evaluate(() => fixture.setDivinityUses(1));
     await page.waitForFunction(() => document.querySelector('[data-focus="tile:preserve-life"] .pw-tile-fact')?.textContent === '1/3');
+    assert.equal(await party.locator('[data-actor="mage"] [data-resource="divinity"]').innerText(), '神力 1/3');
     await tab('Weapons').click();
     await count(2);
     await openMore();
@@ -1269,6 +1271,50 @@ try {
     assert.deepEqual(restoredTools, fullTools);
     assert.deepEqual(errors, []);
     passed(viewport, '左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD');
+
+    await page.goto(url + '&party-resources=1');
+    await loaded();
+    const wizard = party.locator('[data-actor="mage"]');
+    const fighter = party.locator('[data-actor="ally"]');
+    const cleric = party.locator('[data-actor="party-cleric"]');
+    const availableSlots = member => member.locator('.pw-party-slot > small').allTextContents();
+    assert.deepEqual(await availableSlots(wizard), ['4', '3', '2', '3', '2', '2', '1', '0', '1']);
+    assert.equal(await wizard.locator('.pw-party-slot-separator + [data-slot="spell6"]').count(), 1);
+    assert.equal(await wizard.locator('[data-slot="spell8"].pw-party-slot-empty').count(), 1);
+    assert.equal(await fighter.locator('[data-resource="superiority"]').innerText(), '卓越骰 3/4');
+    assert.equal(await fighter.locator('.pw-party-resource-pip').count(), 4);
+    assert.equal(await fighter.locator('.pw-party-resource-spent').count(), 1);
+    assert.deepEqual(await availableSlots(cleric), ['3', '2', '1', '0']);
+    const divinity = cleric.locator('[data-resource="divinity"]');
+    assert.equal(await divinity.innerText(), '神力 1/2');
+    assert.match(await divinity.getAttribute('title'), /引导神力 1\/2/);
+    assert.equal(await divinity.locator('.pw-party-resource-pip').count(), 0);
+    const spellMatrix = await cleric.locator('.pw-party-slots').boundingBox();
+    const divinityBox = await divinity.boundingBox();
+    assert(divinityBox.x > spellMatrix.x + spellMatrix.width
+      && divinityBox.y < spellMatrix.y + spellMatrix.height && divinityBox.y + divinityBox.height > spellMatrix.y);
+    if (width === 1280) {
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-party-resources-1280x720.png'), animations: 'disabled' });
+    }
+    await page.evaluate(() => {
+      const superiorityPool = fixture.ally.items.get('superiority-pool');
+      const divinityPool = fixture.cleric.items.get('divinity-pool');
+      superiorityPool.system.uses.spent = 2;
+      divinityPool.system.uses.spent = 2;
+      fixture.mage.system.spells.spell1.value = 3;
+      fixture.emit('updateItem', superiorityPool);
+      fixture.emit('updateItem', divinityPool);
+      fixture.emit('updateActor', fixture.mage);
+    });
+    await page.waitForFunction(() => {
+      const party = document.querySelector('.pw-party-hud');
+      return party.querySelector('[data-resource="superiority"]')?.textContent === '卓越骰 2/4'
+        && party.querySelector('[data-resource="divinity"]')?.textContent === '神力 0/2'
+        && party.querySelector('[data-actor="mage"] [data-slot="spell1"] small')?.textContent === '3';
+    });
+    assert.equal(await fighter.locator('.pw-party-resource-spent').count(), 2);
+    assert.deepEqual(errors, []);
+    passed(viewport, '设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新');
 
     results.push({ viewport, spells, categoryCounts, ordinary, empty, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
       sidebarEdges: { expanded: sidebarContent.x + sidebarContent.width, collapsedPanel: closedPanel.x,

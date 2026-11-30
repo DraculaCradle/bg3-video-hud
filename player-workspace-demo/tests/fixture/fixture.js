@@ -282,6 +282,7 @@ function token(subject, id, x, y, hidden = false) {
   const token = {
     id, name: subject.name, actor: subject, visible: !hidden,
     document: { hidden, uuid: 'Scene.fixture.Token.' + id, texture: { src: subject.img } },
+    get bounds() { return node.getBoundingClientRect(); },
     control() {
       canvas.tokens.controlled = [token];
       document.querySelectorAll('[data-token]').forEach(entry => entry.setAttribute('aria-pressed', String(entry === node)));
@@ -292,6 +293,8 @@ function token(subject, id, x, y, hidden = false) {
     event.stopPropagation();
     token.control();
   };
+  node.onpointerenter = () => emit('hoverToken', token, true);
+  node.onpointerleave = () => emit('hoverToken', token, false);
   return token;
 }
 
@@ -380,7 +383,7 @@ messages.set('private-example', {
   id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
 });
 globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook, callAll: emit };
-globalThis.canvas = { ready: true, scene: { id: 'fixture' }, async animatePan(position) {
+globalThis.canvas = { ready: true, scene: { id: 'fixture' }, clientCoordinatesFromCanvas: point => point, async animatePan(position) {
   calls.push({ name: 'animatePan', position });
 }, tokens: {
   controlled: [], placeables: tokens, get: id => tokens.find(token => token.id === id)

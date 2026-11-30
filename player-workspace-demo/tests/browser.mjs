@@ -84,11 +84,62 @@ try {
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);
-      return [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor,
-        style.borderBottomRightRadius, panel.getBoundingClientRect().bottom];
+      const { top, right, bottom } = panel.getBoundingClientRect();
+      return {
+        border: [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor, style.borderBottomRightRadius],
+        rightBorder: style.borderRightWidth,
+        gaps: [top, innerWidth - right, innerHeight - bottom]
+      };
     });
     const chatBorder = await panelBorder();
-    assert.deepEqual(chatBorder.slice(0, 4), ['1px', 'solid', 'rgba(229, 217, 191, 0.12)', '12px']);
+    assert.deepEqual(chatBorder.border, ['1px', 'solid', 'rgba(229, 217, 191, 0.12)', '12px']);
+    assert.equal(chatBorder.rightBorder, '1px');
+    assert.deepEqual(chatBorder.gaps, [16, 16, 16]);
+    const tokenTip = page.locator('.pw-token-hover[role="tooltip"]');
+    const mageToken = page.locator('[data-token="mage-token"]');
+    const guardToken = page.locator('[data-token="guard-token"]');
+    await mageToken.hover();
+    await tokenTip.getByText('生命 86/104 · 护甲 18').waitFor();
+    const tokenBox = await mageToken.boundingBox();
+    const tipBox = await tokenTip.boundingBox();
+    assert.equal(await tokenTip.evaluate(node => getComputedStyle(node).pointerEvents), 'none');
+    assert(Math.abs(tokenBox.x + tokenBox.width / 2 - tipBox.x - tipBox.width / 2) < 1);
+    assert(Math.abs(tokenBox.y - tipBox.y - tipBox.height - 8) < 1);
+    if (width === 1280) await page.screenshot({
+      path: resolve(artifactDir, 'workspace-token-hover-1280x720.png'),
+      clip: { x: Math.floor(tipBox.x - 14), y: Math.floor(tipBox.y - 14),
+        width: Math.ceil(tipBox.width + 28), height: Math.ceil(tokenBox.y + tokenBox.height - tipBox.y + 36) },
+      animations: 'disabled'
+    });
+    await page.evaluate(() => {
+      fixture.mage.system.attributes.hp.value = 79;
+      fixture.emit('updateActor', fixture.mage);
+      canvas.clientCoordinatesFromCanvas = ({ x, y }) => ({ x: x + 32, y });
+      fixture.emit('canvasPan', canvas);
+    });
+    await tokenTip.getByText('生命 79/104 · 护甲 18').waitFor();
+    assert(Math.abs((await tokenTip.boundingBox()).x - tipBox.x - 32) < 1);
+    await page.evaluate(() => {
+      fixture.mage.system.attributes.hp.value = 86;
+      fixture.emit('updateActor', fixture.mage);
+      canvas.clientCoordinatesFromCanvas = point => point;
+    });
+    await guardToken.hover();
+    await tokenTip.waitFor({ state: 'detached' });
+    await page.evaluate(() => { game.user.isGM = true; });
+    await page.mouse.move(width / 2, 139);
+    await guardToken.hover();
+    await tokenTip.getByText('中庭石卫').waitFor();
+    await page.evaluate(() => {
+      game.user.isGM = false;
+      fixture.emit('updateUser', game.user);
+    });
+    await tokenTip.waitFor({ state: 'detached' });
+    await mageToken.hover();
+    await tokenTip.waitFor();
+    await page.mouse.move(width / 2, 139);
+    await tokenTip.waitFor({ state: 'detached' });
+    passed(viewport, 'Token 悬停显示名称、HP 与 AC，随画布和血量更新，权限变化及移出后清除');
     const mapIcon = async (button, svg) => assert(await button.evaluate((node, file) => {
       const style = getComputedStyle(node, '::before');
       return style.content === '""' && style.maskImage.includes('/icons/' + file + '.svg')
@@ -157,9 +208,9 @@ try {
     const sidebar = await page.locator('#sidebar').boundingBox();
     assert(await page.locator('#scene-controls > menu').evaluateAll(menus =>
       menus.every(menu => menu.scrollHeight <= menu.clientHeight)));
-    assert(toggle.y + toggle.height > sidebar.height - 12);
-    assert.equal(sidebar.y, 0);
-    assert.equal(sidebar.x + sidebar.width, width);
+    assert(toggle.y + toggle.height > sidebar.y + sidebar.height - 12);
+    assert.equal(sidebar.y, 16);
+    assert.equal(sidebar.x + sidebar.width, width - 16);
     assert(chatHeader.y - sidebar.y < 20);
     assert(chatAdmin.y + chatAdmin.height <= messages.y);
     assert(chatModes.y >= messages.y + messages.height);
@@ -397,13 +448,13 @@ try {
     assert.equal(await sceneEntry.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(24, 22, 19)');
     await sceneEntry.locator('.entry-name').click();
     assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
-    assert.equal((await page.locator('#sidebar').boundingBox()).y, 0);
     await page.getByRole('button', { name: '战斗' }).click();
     assert.deepEqual(await panelBorder(), chatBorder);
     const rail = await page.locator('#sidebar-tabs').boundingBox();
     const sidebarContent = await page.locator('#sidebar-content').boundingBox();
     assert.equal(sidebarContent.x, rail.x + rail.width);
-    assert.equal(sidebarContent.x + sidebarContent.width, width);
+    assert.equal(sidebarContent.y, rail.y);
+    assert.equal(sidebarContent.y + sidebarContent.height, rail.y + rail.height);
     assert.equal((await dock.boundingBox()).x, 16);
     const roll = page.getByRole('button', { name: '为璃安娜掷先攻' });
     const iconContent = await roll.evaluate(button => getComputedStyle(button, '::before').content);
@@ -478,14 +529,16 @@ try {
       await count(expected);
       categoryCounts[name] = expected;
       const layout = await geometry(name);
-      if (name === 'Spells') assert(layout.dock.width > empty.dock.width);
+      if (name === 'Spells') assert(layout.dock.width > empty.dock.width
+        || (layout.dock.width === empty.dock.width && layout.dock.right >= layout.right.x - 13));
       if (name === 'Utility') {
         assert.equal(await hud.locator('.pw-tile').first().getAttribute('data-focus'), 'tile:utility:hide');
-        assert(await tile('utility:utilize').isVisible());
         if (width === 1920) {
           assert.equal(layout.tiles, expected);
           assert(await hud.locator('.pw-paginator').isHidden());
         }
+        if (!await tile('utility:utilize').isVisible()) await key('next').click();
+        await tile('utility:utilize').waitFor();
       }
       if (name === 'Checks') {
         assert.equal(await hud.locator('.pw-tile').nth(1).getAttribute('data-focus'), 'tile:check:skill:acr');
@@ -546,7 +599,8 @@ try {
     assert(collapsed.dock.right <= (await editor.boundingBox()).x - 12);
     assert(await quickButtonsFit(page));
     await page.locator('#right-toggle').click();
-    await page.waitForFunction(() => Math.abs(document.querySelector('#sidebar-content').getBoundingClientRect().right - innerWidth) < .5);
+    await page.waitForFunction(() => Math.abs(innerWidth - document.querySelector('#sidebar-content').getBoundingClientRect().right - 16) < .5);
+    assert.deepEqual(await panelBorder(), chatBorder);
     await page.locator('#left-toggle').click();
     await page.waitForFunction(edge =>
       parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-popup-left')) < edge, expanded.left.right - 20);
@@ -769,7 +823,10 @@ try {
     await key('end-turn').click();
     await page.waitForFunction(() => document.querySelector('[data-focus="end-turn"]')?.disabled);
     assert.equal((await calls('nextTurn')).length, 1);
+    await mageToken.hover();
+    await tokenTip.waitFor();
     await page.keyboard.press('Alt+w');
+    await tokenTip.waitFor({ state: 'detached' });
     await hud.waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'none');
     assert.equal(await page.getByRole('heading', { name: '聊天信息' }).count(), 0);
@@ -832,8 +889,7 @@ try {
     await page.locator('#board').hover({ position: { x: 310, y: 300 } });
     await page.evaluate(() => { document.activeElement?.blur(); });
     const capture = await geometry('截图');
-    assert(capture.pageSize >= 9);
-    if (width === 1920) assert(capture.pageSize > 9);
+    assert(capture.pageSize >= (width === 1920 ? 17 : 8));
     await page.screenshot({ path: resolve(artifactDir, 'workspace-' + width + 'x' + height + '.png'),
       animations: 'disabled', scale: 'css' });
     assert.deepEqual(errors, []);
@@ -1295,12 +1351,14 @@ try {
     await sceneMenu.locator('[aria-current="true"]').press('Escape');
     assert(await sceneMenu.isHidden());
     if (width === 1280) {
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-chat-expanded-1280x720.png'),
+        clip: { x: width - 402, y: 0, width: 402, height }, animations: 'disabled' });
       await page.locator('#right-toggle').click();
       await page.locator('#sidebar-content').waitFor({ state: 'hidden' });
       await page.screenshot({ path: resolve(artifactDir, 'workspace-sidebar-collapsed-1280x720.png'), animations: 'disabled' });
     }
     assert.deepEqual(errors, []);
-    passed(viewport, '右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD');
+    passed(viewport, '右栏展开时三边等距 16 px、切换页签保持外框、收起留白、长场景名与等高楼层');
 
     await page.goto(url);
     await loaded();
@@ -1506,7 +1564,7 @@ try {
     passed(viewport, '圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新');
 
     results.push({ viewport, spells, categoryCounts, ordinary, empty, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
-      sidebarEdges: { expanded: sidebarContent.x + sidebarContent.width, collapsedPanel: closedPanel.x,
+      sidebarEdges: { expandedGaps: chatBorder.gaps, collapsedPanel: closedPanel.x,
         collapsedRailGap: width - closedRail.x - closedRail.width },
       sceneLayout, toolbar: { full: fullTools, short: shortTools, scrolled: scrolledTools } });
     await page.close();

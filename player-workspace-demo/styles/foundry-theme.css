@@ -228,7 +228,14 @@ body.pw-workspace-theme #ui-right {
 
 body.pw-workspace-theme #ui-right #sidebar {
   --sidebar-scroll-gutter: 0px;
-  height: calc(100% - 16px / var(--ui-scale, 1));
+  --pw-sidebar-inset: calc(16px / var(--ui-scale, 1));
+  height: calc(100% - var(--pw-sidebar-inset));
+}
+
+body.pw-workspace-theme #ui-right #sidebar:has(> #sidebar-content.expanded) {
+  margin-top: var(--pw-sidebar-inset);
+  margin-right: var(--pw-sidebar-inset);
+  height: calc(100% - 2 * var(--pw-sidebar-inset));
 }
 
 body.pw-workspace-theme #sidebar-content {
@@ -238,6 +245,7 @@ body.pw-workspace-theme #sidebar-content {
 body.pw-workspace-theme #sidebar-content.expanded {
   overflow: hidden;
   border-block: 1px solid var(--pw-line);
+  border-inline-end: 1px solid var(--pw-line);
   border-radius: 0 12px 12px 0;
 }
 

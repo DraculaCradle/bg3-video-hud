@@ -25,9 +25,9 @@
         "dock": {
           "x": 16,
           "y": 587,
-          "width": 888,
+          "width": 872,
           "height": 116,
-          "right": 904,
+          "right": 888,
           "bottom": 703
         },
         "left": {
@@ -39,19 +39,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 916,
-          "y": 0,
+          "x": 900,
+          "y": 16,
           "width": 364,
-          "height": 704,
-          "right": 1280,
+          "height": 688,
+          "right": 1264,
           "bottom": 704
         },
         "lane": {
           "x": 231,
           "y": 623,
-          "width": 498.5,
+          "width": 482.5,
           "height": 74,
-          "right": 729.5,
+          "right": 713.5,
           "bottom": 697
         },
         "library": null,
@@ -73,9 +73,9 @@
         "dock": {
           "x": 16,
           "y": 587,
-          "width": 874.578125,
+          "width": 872,
           "height": 116,
-          "right": 890.578125,
+          "right": 888,
           "bottom": 703
         },
         "left": {
@@ -87,19 +87,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 916,
-          "y": 0,
+          "x": 900,
+          "y": 16,
           "width": 364,
-          "height": 704,
-          "right": 1280,
+          "height": 688,
+          "right": 1264,
           "bottom": 704
         },
         "lane": {
           "x": 231,
           "y": 623,
-          "width": 485.078125,
+          "width": 482.5,
           "height": 74,
-          "right": 716.078125,
+          "right": 713.5,
           "bottom": 697
         },
         "library": null,
@@ -121,9 +121,9 @@
         "dock": {
           "x": 16,
           "y": 587,
-          "width": 888,
+          "width": 872,
           "height": 116,
-          "right": 904,
+          "right": 888,
           "bottom": 703
         },
         "left": {
@@ -135,27 +135,27 @@
           "bottom": 162
         },
         "right": {
-          "x": 916,
-          "y": 0,
+          "x": 900,
+          "y": 16,
           "width": 364,
-          "height": 704,
-          "right": 1280,
+          "height": 688,
+          "right": 1264,
           "bottom": 704
         },
         "lane": {
           "x": 231,
           "y": 623,
-          "width": 470.5,
+          "width": 454.5,
           "height": 74,
-          "right": 701.5,
+          "right": 685.5,
           "bottom": 697
         },
         "library": null,
         "total": 120,
         "identitySummaryFits": true,
-        "pages": 14,
-        "pageSize": 9,
-        "tiles": 9,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -203,7 +203,7 @@
         "identitySummaryFits": true,
         "pages": 14,
         "pageSize": 9,
-        "tiles": 9,
+        "tiles": 3,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -217,9 +217,9 @@
         "dock": {
           "x": 16,
           "y": 587,
-          "width": 888,
+          "width": 872,
           "height": 116,
-          "right": 904,
+          "right": 888,
           "bottom": 703
         },
         "left": {
@@ -231,19 +231,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 916,
-          "y": 0,
+          "x": 900,
+          "y": 16,
           "width": 364,
-          "height": 704,
-          "right": 1280,
+          "height": 688,
+          "right": 1264,
           "bottom": 704
         },
         "lane": {
           "x": 231,
           "y": 623,
-          "width": 470.5,
+          "width": 454.5,
           "height": 74,
-          "right": 701.5,
+          "right": 685.5,
           "bottom": 697
         },
         "library": {
@@ -256,9 +256,9 @@
         },
         "total": 120,
         "identitySummaryFits": true,
-        "pages": 14,
-        "pageSize": 9,
-        "tiles": 9,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -272,9 +272,9 @@
         "dock": {
           "x": 16,
           "y": 587,
-          "width": 888,
+          "width": 872,
           "height": 116,
-          "right": 904,
+          "right": 888,
           "bottom": 703
         },
         "left": {
@@ -286,27 +286,27 @@
           "bottom": 162
         },
         "right": {
-          "x": 916,
-          "y": 0,
+          "x": 900,
+          "y": 16,
           "width": 364,
-          "height": 704,
-          "right": 1280,
+          "height": 688,
+          "right": 1264,
           "bottom": 704
         },
         "lane": {
           "x": 231,
           "y": 623,
-          "width": 470.5,
+          "width": 454.5,
           "height": 74,
-          "right": 701.5,
+          "right": 685.5,
           "bottom": 697
         },
         "library": null,
         "total": 120,
         "identitySummaryFits": true,
-        "pages": 14,
-        "pageSize": 9,
-        "tiles": 9,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -320,9 +320,9 @@
         "dock": {
           "x": 16,
           "y": 587,
-          "width": 888,
+          "width": 872,
           "height": 116,
-          "right": 904,
+          "right": 888,
           "bottom": 703
         },
         "left": {
@@ -334,19 +334,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 916,
-          "y": 0,
+          "x": 900,
+          "y": 16,
           "width": 364,
-          "height": 704,
-          "right": 1280,
+          "height": 688,
+          "right": 1264,
           "bottom": 704
         },
         "lane": {
           "x": 231,
           "y": 623,
-          "width": 498.5,
+          "width": 482.5,
           "height": 74,
-          "right": 729.5,
+          "right": 713.5,
           "bottom": 697
         },
         "library": null,
@@ -376,7 +376,11 @@
         "libraryFits": true
       },
       "sidebarEdges": {
-        "expanded": 1280,
+        "expandedGaps": [
+          16,
+          16,
+          16
+        ],
         "collapsedPanel": 1280,
         "collapsedRailGap": 12
       },
@@ -504,11 +508,11 @@
           "bottom": 162
         },
         "right": {
-          "x": 1556,
-          "y": 0,
+          "x": 1540,
+          "y": 16,
           "width": 364,
-          "height": 1064,
-          "right": 1920,
+          "height": 1048,
+          "right": 1904,
           "bottom": 1064
         },
         "lane": {
@@ -552,11 +556,11 @@
           "bottom": 162
         },
         "right": {
-          "x": 1556,
-          "y": 0,
+          "x": 1540,
+          "y": 16,
           "width": 364,
-          "height": 1064,
-          "right": 1920,
+          "height": 1048,
+          "right": 1904,
           "bottom": 1064
         },
         "lane": {
@@ -586,9 +590,9 @@
         "dock": {
           "x": 16,
           "y": 947,
-          "width": 1528,
+          "width": 1512,
           "height": 116,
-          "right": 1544,
+          "right": 1528,
           "bottom": 1063
         },
         "left": {
@@ -600,19 +604,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 1556,
-          "y": 0,
+          "x": 1540,
+          "y": 16,
           "width": 364,
-          "height": 1064,
-          "right": 1920,
+          "height": 1048,
+          "right": 1904,
           "bottom": 1064
         },
         "lane": {
           "x": 231,
           "y": 983,
-          "width": 1110.5,
+          "width": 1094.5,
           "height": 74,
-          "right": 1341.5,
+          "right": 1325.5,
           "bottom": 1057
         },
         "library": null,
@@ -682,9 +686,9 @@
         "dock": {
           "x": 16,
           "y": 947,
-          "width": 1528,
+          "width": 1512,
           "height": 116,
-          "right": 1544,
+          "right": 1528,
           "bottom": 1063
         },
         "left": {
@@ -696,19 +700,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 1556,
-          "y": 0,
+          "x": 1540,
+          "y": 16,
           "width": 364,
-          "height": 1064,
-          "right": 1920,
+          "height": 1048,
+          "right": 1904,
           "bottom": 1064
         },
         "lane": {
           "x": 231,
           "y": 983,
-          "width": 1110.5,
+          "width": 1094.5,
           "height": 74,
-          "right": 1341.5,
+          "right": 1325.5,
           "bottom": 1057
         },
         "library": {
@@ -737,9 +741,9 @@
         "dock": {
           "x": 16,
           "y": 947,
-          "width": 1528,
+          "width": 1512,
           "height": 116,
-          "right": 1544,
+          "right": 1528,
           "bottom": 1063
         },
         "left": {
@@ -751,19 +755,19 @@
           "bottom": 162
         },
         "right": {
-          "x": 1556,
-          "y": 0,
+          "x": 1540,
+          "y": 16,
           "width": 364,
-          "height": 1064,
-          "right": 1920,
+          "height": 1048,
+          "right": 1904,
           "bottom": 1064
         },
         "lane": {
           "x": 231,
           "y": 983,
-          "width": 1110.5,
+          "width": 1094.5,
           "height": 74,
-          "right": 1341.5,
+          "right": 1325.5,
           "bottom": 1057
         },
         "library": {
@@ -806,11 +810,11 @@
           "bottom": 162
         },
         "right": {
-          "x": 1556,
-          "y": 0,
+          "x": 1540,
+          "y": 16,
           "width": 364,
-          "height": 1064,
-          "right": 1920,
+          "height": 1048,
+          "right": 1904,
           "bottom": 1064
         },
         "lane": {
@@ -848,7 +852,11 @@
         "libraryFits": true
       },
       "sidebarEdges": {
-        "expanded": 1920,
+        "expandedGaps": [
+          16,
+          16,
+          16
+        ],
         "collapsedPanel": 1920,
         "collapsedRailGap": 12
       },

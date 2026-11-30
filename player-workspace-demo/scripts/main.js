@@ -14,6 +14,7 @@ import { InitiativeBar } from './initiative-bar.js';
 import { SceneBar } from './scene-bar.js';
 import { styleSceneControls } from './scene-control-icons.js';
 import { ChatSidebar } from './chat-sidebar.js';
+import { TokenHover } from './token-hover.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
@@ -39,7 +40,7 @@ const state = {
   byEconomy: false, economyTab: 'action', advancedFilters: false,
   query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
-let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, chatSidebar, currentKey, dockPage, sidebarObserver, watching = [];
+let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, chatSidebar, tokenHover, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -80,6 +81,7 @@ function clearCanvasUi() {
   clearDock();
   party?.hide();
   initiativeBar?.hide();
+  tokenHover?.hide();
   sidebarObserver?.disconnect();
   sidebarObserver = null;
   watching = [];
@@ -802,6 +804,7 @@ function render() {
   if (enabled && !document.body.classList.contains('pw-workspace-theme')) styleSceneControls();
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
+  tokenHover?.render();
   chatSidebar?.render();
   sceneBar?.render(globalThis.canvas);
   initiativeBar?.render(globalThis.canvas);
@@ -898,6 +901,7 @@ Hooks.once('ready', () => {
   sceneBar = new SceneBar(game, fit, refresh, warn);
   initiativeBar = new InitiativeBar(game, refresh, warn);
   chatSidebar = new ChatSidebar(() => selectedSubject().selected, warn);
+  tokenHover = new TokenHover(game);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
@@ -906,6 +910,10 @@ Hooks.once('ready', () => {
 });
 Hooks.on('canvasReady', () => { if (store) { autoSelect(); refresh(); } });
 Hooks.on('canvasTearDown', clearCanvasUi);
+Hooks.on('hoverToken', (token, hovered) => {
+  if (document.body.classList.contains('pw-workspace-theme')) tokenHover?.hover(token, hovered);
+});
+Hooks.on('canvasPan', canvas => tokenHover?.position(canvas));
 for (const event of [
   'controlToken', 'createToken', 'updateToken', 'deleteToken', 'createActor', 'updateActor', 'deleteActor',
   'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene',
@@ -934,7 +942,10 @@ Hooks.on('renderSceneControls', () => {
   if (document.body.classList.contains('pw-workspace-theme')) styleSceneControls();
   fit();
 });
-window.addEventListener('resize', fit);
+window.addEventListener('resize', () => {
+  fit();
+  tokenHover?.position();
+});
 window.addEventListener('beforeunload', clear);
 document.addEventListener('transitionend', event => {
   if (watching.some(node => node === event.target || node.contains(event.target))) fit();

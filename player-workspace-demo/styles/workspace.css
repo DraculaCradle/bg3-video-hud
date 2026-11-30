@@ -666,7 +666,8 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
 #player-workspace-demo .pw-empty-quick { display: grid; align-content: center; }
 #player-workspace-demo .pw-action-tooltip,
 body.pw-party-active #tooltip.pw-party-tooltip,
-body.pw-workspace-theme #tooltip.pw-initiative-tooltip {
+body.pw-workspace-theme #tooltip.pw-initiative-tooltip,
+body.pw-workspace-theme > .pw-token-hover {
   pointer-events: none;
   width: max-content;
   max-width: min(100%, 270px);
@@ -679,6 +680,14 @@ body.pw-workspace-theme #tooltip.pw-initiative-tooltip {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+body.pw-workspace-theme > .pw-token-hover {
+  position: fixed;
+  z-index: calc(var(--z-index-app, 30) - 1);
+  max-width: min(380px, calc(100vw - 16px));
+  font: 13px/1.4 var(--pw-display);
+}
+.pw-token-hover > strong::after { content: " · "; color: var(--pw-muted); }
+.pw-token-hover > span { display: inline-block; font-variant-numeric: tabular-nums; }
 #player-workspace-demo .pw-action-tooltip { position: absolute; z-index: 2; }
 #player-workspace-demo .pw-action-tooltip[hidden] { display: none; }
 #player-workspace-demo .pw-preview-head { display: flex; align-items: baseline; gap: 8px; }

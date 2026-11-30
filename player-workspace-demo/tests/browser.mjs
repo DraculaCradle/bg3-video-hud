@@ -81,6 +81,39 @@ try {
     }));
     await page.goto(url);
     await loaded();
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="width:800px">
+        <section class="window-content">
+          <header class="sheet-header">测试人物</header>
+          <div class="sheet-body"><div class="main-content">
+            <div class="sidebar"><div class="favorites">常用</div></div>
+            <div class="tab-body"><section class="tab">所持物</section></div>
+          </div></div>
+          <nav class="tabs tabs-right"><a class="item active" aria-label="详情"> </a><a class="item" aria-label="所持物"> </a></nav>
+        </section>
+      </form>`);
+      const sheet = document.querySelector('#pw-test-sheet');
+      const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => true };
+      fixture.emit('renderCharacterActorSheet', { document: actor }, sheet);
+      fixture.emit('renderCharacterActorSheet', { document: actor }, sheet);
+    });
+    const sheet = page.locator('#pw-test-sheet');
+    const sheetTabs = sheet.locator('nav');
+    const firstLabel = await sheetTabs.locator('.item').first().boundingBox();
+    const secondLabel = await sheetTabs.locator('.item').last().boundingBox();
+    assert.equal(firstLabel.y, secondLabel.y);
+    assert(secondLabel.x >= firstLabel.x + firstLabel.width);
+    assert.equal(await sheetTabs.evaluate(node => node.offsetWidth), 0);
+    assert.equal(await sheet.locator('.pw-sheet-pool').count(), 1);
+    await sheet.getByRole('img', { name: '1环 2/4' }).waitFor();
+    assert.equal(await sheet.locator('.pw-sheet-orb.available').count(), 2);
+    await sheet.evaluate(node => {
+      const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
+      fixture.emit('renderCharacterActorSheet', { document: actor }, node);
+    });
+    assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
+    await sheet.evaluate(node => node.remove());
+    passed(viewport, '人物卡横向羊皮纸页签、总览重复渲染与角色查看权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

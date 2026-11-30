@@ -37,6 +37,16 @@ body.pw-workspace-theme #sidebar :is(#settings h2, #settings h4, .directory-head
   border-color: var(--pw-line);
 }
 
+/* Leave the first row for the two native actor controls and give added buttons room for their labels. */
+body.pw-workspace-theme #sidebar #actors .directory-header .action-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.pw-workspace-theme #sidebar #actors .directory-header .action-buttons > button:nth-child(n + 3 of button:not([hidden])) {
+  grid-column: 1 / -1;
+}
+
 body.pw-workspace-theme #ui-left #ui-left-column-1 {
   --pw-left-offset: calc(var(--pw-controls-top) / var(--ui-scale, 1) - 16px);
   margin-block-start: var(--pw-left-offset);
@@ -480,7 +490,7 @@ body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(.chat-messa
   border-inline-start: 2px solid var(--pw-accent);
 }
 
-body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications)
+body.pw-workspace-theme #sidebar #chat
   .chat-message:not(.whisper, .blind, .emote):not(:has(.chat-card, .dice-roll)) {
   background: rgb(229 217 191 / .03);
   border-color: transparent;
@@ -558,9 +568,10 @@ body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message >
   content: "发言或输入 /r 1d20+7 …";
   position: absolute;
   inset: 0;
+  padding-block-start: 8px;
   padding-inline: 8px 39px;
   display: grid;
-  place-content: center start;
+  place-content: start;
   pointer-events: none;
   color: var(--pw-muted);
   font: italic 14px/1.4 var(--pw-sans);

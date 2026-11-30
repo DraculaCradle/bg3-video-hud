@@ -110,6 +110,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #settings { background: #233056; padding: 10px; }
   #settings button { color: #daf1ff; background: #304465; border: 1px solid #7f9fc4; }
   #settings h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
+  #actors .directory-header { display: flex; flex-direction: column; gap: 8px; margin-block: 8px; }
+  #actors .action-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding-inline: 8px; }
+  #actors .action-buttons button {
+    display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 4px; min-height: 30px; font-size: 13px;
+  }
+  #actors search { padding-inline: 8px; }
+  #actors search input { width: 100%; }
   .chat-scroll { flex: 1; overflow: auto; }
   .chat-log { display: grid; gap: 5px; padding: 5px; }
   .chat-log article {
@@ -137,6 +144,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .editor-content { min-height: 100%; padding: 8px; }
   #chat-message > .editor-container:not(:focus-within):has(.editor-content:empty)::after { content: "输入消息"; }
   #chat-notifications { position: fixed; z-index: 30; right: 302px; bottom: 16px; }
+  #chat-notifications .overflow { grid-row: 1; }
+  #chat-notifications .chat-log { margin: 0; padding: 0 4px 5px; list-style: none; }
+  #chat-notifications .chat-message { padding: 8px; }
   body:has(#sidebar-content:not(.expanded)) #chat-notifications { right: 66px; width: 290px; display: grid; }
 }
 #hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }

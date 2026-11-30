@@ -14,6 +14,21 @@ export function canUseActor(actor, user) {
     ? Boolean(actor.testUserPermission(user, 'OWNER')) : actor.isOwner === true;
 }
 
+export function baseActorId(actor) {
+  return actor?.token?.actorId ?? actor?.id ?? actor?.uuid;
+}
+
+export function portraitColor(actor, game) {
+  const key = baseActorId(actor);
+  if (!key) return;
+  const users = values(game.users);
+  const assigned = users.find(user => baseActorId(user.character) === key);
+  const owner = assigned ?? users.find(user => !user.isGM && actor.testUserPermission?.(user, 'OWNER'))
+    ?? users.find(user => user.isGM && user.active) ?? users.find(user => user.isGM);
+  const color = owner?.color;
+  return typeof color === 'string' ? color : color?.css;
+}
+
 export function selectActor(tokens, user, canvasReady = true) {
   if (!canvasReady) return null;
   const controlled = values(tokens);

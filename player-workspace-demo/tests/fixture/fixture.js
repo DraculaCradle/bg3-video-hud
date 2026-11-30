@@ -89,7 +89,7 @@ function item(actor, id, name, type, system = {}, activation = 'action', img = f
 function actor(id, name, owned, img = avatar) {
   const actor = {
     id, name, uuid: 'Actor.' + id, type: owned ? 'character' : 'npc', img,
-    testUserPermission() { return owned || game.user.isGM; },
+    testUserPermission(user) { return user.isGM || (owned && user.id === 'fixture-user'); },
     system: {
       attributes: {
         hp: { value: 86, max: 104, temp: 18 }, ac: { value: 18 },
@@ -145,7 +145,7 @@ const missing = actor('hidden', '不可见石卫', false, guardArt);
 // The player can inspect the allied actor, but cannot control it.
 const ally = actor('ally', '巡林盟友', false, summonArt);
 ally.type = 'character';
-ally.testUserPermission = (user, level) => user.isGM || level === 'OBSERVER';
+ally.testUserPermission = (user, level) => user.isGM || user.id === 'fixture-ally' || level === 'OBSERVER';
 ally.system.attributes.hp = { value: 5, max: 24, temp: 3 };
 ally.system.spells = {};
 ally.temporaryEffects = [{ id: 'poison', name: '中毒', statuses: new Set(['poisoned']), duration: { label: '1 轮' } }];
@@ -358,6 +358,7 @@ globalThis.ui = {
 };
 const user = {
   id: 'fixture-user', character: mage, isGM: false, active: true, targets: new Set([guardToken, hiddenToken]),
+  color: { css: '#438ac4' },
   getFlag() { return JSON.parse(localStorage.getItem(flagsKey) ?? '{}'); },
   async setFlag(scope, path, data) {
     const flags = user.getFlag();
@@ -389,7 +390,10 @@ canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
   user, modules: new Map([['player-workspace-demo', {}]]), combat: params.get('exploration') === '1' ? null : combat,
   messages, version: '14.370', system: { id: 'dnd5e', version: systemVersion },
-  world: { id: 'fixture' }, users: [user, { id: 'fixture-gm', isGM: true, active: true }],
+  world: { id: 'fixture' }, users: [
+    user, { id: 'fixture-gm', isGM: true, active: true, color: '#9567c6' },
+    { id: 'fixture-ally', isGM: false, active: true, color: '#699473' }
+  ],
   actors: { party: { system: { members: [mage, familiar, ally, missing].map(actor => ({ actor })) } } },
   scenes: params.get('native-scene-nav') === '1' ? undefined : scenes,
   i18n: { localize: key => key }, keybindings: { register(scope, key, config) {
@@ -412,6 +416,12 @@ if (unassignedGM) {
 document.querySelector('#board').onclick = () => {
   calls.push({ name: 'map.click' });
 };
+document.querySelector('#players').oncontextmenu = event => {
+  const row = event.target.closest('.player');
+  if (!row) return;
+  event.preventDefault();
+  calls.push({ name: 'players.context', user: row.dataset.userId, x: event.clientX, y: event.clientY });
+};
 document.querySelector('#left-toggle').onclick = event => {
   const expanded = event.currentTarget.closest('#scene-controls').classList.toggle('expanded');
   event.currentTarget.setAttribute('aria-label', expanded ? '折叠左栏' : '展开左栏');
@@ -428,12 +438,16 @@ for (const entry of document.querySelectorAll('#scene-navigation [data-scene-id]
   };
 }
 const chatContent = document.getElementById('sidebar-content');
+const notifications = document.getElementById('chat-notifications');
+document.querySelector('.originate-create').onclick = () => calls.push({ name: 'originate.create' });
 const composer = document.getElementById('chat-message');
 const chatControls = document.getElementById('chat-controls');
 function placeComposer() {
+  const expanded = chatContent.classList.contains('expanded');
   const float = !chatContent.classList.contains('active-chat')
-    || (!chatContent.classList.contains('expanded') && innerWidth >= 1024);
-  const target = float ? document.getElementById('chat-notifications') : document.querySelector('.chat-form');
+    || (!expanded && innerWidth >= 1024);
+  const target = float ? notifications : document.querySelector('.chat-form');
+  notifications.querySelector('.overflow').hidden = expanded || !float;
   const modes = document.getElementById('message-modes');
   modes.classList.toggle('vertical', float);
   chatControls.querySelector('.control-buttons').hidden = float;

@@ -1,5 +1,5 @@
 import {
-  MODULE_ID, attackTimings, canUseActor, reorder, selectActor, slotPools, toggleId, values
+  MODULE_ID, attackTimings, canUseActor, portraitColor, reorder, selectActor, slotPools, toggleId, values
 } from './model.js';
 import { endTurn, canEndTurn, rechargeOwned, useOwnedItem } from './actions.js';
 import { DAS_ID, dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
@@ -129,7 +129,8 @@ function fit() {
     : [...document.querySelectorAll('#scene-navigation :is(.scene-navigation-menu, .scene-levels)')];
   const sceneToggle = sceneBar?.visible ? null : document.getElementById('scene-navigation-expand');
   const playersNode = document.getElementById('players');
-  const nextWatched = [...leftNodes, ...rightNodes, ...sceneMenus, ...[sceneToggle, playersNode].filter(Boolean)];
+  const floatingComposer = document.querySelector('#chat-notifications > #chat-message');
+  const nextWatched = [...leftNodes, ...rightNodes, ...sceneMenus, ...[sceneToggle, playersNode, floatingComposer].filter(Boolean)];
   if (watching.length !== nextWatched.length || watching.some((node, i) => node !== nextWatched[i])) {
     sidebarObserver.disconnect();
     nextWatched.forEach(node => sidebarObserver.observe(node));
@@ -172,6 +173,11 @@ function fit() {
     rect && rect.top < dockRect.bottom && rect.bottom > dockRect.top
   ).map(rect => rect.right + 12));
   root.style.setProperty('--pw-left', Math.ceil(left) + 'px');
+  const composer = visibleRect(floatingComposer);
+  const composerOverlaps = composer && composer.width > 0 && composer.top < dockRect.bottom && composer.bottom > dockRect.top;
+  if (composerOverlaps) {
+    dock.style.setProperty('--pw-dock-clearance', Math.max(0, Math.floor(composer.left) - Math.ceil(left) - 12) + 'px');
+  } else dock.style.removeProperty('--pw-dock-clearance');
   const activeTab = dock.querySelector('.pw-tab[aria-pressed="true"]');
   if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth) {
     activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -315,6 +321,8 @@ function renderIdentity(automation) {
   const attrs = actor.system?.attributes ?? {};
   const node = el('div', 'pw-identity');
   const portrait = button('打开人物卡', () => openNative(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
+  const color = portraitColor(actor, game);
+  if (color) portrait.style.setProperty('--pw-portrait-color', color);
   portrait.append(image(token?.document?.texture?.src || actor.img, 'pw-portrait'));
   const name = el('strong', 'pw-actor-name', actor.name.split('·')[0].trim() || actor.name);
   name.title = actor.name;
@@ -428,7 +436,9 @@ function layoutDeck() {
   const css = getComputedStyle(lane);
   const cell = parseFloat(css.getPropertyValue('--pw-cell')) || 62;
   const gap = parseFloat(css.getPropertyValue('--pw-gap')) || 4;
-  const capacity = Math.max(1, Math.floor((lane.clientWidth + gap) / (cell + gap)));
+  const capacityFor = width => Math.max(1, Math.floor((width + gap) / (cell + gap)));
+  paginator.hidden = rows.length <= capacityFor(lane.parentElement.clientWidth);
+  const capacity = capacityFor(lane.clientWidth);
   const pages = Math.max(1, Math.ceil(rows.length / capacity));
   state.page = Math.max(0, Math.min(pages - 1, state.page));
   const visible = rows.slice(state.page * capacity, (state.page + 1) * capacity);
@@ -444,7 +454,6 @@ function layoutDeck() {
   }
   previous.disabled = state.page === 0;
   next.disabled = state.page >= pages - 1;
-  paginator.hidden = pages === 1;
   counter.textContent = (state.page + 1) + '/' + pages;
   lane.dataset.pageSize = String(capacity);
   lane.dataset.resultCount = String(rows.length);
@@ -480,6 +489,7 @@ function renderDeck(data) {
   const paginator = append(el('div', 'pw-paginator'), previous, next, counter);
   const category = state.byEconomy ? state.economyTab : state.tab;
   const rows = filterRows(groups[category], { query: state.query, ...(category === 'Spells' ? state.filters : { prepared: 'all' }) });
+  lane.style.setProperty('--pw-lane-count', String(Math.max(1, rows.length)));
   dockPage = { lane, previous, next, counter, paginator, rows };
   lane.onkeydown = event => {
     if (!['PageUp', 'PageDown'].includes(event.key)) return;
@@ -897,7 +907,11 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
 Hooks.on('renderChatLog', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
-Hooks.on('renderChatInput', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
+Hooks.on('renderChatInput', () => {
+  if (!document.body.classList.contains('pw-workspace-theme')) return;
+  chatSidebar?.render();
+  fit();
+});
 Hooks.on('renderSceneNavigation', () => { if (store) refresh(); });
 Hooks.on('collapseSceneNavigation', fit);
 Hooks.on('renderSceneControls', fit);

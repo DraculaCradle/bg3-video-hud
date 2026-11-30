@@ -1,4 +1,4 @@
-import { MODULE_ID, canUseActor, nativeItemVisible, slotPools, usesLabel, values } from './model.js';
+import { MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, usesLabel, values } from './model.js';
 import { portraitConditions } from './conditions.js';
 import { hpView } from './view-model.js';
 import { append, button, el, icon, image } from './ui.js';
@@ -50,8 +50,6 @@ function canRead(actor, user) {
   return Boolean(actor && (user?.isGM || canUseActor(actor, user) || actor.testUserPermission?.(user, 'OBSERVER')));
 }
 
-const actorKey = actor => actor.token?.actorId ?? actor.id ?? actor.uuid;
-
 export function partyActors(game, canvas, selectedToken) {
   const { user } = game;
   const readablePC = actor => actor?.type === 'character' && canRead(actor, user);
@@ -62,15 +60,15 @@ export function partyActors(game, canvas, selectedToken) {
   const candidates = members.length ? members : [
     ...values(game.users).map(entry => entry.character), user?.character,
     ...tokens.filter(token => canUseActor(token.actor, user)).map(token => token.actor)
-      .sort((a, b) => String(actorKey(a)).localeCompare(String(actorKey(b))))
+      .sort((a, b) => String(baseActorId(a)).localeCompare(String(baseActorId(b))))
   ].filter(readablePC);
   const roster = new Map();
   for (const actor of candidates) {
-    const key = actorKey(actor);
+    const key = baseActorId(actor);
     if (!roster.has(key)) roster.set(key, actor);
   }
   return [...roster].map(([key, actor]) => {
-    const matching = tokens.filter(token => (token.document?.actorId ?? actorKey(token.actor)) === key);
+    const matching = tokens.filter(token => (token.document?.actorId ?? baseActorId(token.actor)) === key);
     const token = matching.find(entry => entry === selectedToken || entry.controlled)
       ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);
@@ -181,8 +179,8 @@ function unit(member, selected, selectedToken, api, game, canvas, ledger) {
     image(token?.document?.texture?.src || actor.img || 'icons/svg/mystery-man.svg'),
     el('small', 'pw-party-ac', attributes?.ac?.value ?? '—'));
   face.lastChild.title = '护甲等级 ' + face.lastChild.textContent;
-  if (wounded) face.classList.add('pw-party-wounded');
-  else if (dom.getAttribute('aria-current') !== 'true') face.classList.add('pw-party-ally');
+  const color = portraitColor(actor, game);
+  if (color) face.style.setProperty('--pw-portrait-color', color);
 
   const name = el('strong', '', actor.name);
   name.title = actor.name;
@@ -243,6 +241,19 @@ export class PartyHud {
   }
 
   bindDrag() {
+    this.handle.oncontextmenu = event => {
+      const user = document.querySelector('#players .player[data-user-id="' + CSS.escape(this.game.user.id) + '"]');
+      if (!user) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = this.handle.getBoundingClientRect();
+      // Foundry positions the original user menu at the pointer, even if its native row is hidden.
+      user.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, button: 2,
+        clientX: event.clientX || Math.max(1, rect.left + 8),
+        clientY: event.clientY || Math.max(1, rect.bottom)
+      }));
+    };
     this.handle.onpointerdown = event => {
       if (event.button !== 0) return;
       const rect = this.node.getBoundingClientRect();

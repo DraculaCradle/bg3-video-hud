@@ -58,7 +58,8 @@ class SceneBar {
       document.body.append(this.node);
       document.body.classList.add('pw-scene-bar-ready');
     }
-    const levels = viewed?.id === current.id ? values(current.availableLevels) : [];
+    const availableLevels = viewed?.id === current.id ? values(current.availableLevels) : [];
+    const levels = availableLevels.length > 1 ? availableLevels : [];
     const levelId = canvas?.level?.id;
     const nameOf = scene => scene.navName || scene.name;
     const signature = JSON.stringify([current.id, levelId,
@@ -88,7 +89,7 @@ class SceneBar {
       segment.dataset.levelId = level.id;
       return segment;
     }));
-    if (levels.length > 1) {
+    if (levels.length) {
       const next = levels[(levels.findIndex(level => level.id === levelId) + 1) % levels.length];
       const cycle = button('切换下一层', () => this.choose(current.id, next.id), {
         className: 'pw-level-cycle', iconName: 'layer-group', iconOnly: true
@@ -96,7 +97,10 @@ class SceneBar {
       cycle.dataset.levelId = 'cycle';
       this.levels.append(cycle);
     }
-    if (focusLevel) [...this.levels.children].find(node => node.dataset.levelId === focusLevel)?.focus({ preventScroll: true });
+    if (focusLevel) {
+      const nextFocus = [...this.levels.children].find(node => node.dataset.levelId === focusLevel) ?? this.trigger;
+      nextFocus.focus({ preventScroll: true });
+    }
   }
 
   toggle() {

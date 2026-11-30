@@ -104,12 +104,10 @@ body.pw-party-active #players {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border: 1.5px solid #cfa962;
+  border: 1.5px solid var(--pw-portrait-color, var(--pw-muted));
   border-radius: 50%;
   box-shadow: none;
 }
-.pw-party-ally img { border-color: #699473; }
-.pw-party-face.pw-party-wounded img { border-color: #b8443d; }
 .pw-party-ac {
   position: absolute;
   right: -4px;

@@ -1,0 +1,68 @@
+/* Colors only. Keep the native elements, sizing, scroll areas and actions. */
+body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar) {
+  background-color: var(--pw-surface);
+  color: var(--pw-text);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme #scene-navigation {
+  color: var(--pw-text);
+  background-color: transparent;
+  font-family: var(--pw-display);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme #scene-navigation :is(.scene, [data-action="viewLevel"], [data-action="cycleLevel"], [data-action="toggleExpand"]) {
+  color: var(--pw-parchment);
+  background-color: var(--pw-surface);
+  border-color: var(--pw-line-strong);
+}
+
+body.pw-workspace-theme #sidebar-tabs {
+  background-color: var(--pw-field);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs) :is(button, .control) {
+  color: var(--pw-parchment);
+  background-color: transparent;
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs) :is(button, .control):hover {
+  background-color: var(--pw-hover);
+}
+
+body.pw-workspace-theme :is(#scene-navigation, #scene-controls, #controls, #sidebar-tabs)
+  :is(.scene, [data-action="viewLevel"], .control, button, [data-tab]):is(.active, .view, [aria-pressed="true"], [aria-selected="true"]) {
+  color: var(--pw-ink);
+  background: var(--pw-parchment-wash);
+  border-color: transparent;
+}
+
+body.pw-workspace-theme #sidebar :is(#chat-log, #chat-notifications) .chat-message {
+  color: var(--pw-text);
+  background: var(--pw-surface-raised);
+  border-color: var(--pw-line);
+}
+
+body.pw-workspace-theme #sidebar .chat-message .message-header {
+  color: var(--pw-muted);
+}
+
+body.pw-workspace-theme #sidebar :is(#chat-message, #chat-input textarea) {
+  color: var(--pw-text);
+  background: var(--pw-field);
+  border-color: var(--pw-line-strong);
+}
+
+body.pw-workspace-theme #sidebar #combat .combatant.active {
+  color: var(--pw-text);
+  background: var(--pw-selected);
+  border-color: var(--pw-line-strong);
+}
+
+body.pw-workspace-theme :is(#scene-navigation, #scene-controls, #controls, #sidebar)
+  :is(button, a, textarea, [tabindex]):focus-visible {
+  outline-color: var(--pw-focus);
+}

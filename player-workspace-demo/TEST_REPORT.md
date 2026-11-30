@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.5 测试报告
+# 战术工作台 Demo v0.2.6 测试报告
 
 ## 运行结果
 
@@ -17,20 +17,20 @@
 
 ## UI 与视口
 
-交付截图及视口测量来自 dnd5e 6.1.2 的 Chromium 夹具。截图中的左侧工具、顶部场景栏和右侧聊天是夹具提供的模拟区域。截图展示的实装界面是底部行动栏及工作台弹窗。两个版本的回归输出均见模组测试日志。
+交付截图及视口测量来自 dnd5e 6.1.2 的 Chromium 夹具。截图中的场景导航、工具和聊天使用模拟的 Foundry 元素，加载安装包同源的 `foundry-theme.css`。底部行动栏及弹窗使用安装包同源的运行代码。两个版本的回归输出均见模组测试日志。
 
 | CSS 视口 | 合成数据 | 常态行动栏 | 左右栏均展开 | 默认法术分页 |
 | --- | --- | --- | --- | --- |
-| 1280×720 | 法师，120 个法术 | 878×98 | 797×98 | 每页 9 个，共 14 页 |
-| 1920×1080 | 牧师，200 个法术 | 878×98 | 878×98 | 每页 9 个，共 23 页 |
+| 1280×720 | 法师，120 个法术 | 878×105 | 797×105 | 每页 9 个，共 14 页 |
+| 1920×1080 | 牧师，200 个法术 | 878×105 | 878×105 | 每页 9 个，共 23 页 |
 
-- 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。切换工作台显隐时，检查顶部场景栏、左侧工具和右侧聊天样式保持一致。
+- 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
 - 夹具模拟宿主将按钮高度限制为 28 CSS px 的规则。两档视口验证能力图标和名称均在按钮内，行动栏保持单排。逐页遍历 120／200 个条目，方向键、Home／End、Page Up／Page Down 生效。长名称在悬浮与列表中完整显示。
 - 用贴近反馈的四法术夹具检查能力库。四行全部可见，长列表仅滚动列表区域。另在相当于 150% 缩放的 853×480 和 1280×720 CSS 视口验证主要控件仍可见。两档截图无控制台或资源加载错误。
-- 对照补发的六张 Roliando 参考图检查底栏。人物摘要为两行，单排能力使用小形状区分行动类型，常用工具竖排。常态悬浮只显示名称与行动类型。用 `Innate Sorcery` 复现受限时的中文提示，右键和 Shift+F10 打开详情并显示可用的 dnd5e 数值。断言提示与详情过滤 DAS 诊断文本和仅 GM 可见的段落。
-- 工作台使用暖黑底、旧金边线和象牙白文字。角色名称、能力名称与弹窗标题使用系统衬线字体。核算正文、次要文字、选中状态和计数徽标的配色对比度，测得最低 7.53∶1。
+- 人物摘要为两行，单排能力使用小形状区分行动类型，常用工具竖排。用 `Innate Sorcery` 复现受限时的中文提示。右键和 Shift+F10 打开详情。断言提示与详情过滤 DAS 诊断文本和仅 GM 可见的段落。
+- 按交接包采用黑曜半透明底色、羊皮纸高亮、绯红双环头像、单色能力图标、法术环位角标和专注标记。保留 D&D5e 原生图标素材，标题采用系统衬线字体。
 - 资源分类直接展示可用能力。用 `Preserve Life` 验证共享 `Channel Divinity` 余额从 2/3 更新至 1/3，点击次数和更新由原生接口与文档事件处理。用魔宠的吐息验证资源分类保留再充能入口。
-- 点击头像验证调用当前角色的 `sheet.render({ force: true })`。环位、名称、准备、来源、施法时间和学派可在工作台能力库组合筛选，仪式与专注可独立切换。
+- 点击头像验证调用当前角色的 `sheet.render({ force: true })`。能力库验证环位胶囊、已准备、仪式、专注、收藏和进阶条件组合。法术悬浮卡验证施法时间、射程、学派和可见描述，隐藏 GM 便笺。列表「施放」一次点击委派一次原生调用。
 - 验证行动消耗分组、全局搜索和「更多操作」中的资源总览与战斗记录。资源总览保留 DAS 剩余攻击次数、移动额度和契约槽。战斗记录按原生消息分组并保留可见性限制。 [Roliando 战斗指南](https://roliando.com/en/guides/vtt-combate)
 - 攻击附加确认前可以取消。验证攻击 ID、可见目标、偷袭与神圣斩的行动成本、原生徒手活动、GM 裁定提示、资源再充能。双击只进入一次待决原生调用，取消后可重新尝试。
 - 验证正常 HP 为 0 且临时 HP 超过最大 HP、普通和契约槽、未准备与槽位不足说明、工具与死亡豁免、优势／劣势委派、收藏拖拽与重载持久化、Token 切换、无权限角色回退及结束回合权限。
@@ -46,6 +46,7 @@
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
 - [1920×1080 行动栏和能力库 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
+- [1280×720 法术悬浮卡与筛选胶囊](artifacts/workspace-spell-preview-1280x720.png)
 - [1920×1080 的四条法术能力库](artifacts/workspace-library-1920x1080.png)
 - [1920×1080 的 Preserve Life 资源快捷操作](artifacts/workspace-resources-1920x1080.png)
 - [1920×1080 DAS 预算与攻击附加夹具截图](artifacts/workspace-das-1920x1080.png)
@@ -53,8 +54,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.5.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.5.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.6.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.6.zip)
 
 ## 规则与实机验收边界
 
@@ -64,6 +65,8 @@
 - 实机仍须用 GM 与两名玩家验证场景切换、私有／隐藏目标、取消时消耗、原生伤害与临时 HP、共享资源、角色权限和数据同步。备用世界使用独立安装 ZIP。截图使用原创地图和人物头像夹具。行动栏布局与操作对照用户补发的六张参考图。
 
 ## 上游接口核验
+
+按 Foundry V14 文档核对场景、层级及聊天控件的原生入口。主题只设置这些控件的 CSS 属性，场景切换、楼层导航、聊天模式和弹出窗口由 Foundry 处理。原生界面兼容性仍需在备份世界验证。 [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
 
 对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
 

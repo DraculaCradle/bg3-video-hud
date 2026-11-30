@@ -19,6 +19,10 @@ const economies = ['action', 'bonus', 'reaction', 'none', 'special', 'legendary'
   'minute', 'hour', 'day', 'crew'];
 const methodLabels = { spell: '普通法术位', pact: '契约法术位', atwill: '随意施法', innate: '天生施法', ritual: '仪式施法' };
 const periods = { minute: '分钟', hour: '小时', day: '天' };
+export const spellSchools = {
+  abj: '防护系', con: '咒法系', div: '预言系', enc: '惑控系',
+  evo: '塑能系', ill: '幻术系', nec: '死灵系', trs: '变化系'
+};
 
 export function hpView(actor) {
   const hp = actor?.system?.attributes?.hp ?? {};
@@ -54,6 +58,7 @@ function spellDetails(item, actor, activities, level) {
     && a.consumption?.spellSlot !== false);
   return {
     school: system.school,
+    schoolLabel: spellSchools[system.school] ?? globalThis.CONFIG?.DND5E?.spellSchools?.[system.school]?.label,
     castingTimes: [...new Set(activities.map(activity => activity.activation?.type)
       .filter(Boolean).map(type => type.startsWith('reaction') ? 'reaction' : type))],
     method: linked ? 'linked' : level === 0 ? 'cantrip' : method,
@@ -110,7 +115,7 @@ export function filterRows(rows, {
   const q = query.trim().toLocaleLowerCase();
   return rows.filter(row => {
     if (pinned && !row.pinned) return false;
-    if (q && ![row.name, row.source, row.casting].some(value => value?.toLocaleLowerCase().includes(q))) return false;
+    if (q && ![row.name, row.source, row.casting, row.schoolLabel].some(value => value?.toLocaleLowerCase().includes(q))) return false;
     if (tab === 'linked' && !row.linked) return false;
     if (tab !== 'all' && tab !== 'linked') {
       if (mode === 'economy') {

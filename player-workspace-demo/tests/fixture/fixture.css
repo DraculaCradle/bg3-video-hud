@@ -12,9 +12,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
     repeating-linear-gradient(90deg, #e1dfb91a 0 1px, transparent 1px 55px);
   pointer-events: none;
 }
-#scene { position: fixed; left: 16px; top: 15px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #53634d; border-radius: 6px; background: #1c251ff5; box-shadow: 0 4px 15px #0006; }
-#scene i { color: #e2c891; }
-#scene span { padding-left: 10px; border-left: 1px solid #576554; color: #bfc8b8; font-size: 11px; }
+#scene-navigation { position: fixed; left: 16px; top: 15px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #53634d; border-radius: 6px; background: #1c251ff5; box-shadow: 0 4px 15px #0006; }
+#scene-navigation i { color: #e2c891; }
+#scene-navigation span { padding-left: 10px; border-left: 1px solid #576554; color: #bfc8b8; font-size: 11px; }
 #scene-controls {
   position: fixed;
   left: 16px;
@@ -56,13 +56,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 #sidebar.collapsed { width: 40px; bottom: auto; }
 #sidebar-tabs { display: grid; gap: 4px; align-content: start; padding: 4px; background: #18211b; border-radius: 8px; width: 38px; flex: 0 0 38px; }
-#sidebar-content { flex: 1; min-width: 0; padding: 14px 9px; }
+#sidebar-content { flex: 1; min-width: 0; padding: 14px 9px; display: flex; flex-direction: column; }
 #sidebar.collapsed #sidebar-content { display: none; }
 #sidebar h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
 #chat-log { display: grid; gap: 7px; }
 #chat-log article { display: flex; align-items: start; gap: 8px; padding: 8px; background: #2a352c; border: 1px solid #4b5a48; border-radius: 5px; }
 #chat-log article > i { color: #d6bf8c; padding-top: 4px; }
 #chat-log small { display: block; color: #b9c2b3; font-size: 11px; }
+#chat-input { margin-top: auto; }
+#chat-message { display: block; width: 100%; min-height: 42px; font: inherit; padding: 8px; border: 1px solid #50614f; border-radius: 4px; }
 #hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
 .map-token {
   position: absolute;

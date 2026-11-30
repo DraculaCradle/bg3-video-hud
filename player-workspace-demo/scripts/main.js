@@ -15,7 +15,7 @@ import { append, button, categoryIcons, el, field, formatDistance, health, icon,
 
 const ledger = new TurnLedger();
 const defaultFilters = () => ({
-  level: 'all', prepared: 'all', source: 'all', school: 'all', time: 'all', ritual: false, concentration: false
+  level: 'all', prepared: 'all', source: 'all', school: 'all', time: 'all', ritual: false, concentration: false, pinned: false
 });
 const costKinds = new Set(['action', 'bonus', 'reaction', 'none', 'special', 'other']);
 const movementNames = { walk: '步行', fly: '飞行', climb: '攀爬', swim: '游泳', burrow: '掘进' };
@@ -32,7 +32,7 @@ const checkIcons = {
 
 const state = {
   active: true, tab: 'Weapons', page: 0, popup: '',
-  byEconomy: false, economyTab: 'action',
+  byEconomy: false, economyTab: 'action', advancedFilters: false,
   query: '', globalQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
 let root, dock, float, actor, token, store, currentKey, dockPage, sidebarObserver, watching = [];
@@ -208,7 +208,7 @@ function showDetails(node, row) {
 
 function bindRowDetails(node, row, readCell = () => row.activities?.length === 1 ? dasCell(dasStatus().api, row.activities[0]) : null) {
   node.removeAttribute('title');
-  bindActionPreview(node, root, row, readCell, { localize });
+  bindActionPreview(node, root, row, readCell, { localize, isGM: game.user.isGM });
   showDetails(node, row);
 }
 
@@ -335,6 +335,12 @@ function tile(row, displayed) {
     face.append(mark);
   }
   if (row.pinned) face.append(icon('star', 'pw-favorite-mark'));
+  if (row.spell && (game.user.isGM || row.item?.system?.identified !== false)) {
+    const level = el('span', 'pw-tile-level', row.level || '戏');
+    level.setAttribute('aria-hidden', 'true');
+    face.append(level);
+    if (row.concentration) face.append(el('span', 'pw-tile-concentration'));
+  }
   const meta = row.resourceCount?.split(' ')[0] ?? (row.check && Number.isFinite(row.modifier) ? signed(row.modifier) : '');
   if (meta && (game.user.isGM || row.item?.system?.identified !== false)) {
     const fact = el('small', 'pw-tile-fact', meta);
@@ -458,7 +464,7 @@ function renderTools(layout) {
 function searchInput(key, global = false) {
   const input = el('input', 'pw-search');
   input.type = 'text';
-  input.placeholder = '按名称或来源搜索';
+  input.placeholder = '按名称、学派或来源搜索';
   input.value = global ? state.globalQuery : state.query;
   input.autocomplete = 'off';
   input.setAttribute('aria-label', '搜索能力');
@@ -545,9 +551,13 @@ function renderLibrary(data, editing = false, global = false) {
   } else {
     scroll.append(rowList(rows, useRow, toggleStar, 'library', null, bindRowDetails));
   }
-  return append(node, head, searchInput(editing ? 'edit-items' : 'library-search', global),
-    spellLibrary && spellFilters(state.filters, setFilter),
-    !editing && !global && category === 'Checks' && field('骰式', rollModes, state.rollMode, setRollMode, 'library-roll'), scroll);
+  const controls = append(el('div', 'pw-library-controls'), searchInput(editing ? 'edit-items' : 'library-search', global),
+    spellLibrary && spellFilters(state.filters, setFilter, state.advancedFilters, () => {
+      state.advancedFilters = !state.advancedFilters;
+      refresh();
+    }),
+    !editing && !global && category === 'Checks' && field('骰式', rollModes, state.rollMode, setRollMode, 'library-roll'));
+  return append(node, head, controls, scroll);
 }
 
 function renderQuickPanel(data, resources) {
@@ -696,7 +706,9 @@ function openChat(id) {
 }
 
 function render() {
-  if (!state.active || game.system?.id !== 'dnd5e' || game.modules.get('bg3-video-hud')?.active) return clear();
+  const enabled = state.active && game.system?.id === 'dnd5e' && !game.modules.get('bg3-video-hud')?.active;
+  document.body.classList.toggle('pw-workspace-theme', enabled);
+  if (!enabled) return clear();
   const { selected, selectedToken } = selectedSubject();
   if (!selected) return clear();
   actor = selected;
@@ -707,7 +719,7 @@ function render() {
     Object.assign(state, {
       tab: layout.initialTab ?? 'Weapons', byEconomy: false, economyTab: 'action', page: 0, query: '', globalQuery: '',
       popup: '', filters: defaultFilters(),
-      pending: null, rollMode: 'normal'
+      pending: null, rollMode: 'normal', advancedFilters: false
     });
     currentKey = key;
   }
@@ -764,7 +776,10 @@ function toggle() {
     return;
   }
   state.active = !state.active;
-  if (!state.active) clear();
+  if (!state.active) {
+    document.body.classList.remove('pw-workspace-theme');
+    clear();
+  }
   else refresh();
 }
 

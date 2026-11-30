@@ -1,37 +1,51 @@
 import { attackTimings } from './model.js';
 import { logLabel, logSummary } from './combat-log.js';
 import { signed } from './checks.js';
-import { actionLabel } from './view-model.js';
+import { actionLabel, spellSchools } from './view-model.js';
+import { actionRange } from './action-preview.js';
 import { append, button, el, field, icon, image, plainText } from './ui.js';
 
-const spellLevels = [['all', '全部环位'], ...Array.from({ length: 10 }, (_, i) => [String(i), i ? i + ' 环' : '戏法'])];
+const spellLevels = [['all', '全部'], ...Array.from({ length: 10 }, (_, i) => [String(i), i ? i + '环' : '戏法'])];
 const spellSources = [
   ['all', '全部来源'], ['spell', '普通法术位'], ['pact', '契约法术位'], ['linked', '物品 / 能力'],
   ['free', '无需消耗法术位'], ['cantrip', '戏法']
 ];
-const spellSchools = [['all', '全部学派'], ['abj', '防护系'], ['con', '咒法系'], ['div', '预言系'],
-  ['enc', '惑控系'], ['evo', '塑能系'], ['ill', '幻术系'], ['nec', '死灵系'], ['trs', '变化系']];
 const castingTimes = [['all', '全部时间'], ['action', '动作'], ['bonus', '附赠动作'], ['reaction', '反应'],
   ['none', '无额外动作'], ['minute', '分钟'], ['hour', '小时'], ['day', '天'], ['special', '特殊']];
 
-export function spellFilters(filters, set, prefix = '') {
-  const { level, prepared, ritual, concentration, source, school, time } = filters;
+export function spellFilters(filters, set, expanded, toggle) {
+  const { level, prepared, ritual, concentration, source, school, time, pinned } = filters;
+  const levels = el('div', 'pw-filter-pills');
+  levels.setAttribute('role', 'group');
+  levels.setAttribute('aria-label', '法术环位');
+  for (const [value, label] of spellLevels) {
+    levels.append(button(label, () => set('level', value), { pressed: level === value, key: 'level:' + value }));
+  }
+  const tags = el('div', 'pw-filter-pills pw-filter-tags');
+  append(tags, button('已准备', () => set('prepared', prepared === 'ready' ? 'all' : 'ready'),
+    { pressed: prepared === 'ready', key: 'prepared' }),
+  button('仪式', () => set('ritual', !ritual), { pressed: ritual, key: 'ritual' }),
+  button('专注', () => set('concentration', !concentration), { pressed: concentration, key: 'concentration' }),
+  button('收藏', () => set('pinned', !pinned), { pressed: pinned, key: 'pinned', iconName: 'star' }));
+  const more = button('更多筛选', toggle, { iconName: 'sliders', key: 'spell-filters' });
+  more.setAttribute('aria-expanded', String(expanded));
+  const active = prepared === 'unprepared' || [source, school, time].some(value => value !== 'all');
+  if (active) more.classList.add('pw-filter-active');
   return append(el('div', 'pw-spell-filters'),
-    field('环位', spellLevels, level, value => set('level', value), prefix + '环位'),
-    field('准备', [['all', '全部'], ['ready', '已准备 / 可用'], ['unprepared', '未准备']], prepared, value => set('prepared', value), prefix + '准备'),
-    field('来源', spellSources, source, value => set('source', value), prefix + '来源'),
-    field('施法时间', castingTimes, time, value => set('time', value), prefix + '施法时间'),
-    field('学派', spellSchools, school, value => set('school', value), prefix + '学派'),
-    button('仪式', () => set('ritual', !ritual), { pressed: ritual, key: prefix + 'ritual' }),
-    button('专注', () => set('concentration', !concentration), { pressed: concentration, key: prefix + 'concentration' }));
+    levels, append(tags, more), expanded && append(el('div', 'pw-advanced-filters'),
+      field('准备', [['all', '全部'], ['ready', '已准备 / 可用'], ['unprepared', '未准备']], prepared, value => set('prepared', value)),
+      field('来源', spellSources, source, value => set('source', value)),
+      field('施法时间', castingTimes, time, value => set('time', value)),
+      field('学派', [['all', '全部学派'], ...Object.entries(spellSchools)], school, value => set('school', value))));
 }
 
 function facts(row) {
   if (row.check) return Number.isFinite(row.modifier) ? signed(row.modifier) : '原生掷骰';
   if (!row.spell) return [actionLabel(row), row.uses, row.resourceLabels?.join('、')].filter(Boolean).join(' · ');
+  const range = actionRange(row);
   return [
-    row.level ? row.level + ' 环' : '戏法', actionLabel(row), row.casting, row.source,
-    row.ritual && '仪式', row.concentration && '专注', !row.prepared && '未准备',
+    actionLabel(row), row.schoolLabel, range && '射程 ' + range, row.source || row.casting,
+    !row.prepared && '未准备',
     row.noSlot && '可用法术位不足', row.uses
   ].filter(Boolean).join(' · ');
 }
@@ -42,7 +56,11 @@ export function rowList(rows, use, star, context = 'list', reorder, details) {
   for (const row of rows) {
     const hasItem = row.item && !row.pool && !row.utility && !row.check;
     const go = button('', event => use(row, event), { className: 'pw-list-main', key: context + ':' + row.id });
-    const text = append(el('span', 'pw-list-name'), el('strong', '', row.name), el('small', '', facts(row)));
+    const title = append(el('span', 'pw-list-title'), el('strong', '', row.name),
+      row.spell && el('span', 'pw-level-tag', row.level ? row.level + ' 环' : '戏法'),
+      row.spell && row.concentration && el('span', 'pw-level-tag pw-concentration-tag', '专注'),
+      row.spell && row.ritual && el('span', 'pw-level-tag', '仪式'));
+    const text = append(el('span', 'pw-list-name'), title, el('small', '', facts(row)));
     const art = row.item?.img ?? row.img;
     if (art) go.prepend(image(art, 'pw-list-art'));
     else go.prepend(icon(row.pool ? 'hourglass-half' : row.check ? 'dice-d20' : 'compass', 'pw-list-art'));
@@ -51,6 +69,11 @@ export function rowList(rows, use, star, context = 'list', reorder, details) {
     go.removeAttribute('title');
     details?.(go, row);
     const line = append(el('div', 'pw-list-row'), go);
+    if (row.spell && context === 'library') {
+      const cast = button('施放', event => use(row, event), { className: 'pw-cast', key: 'cast:' + row.id });
+      cast.setAttribute('aria-label', '施放 ' + row.name);
+      line.append(cast);
+    }
     if (hasItem) {
       line.append(button(row.pinned ? '取消收藏 ' + row.name : '收藏 ' + row.name, () => star(row), {
         iconName: 'star', iconOnly: true, pressed: row.pinned, className: 'pw-star', key: context + ':star:' + row.id

@@ -8,17 +8,18 @@
 <link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
 <link rel="stylesheet" href="/styles/workspace.css">
 <link rel="stylesheet" href="./fixture.css">
+<link rel="stylesheet" href="/styles/foundry-theme.css">
 </head>
 <body class="foundry-host">
 <div id="board" aria-label="雨后修道院测试地图"></div>
-<header id="scene">
+<header id="scene-navigation">
   <i class="fa-solid fa-map" aria-hidden="true"></i>
-  <strong>雨后修道院</strong>
+  <strong class="scene active" data-action="viewScene">雨后修道院</strong>
   <span>Chromium 测试场景</span>
 </header>
 <nav id="scene-controls" aria-label="模拟地图工具">
   <button id="left-toggle" type="button" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button>
-  <button type="button"><i class="fa-solid fa-arrow-pointer"></i><span>选择</span></button>
+  <button type="button" aria-pressed="true"><i class="fa-solid fa-arrow-pointer"></i><span>选择</span></button>
   <button type="button"><i class="fa-solid fa-ruler"></i><span>测距</span></button>
   <button type="button"><i class="fa-solid fa-bullseye"></i><span>目标</span></button>
   <button type="button"><i class="fa-solid fa-layer-group"></i><span>图层</span></button>
@@ -26,26 +27,27 @@
 <aside id="sidebar" aria-label="模拟 Foundry 侧边栏">
   <header id="sidebar-tabs">
     <button id="right-toggle" type="button" aria-label="折叠右栏"><i class="fa-solid fa-angles-right"></i></button>
-    <button type="button" aria-label="聊天"><i class="fa-solid fa-comment"></i></button>
+    <button type="button" aria-label="聊天" class="active" data-tab="chat"><i class="fa-solid fa-comment"></i></button>
     <button type="button" aria-label="战斗"><i class="fa-solid fa-crosshairs"></i></button>
     <button type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button>
   </header>
   <div id="sidebar-content">
     <h2>战斗记录</h2>
     <div id="chat-log">
-      <article>
+      <article class="chat-message">
         <i class="fa-solid fa-scroll" aria-hidden="true"></i>
         <div><strong>进入修道院中庭</strong><small>场景 · 雨后修道院</small></div>
       </article>
-      <article data-message-id="usage-example">
+      <article class="chat-message" data-message-id="usage-example">
         <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
         <div><strong>火焰箭</strong><small>璃安娜 · 原生活动</small></div>
       </article>
-      <article data-message-id="attack-example">
+      <article class="chat-message" data-message-id="attack-example">
         <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
         <div><strong>攻击掷骰</strong><small>原生聊天卡示例</small></div>
       </article>
     </div>
+    <label id="chat-input"><textarea id="chat-message" aria-label="模拟聊天输入" placeholder="输入消息"></textarea></label>
   </div>
 </aside>
 <div id="hotbar" aria-label="模拟原生快捷栏">1　2　3　4　5　6　7　8　9　0</div>

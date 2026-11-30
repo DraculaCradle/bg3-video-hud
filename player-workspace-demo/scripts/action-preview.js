@@ -32,13 +32,19 @@ export function visibleDescription(row, isGM = false) {
   return plainText(html, { secrets: isGM });
 }
 
+export function actionRange(row) {
+  if (row.activities?.length > 1) return '';
+  const activity = row.activities?.[0];
+  return plainText(activity?.labels?.range || activity?.range?.labels?.html || row.item?.labels?.range, { secrets: false });
+}
+
 export function previewFacts(row, { isGM = false } = {}) {
   if (row.check) return Number.isFinite(row.modifier) ? ['调整值 ' + signed(row.modifier)] : [];
   if (row.item?.system?.identified === false && !isGM) return [];
   const activity = row.activities?.length === 1 ? row.activities[0] : undefined;
   const labels = activity?.labels ?? {};
   const damage = Array.isArray(labels.damages) ? labels.damages[0]?.label : null;
-  const range = plainText(labels.range || activity?.range?.labels?.html || row.item?.labels?.range, { secrets: false });
+  const range = actionRange(row);
   const hit = plainText(labels.toHit == null ? '' : String(labels.toHit), { secrets: false });
   const damageLabel = plainText(damage, { secrets: false });
   return [
@@ -53,7 +59,7 @@ export function previewFacts(row, { isGM = false } = {}) {
   ].filter(Boolean);
 }
 
-export function actionPreview(root, row, cell, { localize } = {}) {
+export function actionPreview(root, row, cell, { localize, isGM } = {}) {
   const panel = el('div', 'pw-action-tooltip');
   panel.id = root.id + '-action-tooltip';
   panel.setAttribute('role', 'tooltip');
@@ -63,8 +69,15 @@ export function actionPreview(root, row, cell, { localize } = {}) {
   const reason = issues.find(line => line !== unknownIssue)
     ?? (row.spell && !row.prepared ? '法术未准备' : row.noSlot ? '可用法术位不足'
       : /^0\//.test(row.uses ?? '') ? '次数已用完' : issues[0]);
+  const rich = row.spell && (isGM || row.item?.system?.identified !== false);
+  const range = rich ? actionRange(row) : '';
+  const text = rich ? visibleDescription(row, isGM).replace(/\s+/g, ' ') : '';
+  const summary = text.length > 160 ? text.slice(0, 159).trimEnd() + '…' : text;
+  const facts = [label, range && '射程 ' + range, row.schoolLabel && (localize?.(row.schoolLabel) ?? row.schoolLabel)].filter(Boolean);
   return append(panel, append(el('div', 'pw-preview-head'), el('strong', '', row.name),
-    el('span', 'pw-preview-type', label)),
+    el('span', rich ? 'pw-level-tag' : 'pw-preview-type', rich ? (row.level ? row.level + ' 环' : '戏法') : label)),
+    rich && el('p', 'pw-preview-facts', facts.join(' · ')),
+    summary && el('p', 'pw-preview-summary', summary),
     reason && el('p', 'pw-availability', reason));
 }
 

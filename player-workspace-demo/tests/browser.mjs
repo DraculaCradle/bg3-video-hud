@@ -57,9 +57,9 @@ try {
       await dock.waitFor();
       await page.evaluate(() => document.fonts.ready);
     };
-    const hostChrome = () => page.evaluate(() => ['#scene', '#scene-controls', '#sidebar', '#chat-log article'].map(selector => {
+    const hostChrome = () => page.evaluate(() => ['#scene-navigation .scene', '#scene-controls', '#sidebar', '#chat-log article', '#chat-message'].map(selector => {
       const style = getComputedStyle(document.querySelector(selector));
-      return [style.backgroundColor, style.color, style.borderColor, style.fontFamily];
+      return [style.backgroundColor, style.backgroundImage, style.color, style.borderColor, style.fontFamily];
     }));
     await page.goto(url);
     await loaded();
@@ -109,7 +109,7 @@ try {
       assert.deepEqual(data.viewport, [width, height], subject);
       assert.equal(data.scrollWidth, width, subject);
       assert(data.singleRow && data.tilesFit, subject);
-      assert(data.dock.height <= 98 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
+      assert(data.dock.height === 105 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
       assert.equal(data.mapHit, 'board', subject);
       for (const panel of [data.dock, data.library].filter(Boolean)) {
         assert(panel.x >= data.left.right && panel.right <= data.right.x, subject);
@@ -120,6 +120,7 @@ try {
     }
 
     const ordinary = await geometry('普通状态');
+    assert.equal(await dock.evaluate(node => getComputedStyle(node).borderTopWidth), '0px');
     const categoryCounts = {};
     for (const [name, expected] of [
       ['Weapons', 2], ['Spells', spells], ['Features', 4], ['Resources', 2], ['Utility', 11], ['Checks', 33], ['Items', 1], ['linked', 0]
@@ -159,14 +160,14 @@ try {
     passed(viewport, '八个分类、动态数量、键盘和单排分页遍历 ' + spells + ' 个法术');
 
     await page.locator('#left-toggle').click();
-    await page.waitForFunction(() => document.querySelector('.pw-dock').getBoundingClientRect().x > 150);
+    await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-left')) > 150);
     const expanded = await geometry('左栏与右栏展开');
     await page.locator('#right-toggle').click();
     await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-right')) < 75);
     const collapsed = await geometry('右栏收起');
     await page.locator('#right-toggle').click();
     await page.locator('#left-toggle').click();
-    await page.waitForFunction(() => document.querySelector('.pw-dock').getBoundingClientRect().x < 100);
+    await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-left')) < 100);
 
     await key('portrait').click();
     assert.deepEqual((await calls('actor.sheet')).at(-1), { name: 'actor.sheet', actor: 'mage', options: { force: true } });
@@ -175,7 +176,7 @@ try {
     await library.waitFor();
     const libraryView = await geometry('法术库与原生侧栏避让');
     assert.equal(await library.locator('.pw-list-row').count(), spells);
-    await key('环位').selectOption('9');
+    await key('level:9').click();
     await count(spells / 10);
     await key('library-search').fill('恒星仪礼');
     await count(1);
@@ -183,10 +184,11 @@ try {
     await tile('spell-39').hover();
     assert.match(await tooltip.innerText(), /恒星仪礼：月影回响与无垠天空之门/);
     assert.match(await library.locator('.pw-list-name strong').innerText(), /恒星仪礼：月影回响与无垠天空之门/);
+    await key('spell-filters').click();
     await key('准备').selectOption('unprepared');
     await count(0);
     await key('准备').selectOption('all');
-    await key('环位').selectOption('all');
+    await key('level:all').click();
     await key('library-search').fill('');
     await count(spells);
     await key('来源').selectOption('pact');
@@ -202,6 +204,17 @@ try {
     await count(1);
     await key('学派').selectOption('all');
     await key('施法时间').selectOption('all');
+    await key('spell-filters').click();
+    await key('library-search').fill('咒法系');
+    await count(1);
+    await key('library-search').fill('');
+    await count(spells);
+    await key('pinned').click();
+    await count(0);
+    await key('pinned').click();
+    await key('prepared').click();
+    await count(spells - 1);
+    await key('prepared').click();
     await key('ritual').click();
     await count(1);
     await key('ritual').click();
@@ -261,6 +274,7 @@ try {
     await page.locator('[data-token="guard-token"]').click();
     await hud.waitFor({ state: 'detached' });
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'visible');
+    assert.deepEqual(await hostChrome(), activeHostChrome);
     await page.locator('[data-token="mage-token"]').click();
     await dock.waitFor();
     assert.match(await hud.locator('.pw-actor-name').getAttribute('title'), /银梧桐守望者与群星档案院第七席/);
@@ -358,12 +372,14 @@ try {
     assert.equal((await calls('nextTurn')).length, 1);
     await page.keyboard.press('Alt+w');
     await hud.waitFor({ state: 'detached' });
-    assert.deepEqual(await hostChrome(), activeHostChrome);
+    const inactiveHostChrome = await hostChrome();
+    for (const [i, style] of inactiveHostChrome.entries()) assert.notDeepEqual(style, activeHostChrome[i]);
     await page.mouse.click(width * .27, height * .43);
     assert.equal((await calls('map.click')).length, 1);
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'visible');
     await page.keyboard.press('Alt+w');
     await dock.waitFor();
+    assert.deepEqual(await hostChrome(), activeHostChrome);
     passed(viewport, '攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合');
 
     await page.goto(url + '&exploration=1');
@@ -547,6 +563,15 @@ try {
     assert(compactLibrary.height < 355 && compactLibrary.maxGap < 16, JSON.stringify(compactLibrary));
     assert.equal(compactLibrary.clientHeight, compactLibrary.scrollHeight);
     if (width === 1920) await page.screenshot({ path: resolve(artifactDir, 'workspace-library-1920x1080.png'), animations: 'disabled' });
+    await tile('spell-0').hover();
+    const spellPreview = await tooltip.innerText();
+    assert.match(spellPreview, /Blade Ward[\s\S]*戏法[\s\S]*动作 · 射程 30 ft · 塑能系[\s\S]*选择射程内的可见目标/);
+    assert.doesNotMatch(spellPreview, /私有法术便笺/);
+    assert(await tile('spell-0').locator('.pw-tile-concentration').isVisible());
+    assert.equal(await tile('spell-0').locator('.pw-tile-level').innerText(), '戏');
+    if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'workspace-spell-preview-1280x720.png'), animations: 'disabled' });
+    await key('cast:spell-0').click();
+    assert.equal((await calls('item.use')).at(-1).item, 'spell-0');
     const scaled = await browser.newPage({
       viewport: { width: Math.floor(width / 1.5), height: Math.floor(height / 1.5) }, deviceScaleFactor: 1.5
     });

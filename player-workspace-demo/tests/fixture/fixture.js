@@ -158,9 +158,11 @@ for (let i = 0; i < spellCount; i++) {
   mage.items.set(id, item(mage, id, name, 'spell', {
     level, method, school: i === 2 ? 'con' : 'evo', canPrepare: method !== 'atwill', prepared,
     source: { book: reportedUI ? 'Sorcerer' : i < 30 ? '奥术研习' : '修道院秘典' },
+    description: i === 0 ? { value: '<p>选择射程内的可见目标。</p><section class="secret">私有法术便笺</section>' } : undefined,
     properties: new Set([i === 21 ? 'ritual' : '', (reportedUI ? i !== 2 : i === 4) ? 'concentration' : ''])
   }, activation, arts[i % arts.length], {
-    slot: level > 0 && method !== 'atwill', consumption: { targets: [], spellSlot: i !== 26 }
+    slot: level > 0 && method !== 'atwill', consumption: { targets: [], spellSlot: i !== 26 },
+    labels: i === 0 ? { range: '30 ft' } : undefined
   }));
 }
 mage.items.set('rapier', item(mage, 'rapier', '精锻细剑', 'weapon', {

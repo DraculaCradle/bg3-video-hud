@@ -12,6 +12,7 @@ function emit(name, ...args) {
 const params = new URLSearchParams(location.search);
 const dasMode = params.get('das');
 const reportedUI = params.get('reported-ui') === '1';
+const unassignedGM = params.get('solo-gm') === '1';
 const systemVersion = params.get('system') ?? '6.1.2';
 const spellCount = Number(params.get('spells') ?? 120);
 const flagsKey = 'player-workspace-fixture';
@@ -312,6 +313,12 @@ globalThis.game = {
     });
   } }
 };
+if (unassignedGM) {
+  user.isGM = true;
+  user.character = null;
+  game.actors.party = null;
+  canvas.tokens.controlled = [mageToken];
+}
 document.querySelector('#board').onclick = () => {
   calls.push({ name: 'map.click' });
 };
@@ -325,13 +332,25 @@ for (const tab of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
       other.classList.toggle('active', other === tab);
       document.getElementById(other.dataset.tab).hidden = other !== tab;
     }
+    const content = document.getElementById('sidebar-content');
+    content.classList.toggle('active-chat', tab.dataset.tab === 'chat');
+    const chatTarget = tab.dataset.tab === 'chat' ? document.querySelector('.chat-form') : document.getElementById('chat-notifications');
+    chatTarget.append(document.getElementById('chat-controls'), document.getElementById('chat-message'));
     emit('renderSidebar');
   };
 }
 document.querySelector('#right-toggle').onclick = event => {
   const collapsed = document.querySelector('#sidebar').classList.toggle('collapsed');
+  document.getElementById('sidebar-content').classList.toggle('expanded', !collapsed);
   event.currentTarget.setAttribute('aria-label', collapsed ? '展开右栏' : '折叠右栏');
   emit('collapseSidebar');
+};
+document.querySelector('#chat-controls').onclick = event => {
+  const action = event.target.closest('[data-action]');
+  if (action?.dataset.action !== 'messageMode') return;
+  for (const button of document.querySelectorAll('#chat-controls [data-action="messageMode"]')) {
+    button.setAttribute('aria-pressed', String(button === action));
+  }
 };
 if (dasMode) {
   const rules = {

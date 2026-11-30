@@ -49,16 +49,21 @@ function canRead(actor, user) {
   return Boolean(actor && (user?.isGM || canUseActor(actor, user) || actor.testUserPermission?.(user, 'OBSERVER')));
 }
 
-export function partyActors(game, canvas) {
+export function partyActors(game, canvas, selected, selectedToken) {
   const users = values(game.users);
-  const members = values(game.actors?.party?.system?.members).map(member => member.actor);
-  const assigned = [...users.map(user => user.character), game.user?.character];
+  const members = values(game.actors?.party?.system?.members).map(member => member?.actor)
+    .filter(actor => canRead(actor, game.user));
   const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
     token.actor && token.visible !== false && !token.document?.hidden) : [];
-  return [...new Map((members.length ? members : assigned).filter(actor => canRead(actor, game.user))
-    .map(actor => [actor.uuid ?? actor.id, actor])).values()].map(actor => {
+  const fallback = members.length ? members : [
+    ...users.map(user => user.character), game.user?.character,
+    !selectedToken?.document?.hidden && selectedToken?.visible !== false ? selected : null,
+    ...tokens.filter(token => token.actor.type === 'character' && canUseActor(token.actor, game.user)).map(token => token.actor)
+  ].filter(actor => canRead(actor, game.user));
+  return [...new Map(fallback.map(actor => [actor.token?.actorId ?? actor.id ?? actor.uuid, actor])).values()].map(actor => {
     const matching = tokens.filter(token => (token.document?.actorId ?? token.actor.id) === actor.id);
-    const token = matching.find(entry => entry.controlled) ?? matching.find(entry => entry.actor.uuid === actor.uuid)
+    const token = matching.find(entry => entry === selectedToken || entry.controlled)
+      ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);
     return {
       actor: token && canRead(token.actor, game.user) ? token.actor : actor,
@@ -273,7 +278,7 @@ export class PartyHud {
   get visible() { return this.node.isConnected; }
 
   render(canvas, selected, selectedToken, api, ledger) {
-    const members = partyActors(this.game, canvas);
+    const members = partyActors(this.game, canvas, selected, selectedToken);
     if (!canvas?.ready || !members.length) return this.hide();
     if (!this.visible) document.body.append(this.node);
     const gmOnline = values(this.game.users).some(user => user.isGM && user.active);

@@ -19,49 +19,69 @@
   <span>Chromium 测试场景</span>
 </header>
 <nav id="scene-controls" aria-label="模拟地图工具">
-  <div id="scene-controls-layers">
-  <button id="left-toggle" type="button" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button>
-  <button type="button" aria-pressed="true"><i class="fa-solid fa-arrow-pointer"></i><span>选择</span></button>
-  </div>
-  <div id="scene-controls-tools">
-  <button type="button"><i class="fa-solid fa-ruler"></i><span>测距</span></button>
-  <button type="button"><i class="fa-solid fa-bullseye"></i><span>目标</span></button>
-  <button type="button"><i class="fa-solid fa-layer-group"></i><span>图层</span></button>
-  </div>
+  <menu id="scene-controls-controls">
+    <li><button id="left-toggle" type="button" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button></li>
+    <li><button class="ui-control" type="button" aria-pressed="true"><i class="fa-solid fa-arrow-pointer"></i><span>选择</span></button></li>
+    <li><button class="ui-control" type="button"><i class="fa-solid fa-layer-group"></i><span>图层</span></button></li>
+  </menu>
+  <menu id="scene-controls-tools">
+    <li><button class="ui-control" type="button"><i class="fa-solid fa-ruler"></i><span>测距</span></button></li>
+    <li><button class="ui-control" type="button"><i class="fa-solid fa-bullseye"></i><span>目标</span></button></li>
+  </menu>
 </nav>
 <aside id="sidebar" aria-label="模拟 Foundry 侧边栏">
-  <header id="sidebar-tabs">
-    <button id="right-toggle" type="button" aria-label="折叠右栏"><i class="fa-solid fa-angles-right"></i></button>
-    <button type="button" aria-label="聊天" class="active" data-tab="chat"><i class="fa-solid fa-comment"></i></button>
-    <button type="button" aria-label="战斗"><i class="fa-solid fa-crosshairs"></i></button>
-    <button type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button>
-    <button type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button>
-  </header>
-  <div id="sidebar-content">
-    <section id="chat" class="sidebar-tab">
-    <h2>战斗记录</h2>
-    <div id="chat-log">
-      <article class="chat-message">
-        <i class="fa-solid fa-scroll" aria-hidden="true"></i>
-        <div><strong>进入修道院中庭</strong><small>场景 · 雨后修道院</small></div>
-      </article>
-      <article class="chat-message" data-message-id="usage-example">
-        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-        <div><strong>火焰箭</strong><small>璃安娜 · 原生活动</small></div>
-      </article>
-      <article class="chat-message" data-message-id="attack-example">
-        <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
-        <div><strong>攻击掷骰</strong><small>原生聊天卡示例</small></div>
-      </article>
-    </div>
-    <label id="chat-input"><textarea id="chat-message" aria-label="模拟聊天输入" placeholder="输入消息"></textarea></label>
+  <nav id="sidebar-tabs">
+    <menu>
+      <li><button class="ui-control active" type="button" aria-label="聊天" data-tab="chat"><i class="fa-solid fa-comment"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="战斗"><i class="fa-solid fa-crosshairs"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button></li>
+      <li><button id="right-toggle" class="ui-control" type="button" data-action="toggleState" aria-label="折叠右栏"><i class="fa-solid fa-angles-right"></i></button></li>
+    </menu>
+  </nav>
+  <div id="sidebar-content" class="expanded active-chat">
+    <section id="chat" class="tab sidebar-tab chat-sidebar">
+      <div class="chat-scroll">
+        <div class="chat-log">
+          <article class="chat-message">
+            <i class="fa-solid fa-scroll" aria-hidden="true"></i>
+            <div><strong>进入修道院中庭</strong><small>场景 · 雨后修道院</small></div>
+          </article>
+          <article class="chat-message" data-message-id="usage-example">
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+            <div><strong>火焰箭</strong><small>璃安娜 · 原生活动</small></div>
+          </article>
+          <article class="chat-message whisper" data-message-id="attack-example">
+            <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
+            <div><strong>攻击掷骰</strong><small>原生聊天卡示例</small></div>
+          </article>
+        </div>
+      </div>
+      <form class="chat-form">
+        <button hidden type="button" class="jump-to-bottom">跳至最新消息</button>
+        <div id="chat-controls">
+          <div class="control-buttons">
+            <button class="ui-control" type="button" data-action="messageMode" aria-label="公开掷骰" aria-pressed="true"><i class="fa-solid fa-globe"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" aria-label="主持人掷骰" aria-pressed="false"><i class="fa-solid fa-user-secret"></i></button>
+          </div>
+          <div class="control-buttons">
+            <button class="ui-control" type="button" data-action="export" aria-label="导出聊天"><i class="fa-solid fa-file-export"></i></button>
+            <button class="ui-control" type="button" data-action="flush" aria-label="清空聊天"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+        <prose-mirror class="chat-input" id="chat-message">
+          <div class="menu-container"><menu><li><button type="button" class="ui-control" aria-label="粗体"><i class="fa-solid fa-bold"></i></button></li></menu></div>
+          <div class="editor-container"><div class="editor-content" role="textbox" aria-label="模拟聊天输入" contenteditable="true"></div></div>
+        </prose-mirror>
+      </form>
     </section>
-    <section id="settings" class="sidebar-tab" hidden>
+    <section id="settings" class="tab sidebar-tab" hidden>
       <h2>游戏设置</h2>
       <button type="button" id="fixture-settings">配置设置</button>
     </section>
   </div>
 </aside>
+<aside id="chat-notifications" aria-label="模拟浮动聊天"></aside>
 <div id="players" aria-label="模拟原生玩家列表">主持人 · 灯火</div>
 <div id="hotbar" aria-label="模拟原生快捷栏">1　2　3　4　5　6　7　8　9　0</div>
 <script type="module" src="./fixture.js"></script>

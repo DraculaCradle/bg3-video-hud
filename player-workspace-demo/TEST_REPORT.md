@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.7 测试报告
+# 战术工作台 Demo v0.2.8 测试报告
 
 ## 运行结果
 
@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
 | 独立模组单元测试 | `npm test` | 22 通过 |
-| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 8 组，共 32 组通过 |
+| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 9 组，共 36 组通过 |
+| Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×720、1920×1080 均通过 |
 | 仓库离线回归 | Node、Python、Chromium 及 WebGL2 启动检查 | 153 项 Node、77 项 Python、140 项浏览器回归通过 |
 | dnd5e 上游契约 | 6.1.1 与 6.1.2 发布源码 | 原生接口及聊天来源解析通过 |
 | DAS 上游契约 | v0.296.0 源码，直接读取 7 个实际规则条目及 2 种仪式判定 | 通过 |
@@ -21,10 +22,13 @@
 
 | CSS 视口 | 合成数据 | 常态行动栏 | 左右栏均展开 | 默认法术分页 |
 | --- | --- | --- | --- | --- |
-| 1280×720 | 法师，120 个法术 | 878×105 | 797×105 | 每页 9 个，共 14 页 |
+| 1280×720 | 法师，120 个法术 | 868×105 | 789×105 | 每页 9 个，共 14 页 |
 | 1920×1080 | 牧师，200 个法术 | 878×105 | 878×105 | 每页 9 个，共 23 页 |
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
+- 复现 V14 左侧原生菜单高度拉满，以及 GM 未分配角色、未建立主队伍的单 Token 场景。验证地图工具组收紧到顶部、队伍 HUD 正常显示，保持拖拽与权限校验。
+- 复现 V14 使用 class 的聊天消息列表、消息模式和管理控件、ProseMirror 编辑器和设置页的浮动聊天。验证工具行在消息列表上方，撰写框在列表下方，格式工具在编辑时出现，切换设置与聊天时控件可恢复。
+- 验证「法术库」从通用动作、按行动消耗分组及行动栏已有搜索时打开，仍只显示角色法术，原行动栏状态保持。检定等条目通过「更多操作 → 当前分类能力库」访问。
 - 对照 v3 交接包检查左下行动栏、左侧工具、右侧设置页与纵排组队 HUD。验证组队 HUD 替代原生玩家列表，关闭主题后恢复原生位置和样式。短休、长休分别验证一次原生方法调用。
 - 组队栏对照 V3 检查 224 px 宽、38 px 头像、右下角 AC 徽标、5 px 血条、14 px 环位及 17 px 状态图标。验证 10 人时局部滚动和屏幕避让。可拖动原型自带的 GM 状态行。组队栏验证指针拖动、刷新保留、方向键移动、Home 复位、视口缩放和弹窗避让。额外在 853×480 和 540×420 CSS 视口检查侧栏避让。单元测试覆盖狭小区域折为状态行和地图区域完全覆盖。
 - 契约位在九环同时存在且宽度不足时移到资源区下一行。组队数据验证九环和契约位、临时生命、状态剩余时间及观察者权限。可观察的队员可查看，控制角色需要所有权和当前可见的场景 Token。
@@ -48,18 +52,18 @@
 
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
 - [853×480 拖动后组队 HUD](artifacts/workspace-party-853x480.png)
-- [1920×1080 行动栏和能力库 Chromium 截图](artifacts/workspace-1920x1080.png)
+- [1920×1080 行动栏和法术库 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
 - [1280×720 法术悬浮卡与筛选胶囊](artifacts/workspace-spell-preview-1280x720.png)
-- [1920×1080 的四条法术能力库](artifacts/workspace-library-1920x1080.png)
+- [1920×1080 的四条法术库](artifacts/workspace-library-1920x1080.png)
 - [1920×1080 的 Preserve Life 资源快捷操作](artifacts/workspace-resources-1920x1080.png)
 - [1920×1080 DAS 预算与攻击附加夹具截图](artifacts/workspace-das-1920x1080.png)
 - [视口测量 JSON](artifacts/viewport-measurements.json)
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.7.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.7.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.8.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.8.zip)
 
 ## 规则与实机验收边界
 
@@ -72,7 +76,7 @@
 
 核对 dnd5e 6.1.1 与 6.1.2 的主队伍成员访问路径 `game.actors.party.system.members` 与 `Actor5e.shortRest()`、`Actor5e.longRest()`。角色休息和资源恢复由原生系统处理。
 
-按 Foundry V14 文档核对场景、层级及聊天控件的原生入口。主题只设置这些控件的 CSS 属性，场景切换、楼层导航、聊天模式和弹出窗口由 Foundry 处理。原生界面兼容性仍需在备份世界验证。 [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
+按 Foundry V14 文档和公开演示样式核对原生入口。实测官方 14.371 CSS 与本模组 CSS 的叠加效果。1280×720 的模拟原生页面中，左侧工具菜单从 657 px 收到 248 px，聊天按钮从 y=498 移至 y=64。布局复现使用原生样式和模拟页面，Foundry 14.370 的备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
 
 对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
 

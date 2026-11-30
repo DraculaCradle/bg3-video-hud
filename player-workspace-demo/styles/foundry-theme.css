@@ -1,11 +1,11 @@
-/* Colors only. Keep the native elements, sizing, scroll areas and actions. */
-body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar) {
+/* Theme the native UI in place. Foundry continues to own the controls and editor. */
+body.pw-workspace-theme #controls {
   background-color: var(--pw-surface);
   color: var(--pw-text);
   border-color: var(--pw-line);
 }
 
-body.pw-workspace-theme :is(#sidebar, #sidebar-content, #sidebar .sidebar-tab, #sidebar .tab, #sidebar #settings) {
+body.pw-workspace-theme :is(#sidebar-content.expanded, #sidebar .sidebar-tab, #sidebar .tab, #sidebar #settings) {
   --background: var(--pw-field);
   --color-text-primary: var(--pw-text);
   --color-text-secondary: var(--pw-muted);
@@ -33,13 +33,47 @@ body.pw-workspace-theme #sidebar :is(#settings h2, #settings h4, .directory-head
   border-color: var(--pw-line);
 }
 
-body.pw-workspace-theme :is(#scene-controls-layers, #scene-controls-tools) {
-  max-height: max(80px, calc(100dvh - 190px));
-  overflow-y: auto;
+body.pw-workspace-theme #ui-left #ui-left-column-1 {
+  --pw-left-offset: calc(60px / var(--ui-scale, 1) - 16px);
+  margin-block-start: var(--pw-left-offset);
+  height: calc(100% - var(--pw-left-offset));
+}
+
+body.pw-workspace-theme #scene-controls {
+  flex: none;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  align-items: flex-start;
+  overflow: visible;
+}
+
+body.pw-workspace-theme #scene-controls > menu {
+  box-sizing: border-box;
+  height: auto;
+  max-height: min(248px, calc(38dvh / var(--ui-scale, 1)));
+  align-self: flex-start;
+  flex: none;
+  flex-flow: column nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 3px;
+  padding: 3px;
+  overflow: hidden auto;
+  pointer-events: auto;
   background: var(--pw-surface);
   border: 1px solid var(--pw-line);
   border-radius: 10px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+body.pw-workspace-theme #scene-controls > menu:empty { display: none; }
+body.pw-workspace-theme #scene-controls :is(#scene-controls-controls, #scene-controls-layers, #scene-controls-tools) {
+  width: max-content;
+}
+body.pw-workspace-theme #scene-controls > menu > * {
+  flex: none;
+  margin-block: 0;
 }
 
 body.pw-workspace-theme #scene-navigation {
@@ -55,9 +89,40 @@ body.pw-workspace-theme #scene-navigation :is(.scene, [data-action="viewLevel"],
   border-color: var(--pw-line-strong);
 }
 
+body.pw-workspace-theme #ui-right #sidebar {
+  margin-block-start: calc(60px / var(--ui-scale, 1));
+  margin-inline-end: calc(12px / var(--ui-scale, 1));
+  height: calc(100% - 76px / var(--ui-scale, 1));
+}
+
 body.pw-workspace-theme #sidebar-tabs {
+  align-self: flex-start;
+  max-height: calc(100% - 12px);
+  height: fit-content;
+  box-sizing: border-box;
+  padding: 5px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  pointer-events: auto;
   background-color: var(--pw-field);
-  border-color: var(--pw-line);
+  border: 1px solid var(--pw-line);
+  border-radius: 8px;
+}
+
+body.pw-workspace-theme #sidebar-tabs > menu {
+  flex: none;
+  height: auto;
+  margin-block: 0;
+  padding: 0;
+  gap: 3px;
+  justify-content: flex-start;
+  list-style: none;
+}
+
+body.pw-workspace-theme #sidebar-tabs > menu > *,
+body.pw-workspace-theme #sidebar-tabs [data-action="toggleState"] {
+  flex: none;
+  margin-block: 0;
 }
 
 body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs) :is(button, .control) {
@@ -77,10 +142,116 @@ body.pw-workspace-theme :is(#scene-navigation, #scene-controls, #controls, #side
   border-color: transparent;
 }
 
-body.pw-workspace-theme #sidebar :is(#chat-log, #chat-notifications) .chat-message {
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) {
+  --placeholder-color: var(--pw-muted);
+  --color-scrollbar: var(--pw-line-strong);
+}
+
+/* V14 floats a duplicate-looking composer beside non-chat tabs on wide screens. */
+body.pw-workspace-theme:has(#sidebar-content.expanded:not(.active-chat))
+  #chat-notifications :is(.chat-input, #chat-controls) {
+  display: none;
+}
+
+body.pw-workspace-theme #sidebar-content.active-chat.expanded #chat.chat-sidebar {
+  --pw-chat-composer: 58px;
+  position: relative;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 0;
+  background: var(--pw-surface);
   color: var(--pw-text);
-  background: var(--pw-surface-raised);
+}
+
+/* Keep native listeners and form associations. Only the visual boxes are reordered. */
+body.pw-workspace-theme #sidebar #chat.chat-sidebar .chat-form { display: contents; }
+body.pw-workspace-theme #sidebar #chat.chat-sidebar #chat-controls {
+  grid-row: 1;
+  min-width: 0;
+  gap: 5px;
+  padding: 5px 7px;
+  pointer-events: auto;
+  border-bottom: 1px solid var(--pw-line);
+  background: var(--pw-field);
+}
+body.pw-workspace-theme #sidebar #chat-controls .control-buttons {
+  flex-wrap: wrap;
+  align-items: center;
+}
+body.pw-workspace-theme #sidebar #chat.chat-sidebar .chat-scroll {
+  grid-row: 2;
+  min-height: 0;
+  mask-image: none;
+}
+body.pw-workspace-theme #sidebar #chat.chat-sidebar .chat-input {
+  grid-row: 3;
+  width: auto;
+  height: var(--pw-chat-composer);
+  min-height: 0;
+  margin: 5px 7px 7px;
+  pointer-events: auto;
+}
+body.pw-workspace-theme #sidebar #chat.chat-sidebar .jump-to-bottom {
+  z-index: 1;
+  bottom: calc(var(--pw-chat-composer) + 14px);
+  inset-inline-end: 9px;
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(.chat-message, .chat-log > .message) {
+  --chat-message-background: var(--pw-surface-raised);
+  --chat-message-border-color: var(--pw-line);
+  --color-text-primary: var(--pw-text);
+  --color-text-secondary: var(--pw-muted);
+  color: var(--pw-text);
+  background: var(--chat-message-background);
+  border: 1px solid var(--chat-message-border-color);
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(.chat-message, .chat-log > .message):is(.whisper, .blind, .emote) {
+  border-inline-start: 2px solid var(--pw-accent);
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(#chat-controls button, #chat-message .menu-container button) {
+  --control-bg-color: var(--pw-surface-raised);
+  --control-border-color: var(--pw-line);
+  --control-hover-bg-color: var(--pw-hover);
+  --control-hover-border-color: var(--pw-line-strong);
+  --control-hover-icon-color: var(--pw-parchment);
+  --control-active-border-color: var(--pw-accent);
   border-color: var(--pw-line);
+  background: var(--pw-surface-raised);
+  color: var(--pw-parchment);
+  box-shadow: none;
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) :is(#chat-controls button, #chat-message .menu-container button):hover {
+  background: var(--pw-hover);
+  border-color: var(--pw-line-strong);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-controls button:is(.active, [aria-pressed="true"]) {
+  color: var(--pw-ink);
+  background: var(--pw-parchment-wash);
+}
+
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message {
+  --background-color: var(--pw-field);
+  --border-color: var(--pw-line-strong);
+  --menu-background: var(--pw-surface-raised);
+  --color-text-primary: var(--pw-text);
+  --color-control-hover: var(--pw-hover);
+  --color-form-label-hover: var(--pw-parchment);
+  background: var(--pw-field);
+  color: var(--pw-text);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message > .editor-container {
+  border: 1px solid var(--pw-line-strong);
+  border-radius: 4px;
+  background: var(--pw-field);
+}
+body.pw-workspace-theme :is(#sidebar #chat, #chat-notifications) #chat-message:not(:focus-within) .menu-container {
+  display: none;
+}
+body.pw-workspace-theme #sidebar #chat.chat-sidebar:has(.chat-input:focus-within) {
+  --pw-chat-composer: 96px;
 }
 
 body.pw-workspace-theme #sidebar .chat-message .message-header {

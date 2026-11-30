@@ -53,12 +53,14 @@ try {
       ([selector, attr, value]) => document.querySelector(selector)?.getAttribute(attr) === String(value),
       [selector, attribute, expected]);
     const count = n => wait('.pw-lane', 'data-result-count', n);
+    const libraryCount = n => page.waitForFunction(expected =>
+      document.querySelectorAll('.pw-library .pw-list-row').length === expected, n);
     const loaded = async () => {
       await dock.waitFor();
       await page.evaluate(() => document.fonts.ready);
     };
-    const hostChrome = () => page.evaluate(() => ['#scene-navigation .scene', '#scene-controls', '#sidebar',
-      '#chat-log article', '#chat-message', '#settings', '#fixture-settings'].map(selector => {
+    const hostChrome = () => page.evaluate(() => ['#scene-navigation .scene', '#scene-controls-controls', '#sidebar-tabs',
+      '.chat-log article', '#chat-message > .editor-container', '#settings', '#fixture-settings'].map(selector => {
       const style = getComputedStyle(document.querySelector(selector));
       return [style.backgroundColor, style.backgroundImage, style.color, style.borderColor, style.fontFamily];
     }));
@@ -92,6 +94,28 @@ try {
     const toolsBox = await page.locator('#scene-controls').boundingBox();
     assert(startParty.y >= toolsBox.y + toolsBox.height);
     assert.equal(startParty.width, 224);
+    const chatControls = await page.locator('#chat-controls').boundingBox();
+    const messages = await page.locator('#chat .chat-scroll').boundingBox();
+    const editor = page.locator('#chat-message > .editor-container');
+    const composer = await page.locator('#chat-message').boundingBox();
+    const toggle = await page.locator('#right-toggle').boundingBox();
+    assert(toolsBox.height < 248);
+    assert(toggle.y + toggle.height < 220);
+    assert(chatControls.y + chatControls.height <= messages.y);
+    assert(composer.y >= messages.y + messages.height);
+    assert(composer.height < 80);
+    assert.equal(await editor.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(18, 17, 14)');
+    assert.equal(await page.locator('.chat-message.whisper').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(24, 22, 19)');
+    await page.getByRole('button', { name: '主持人掷骰' }).click();
+    assert.equal(await page.getByRole('button', { name: '主持人掷骰' }).getAttribute('aria-pressed'), 'true');
+    const format = page.getByRole('button', { name: '粗体' });
+    assert(await format.isHidden());
+    const input = page.getByRole('textbox', { name: '模拟聊天输入' });
+    await input.fill('聊天输入回归');
+    assert(await format.isVisible());
+    await input.fill('');
+    await page.getByRole('button', { name: '公开掷骰' }).click();
+    assert(await format.isHidden());
     assert.equal(await page.locator('#players').evaluate(node => getComputedStyle(node).visibility), 'hidden');
     assert.equal(await party.locator('.pw-party-unit').count(), 3);
     assert.equal(await party.locator('[data-actor="ally"]').evaluate(node => node.tagName), 'DIV');
@@ -150,8 +174,11 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.pw-party-unit').length === 3);
     await page.locator('#sidebar-tabs [data-tab="settings"]').click();
     await page.locator('#fixture-settings').waitFor();
+    assert(await page.locator('#chat-notifications #chat-controls').isHidden());
+    assert(await page.locator('#chat-notifications #chat-message').isHidden());
     assert.deepEqual((await hostChrome()).slice(-2), activeHostChrome.slice(-2));
     await page.locator('#sidebar-tabs [data-tab="chat"]').click();
+    assert(await page.locator('#chat #chat-controls').isVisible());
 
     async function geometry(subject) {
       const data = await page.evaluate(() => {
@@ -244,67 +271,70 @@ try {
     const collapsed = await geometry('右栏收起');
     await page.locator('#right-toggle').click();
     await page.locator('#left-toggle').click();
-    await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-left')) < 100);
+    await page.waitForFunction(edge =>
+      parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-left')) < edge, expanded.left.right - 20);
 
     await key('portrait').click();
     assert.deepEqual((await calls('actor.sheet')).at(-1), { name: 'actor.sheet', actor: 'mage', options: { force: true } });
     assert.equal(await hud.locator('.pw-sheet').count(), 0);
     await key('library').click();
     await library.waitFor();
+    assert.equal(await library.getByRole('heading').first().innerText(), '法术库');
     const libraryView = await geometry('法术库与原生侧栏避让');
     assert.equal(await library.locator('.pw-list-row').count(), spells);
     await key('level:9').click();
-    await count(spells / 10);
+    await libraryCount(spells / 10);
     await key('library-search').fill('恒星仪礼');
-    await count(1);
+    await libraryCount(1);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.focus), 'library-search');
     await tile('spell-39').hover();
     assert.match(await tooltip.innerText(), /恒星仪礼：月影回响与无垠天空之门/);
     assert.match(await library.locator('.pw-list-name strong').innerText(), /恒星仪礼：月影回响与无垠天空之门/);
     await key('spell-filters').click();
     await key('准备').selectOption('unprepared');
-    await count(0);
+    await libraryCount(0);
     await key('准备').selectOption('all');
     await key('level:all').click();
     await key('library-search').fill('');
-    await count(spells);
+    await libraryCount(spells);
     await key('来源').selectOption('pact');
-    await count(1);
+    await libraryCount(1);
     await key('来源').selectOption('free');
-    await count(2);
+    await libraryCount(2);
     await key('来源').selectOption('all');
     await key('学派').selectOption('con');
-    await count(1);
+    await libraryCount(1);
     await key('施法时间').selectOption('reaction');
-    await count(0);
+    await libraryCount(0);
     await key('施法时间').selectOption('bonus');
-    await count(1);
+    await libraryCount(1);
     await key('学派').selectOption('all');
     await key('施法时间').selectOption('all');
     await key('spell-filters').click();
     await key('library-search').fill('咒法系');
-    await count(1);
+    await libraryCount(1);
     await key('library-search').fill('');
-    await count(spells);
+    await libraryCount(spells);
     await key('pinned').click();
-    await count(0);
+    await libraryCount(0);
     await key('pinned').click();
     await key('prepared').click();
-    await count(spells - 1);
+    await libraryCount(spells - 1);
     await key('prepared').click();
     await key('ritual').click();
-    await count(1);
+    await libraryCount(1);
     await key('ritual').click();
     await key('concentration').click();
-    await count(1);
+    await libraryCount(1);
     await key('concentration').click();
-    await count(spells);
+    await libraryCount(spells);
     await key('close-library').click();
     await library.waitFor({ state: 'detached' });
     passed(viewport, '双栏避让、原生人物卡入口与法术库联合筛选');
 
     await tab('Checks').click();
-    await key('library').click();
+    await key('more').click();
+    await key('open-library').click();
     await key('library:check:ability:dex').click();
     assert.equal((await calls('rollAbilityCheck')).at(-1).config.ability, 'dex');
     await key('library:check:save:wis').click();
@@ -465,6 +495,23 @@ try {
     await loaded();
     assert.equal(await key('end-turn').count(), 0);
     assert.match(await hud.locator('.pw-mode-indicator').textContent(), /探索/);
+    await page.goto(url + '&solo-gm=1');
+    await loaded();
+    await party.locator('[data-actor="mage"]').waitFor();
+    assert.equal(await party.locator('.pw-party-unit').count(), 1);
+    assert.equal(await partyOverlap(party), false);
+    await tab('Utility').click();
+    await key('search').click();
+    await key('quick-search').fill('只筛行动栏');
+    await key('close-search').click();
+    await key('group-mode').click();
+    await key('library').click();
+    assert.equal(await library.getByRole('heading').first().innerText(), '法术库');
+    await libraryCount(spells);
+    assert.equal(await key('library-search').inputValue(), '');
+    await key('close-library').click();
+    assert.equal(await key('group-mode').getAttribute('aria-pressed'), 'true');
+    passed(viewport, 'V14 菜单收高、聊天按钮置顶与编辑器主题、无分配角色的 GM 单人队伍及独立法术库');
     await page.goto(url);
     await loaded();
     await tab('Spells').click();

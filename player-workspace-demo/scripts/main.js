@@ -34,7 +34,7 @@ const checkIcons = {
 const state = {
   active: true, tab: 'Weapons', page: 0, popup: '',
   byEconomy: false, economyTab: 'action', advancedFilters: false,
-  query: '', globalQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
+  query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
 let root, dock, float, actor, token, store, party, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
@@ -91,8 +91,11 @@ function visibleRect(node) {
 function fit() {
   if (!root && !party?.visible) return;
   sidebarObserver ??= new ResizeObserver(fit);
-  const leftNodes = [...document.querySelectorAll('#controls, #scene-controls, #scene-controls-layers, #scene-controls-tools, #ui-left .main-controls, #ui-left .sub-controls')];
-  const rightNodes = [...document.querySelectorAll('#sidebar, #sidebar-content, #sidebar-tabs')];
+  const toolMenus = [...document.querySelectorAll('#scene-controls > menu, #ui-left .main-controls, #ui-left .sub-controls')];
+  const leftNodes = [document.querySelector('#scene-controls, #controls'), ...toolMenus].filter(Boolean);
+  const rightNodes = [...document.querySelectorAll('#sidebar-tabs, #sidebar-content')];
+  const rightRail = document.getElementById('sidebar-tabs');
+  const rightContent = document.getElementById('sidebar-content');
   const sceneNav = document.getElementById('scene-navigation');
   const nextWatched = [...leftNodes, ...rightNodes, ...[sceneNav].filter(Boolean)];
   if (watching.length !== nextWatched.length || watching.some((node, i) => node !== nextWatched[i])) {
@@ -100,12 +103,13 @@ function fit() {
     nextWatched.forEach(node => sidebarObserver.observe(node));
     watching = nextWatched;
   }
-  const tools = leftNodes.map(visibleRect).filter(r => r && r.width > 0 && r.height > 0
-    && r.left < 140 && r.right < innerWidth / 2);
+  // The V14 wrapper is normally full-height. Only its actual menus compete for map space.
+  const tools = (toolMenus.length ? toolMenus : leftNodes).map(visibleRect).filter(r => r && r.width > 0 && r.height > 0);
   const left = Math.max(16, ...tools.map(r => r.right + 12));
-  const right = Math.max(16, ...rightNodes.map(visibleRect).filter(r => r && r.width > 0
-    && r.left >= 0 && r.left < innerWidth && (r.left > innerWidth / 2 || r.right >= innerWidth - 24))
-    .map(r => innerWidth - r.left + 12));
+  const right = Math.max(16, ...[rightRail, rightContent?.classList.contains('expanded') && rightContent]
+    .map(visibleRect).filter(r => r && r.width > 0
+    && r.right > 0 && r.left < innerWidth)
+    .map(r => innerWidth - Math.max(0, r.left) + 12));
   root?.style.setProperty('--pw-left', Math.ceil(left) + 'px');
   root?.style.setProperty('--pw-right', Math.ceil(right) + 'px');
   const activeTab = dock?.querySelector('.pw-tab[aria-pressed="true"]');
@@ -458,7 +462,6 @@ function renderDeck(data) {
 function renderTools(layout) {
   const rail = el('div', 'pw-tools');
   const buttons = el('div', 'pw-tool-buttons');
-  const openLibrary = () => setPopup('library', 'library-search');
   const fixed = layout.initialTab === state.tab;
   append(buttons,
     button('搜索当前分类', () => setPopup('search', 'quick-search'), {
@@ -478,7 +481,7 @@ function renderTools(layout) {
     button('长休', () => run(subject => subject.longRest()), {
       disabled: typeof actor.longRest !== 'function', key: 'long-rest'
     }),
-    button('法术库', openLibrary, { pressed: state.popup === 'library', key: 'library' }),
+    button('法术库', () => setPopup('spell-library', 'library-search'), { pressed: state.popup === 'spell-library', key: 'library' }),
     game.combat?.started && button('结束回合', () => run((subject, selectedToken) =>
       endTurn(subject, selectedToken, game.user, game.combat)), {
       disabled: !canEndTurn(actor, token, game.user, game.combat), key: 'end-turn'
@@ -486,18 +489,18 @@ function renderTools(layout) {
   return append(rail, buttons, quick);
 }
 
-function searchInput(key, global = false) {
+function searchInput(key, property = 'query') {
   const input = el('input', 'pw-search');
   input.type = 'text';
   input.placeholder = '按名称、学派或来源搜索';
-  input.value = global ? state.globalQuery : state.query;
+  input.value = state[property];
   input.autocomplete = 'off';
-  input.setAttribute('aria-label', '搜索能力');
+  input.setAttribute('aria-label', property === 'spellQuery' ? '搜索法术' : '搜索能力');
   input.dataset.focus = key;
   let composing = false;
   const update = () => {
-    if (global) state.globalQuery = input.value;
-    else { state.query = input.value; state.page = 0; }
+    state[property] = input.value;
+    if (property === 'query') state.page = 0;
     refresh();
   };
   input.oncompositionstart = () => { composing = true; };
@@ -525,7 +528,7 @@ function renderMore() {
   const choices = ownTokens.map(entry => [entry.id, entry.name || entry.actor.name]);
   append(node,
     el('p', 'pw-muted pw-engine', dasStatus().label),
-    button('完整能力库', () => setPopup('library', 'library-search'), { iconName: 'grip', key: 'open-library' }),
+    button('当前分类能力库', () => setPopup('library', 'library-search'), { iconName: 'grip', key: 'open-library' }),
     button('法术位与有限资源', () => setPopup('resources', 'close-resources'), { iconName: 'hourglass-half', key: 'resources' }),
     button('战斗记录', () => setPopup('combat-log', 'close-combat-log'), { iconName: 'list-ul', key: 'combat-log' }),
     button('编辑收藏与攻击附加', () => setPopup('edit', 'edit-items'), { iconName: 'star', key: 'edit' }),
@@ -539,18 +542,25 @@ function renderMore() {
   return node;
 }
 
-function renderLibrary(data, editing = false, global = false) {
+function renderLibrary(data, kind) {
+  const editing = kind === 'edit';
+  const global = kind === 'global-library';
+  const spellsOnly = kind === 'spell-library';
   const node = el('section', 'pw-popup pw-library');
-  node.setAttribute('aria-label', editing ? '编辑收藏与攻击附加' : '完整能力库');
-  const category = state.byEconomy ? state.economyTab : state.tab;
-  const byCategory = editing ? data.items : global ? data.searchable : (state.byEconomy ? data.economy : data.groups)[category];
+  const category = spellsOnly ? 'Spells' : state.byEconomy ? state.economyTab : state.tab;
+  const byCategory = editing ? data.items : global ? data.searchable
+    : (state.byEconomy && !spellsOnly ? data.economy : data.groups)[category];
   const spellLibrary = category === 'Spells' && !editing && !global;
+  const query = global ? 'globalQuery' : spellsOnly ? 'spellQuery' : 'query';
+  const returnFocus = editing || kind === 'library' ? 'more' : global ? 'search' : 'library';
   const rows = filterRows(byCategory, {
-    query: global ? state.globalQuery : state.query, ...(spellLibrary ? state.filters : { prepared: 'all' })
+    query: state[query], ...(spellLibrary ? state.filters : { prepared: 'all' })
   });
-  const title = editing ? '编辑收藏与攻击附加' : global ? '搜索全部能力' : groupLabel(category) + ' · 能力库';
+  const title = editing ? '编辑收藏与攻击附加' : global ? '搜索全部能力'
+    : spellsOnly ? '法术库' : groupLabel(category) + ' · 能力库';
+  node.setAttribute('aria-label', title);
   const head = append(el('div', 'pw-panel-heading'), el('h2', '', title),
-    el('span', 'pw-library-count', rows.length + ' 项'), button('关闭', () => dismiss(editing ? 'more' : global ? 'search' : 'library'), {
+    el('span', 'pw-library-count', rows.length + ' 项'), button('关闭', () => dismiss(returnFocus), {
       iconName: 'xmark', iconOnly: true, key: 'close-library'
     }));
   const scroll = el('div', 'pw-library-scroll');
@@ -575,8 +585,9 @@ function renderLibrary(data, editing = false, global = false) {
     }
   } else {
     scroll.append(rowList(rows, useRow, toggleStar, 'library', null, bindRowDetails));
+    if (!rows.length && spellsOnly) scroll.append(el('p', 'pw-empty', byCategory.length ? '没有匹配的法术' : '此角色没有法术'));
   }
-  const controls = append(el('div', 'pw-library-controls'), searchInput(editing ? 'edit-items' : 'library-search', global),
+  const controls = append(el('div', 'pw-library-controls'), searchInput(editing ? 'edit-items' : 'library-search', query),
     spellLibrary && spellFilters(state.filters, setFilter, state.advancedFilters, () => {
       state.advancedFilters = !state.advancedFilters;
       refresh();
@@ -725,7 +736,8 @@ function openChat(id) {
   // a second card or editing its content.
   globalThis.ui?.chat?.activate?.();
   globalThis.ui?.sidebar?.activateTab?.('chat');
-  const entry = [...document.querySelectorAll('#chat-log [data-message-id]')].find(node => node.dataset.messageId === id);
+  const entry = [...document.querySelectorAll('#sidebar #chat .chat-log [data-message-id], #chat-log [data-message-id]')]
+    .find(node => node.dataset.messageId === id);
   entry?.scrollIntoView({ block: 'nearest' });
   if (!entry) warn('请在原生聊天栏中查找这条记录。');
 }
@@ -748,7 +760,7 @@ function render() {
   if (key !== currentKey) {
     Object.assign(state, {
       tab: layout.initialTab ?? 'Weapons', byEconomy: false, economyTab: 'action', page: 0, query: '', globalQuery: '',
-      popup: '', filters: defaultFilters(),
+      popup: '', spellQuery: '', filters: defaultFilters(),
       pending: null, rollMode: 'normal', advancedFilters: false
     });
     currentKey = key;
@@ -769,8 +781,8 @@ function render() {
   clearActionPreview(root);
   dock.replaceChildren(renderIdentity(conditions, automation), renderDeck(data), renderTools(layout));
   if (state.popup === 'more') float.replaceChildren(renderMore());
-  else if (['library', 'edit', 'global-library'].includes(state.popup)) {
-    float.replaceChildren(renderLibrary(data, state.popup === 'edit', state.popup === 'global-library'));
+  else if (['library', 'spell-library', 'edit', 'global-library'].includes(state.popup)) {
+    float.replaceChildren(renderLibrary(data, state.popup));
   } else if (state.popup === 'resources' || state.popup === 'combat-log') {
     float.replaceChildren(renderQuickPanel({ ...data, log, automation }, state.popup === 'resources'));
   }
@@ -868,6 +880,7 @@ document.addEventListener('keydown', event => {
   if (state.popup) {
     event.stopPropagation();
     if (state.pending) closeContext(state.pending);
-    else dismiss(({ edit: 'more', resources: 'more', 'combat-log': 'more', 'global-library': 'search' })[state.popup] ?? state.popup);
+    else dismiss(({ edit: 'more', library: 'more', 'spell-library': 'library', resources: 'more',
+      'combat-log': 'more', 'global-library': 'search' })[state.popup] ?? state.popup);
   }
 });

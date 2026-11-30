@@ -15,60 +15,86 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #scene-navigation { position: fixed; left: 16px; top: 15px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #53634d; border-radius: 6px; background: #1c251ff5; box-shadow: 0 4px 15px #0006; }
 #scene-navigation i { color: #e2c891; }
 #scene-navigation span { padding-left: 10px; border-left: 1px solid #576554; color: #bfc8b8; font-size: 11px; }
-#scene-controls {
-  position: fixed;
-  left: 16px;
-  top: 69px;
-  display: grid;
-  gap: 4px;
-  width: 38px;
-  padding: 4px;
-  border: 1px solid #51604e;
-  border-radius: 6px;
-  background: #1d2622f5;
+/* Shrink-to-content and chat editor rules are exercised against V14-style host flex boxes. */
+@layer host {
+  #scene-controls {
+    position: fixed;
+    left: 12px;
+    top: 60px;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    height: calc(100vh - 123px);
+  }
+  #scene-controls.expanded { width: 148px; }
+  #scene-controls > menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  #scene-controls button, #sidebar-tabs button, #chat-controls button, #chat-message menu button {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    padding: 0 3px;
+    min-height: 28px;
+    border: 1px solid #494765;
+    border-radius: 4px;
+    background: #29263d;
+    color: #dfd4e7;
+  }
+  #scene-controls.expanded button { justify-content: start; padding-left: 8px; min-width: 55px; }
+  #scene-controls.expanded #scene-controls-controls button { width: 80px; }
+  #scene-controls:not(.expanded) span { display: none; }
+  #sidebar {
+    position: fixed;
+    display: flex;
+    top: 60px;
+    right: 16px;
+    bottom: 16px;
+    width: 284px;
+  }
+  #sidebar.collapsed { width: 40px; }
+  #sidebar-tabs { width: 40px; flex: 0 0 40px; height: 100%; background: #18211b; }
+  #sidebar-tabs menu { height: 100%; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 4px; list-style: none; }
+  #sidebar-tabs menu li:last-child { margin-top: auto; }
+  #sidebar-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #sidebar-content section:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #sidebar.collapsed #sidebar-content { display: none; }
+  #settings { background: #233056; padding: 10px; }
+  #settings button { color: #daf1ff; background: #304465; border: 1px solid #7f9fc4; }
+  #settings h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
+  .chat-scroll { flex: 1; overflow: auto; }
+  .chat-log { display: grid; gap: 5px; padding: 5px; }
+  .chat-log article {
+    --chat-message-background: #20243a;
+    display: flex;
+    align-items: start;
+    gap: 8px;
+    padding: 8px;
+    background: var(--chat-message-background, #20243a);
+    border: 1px solid #5b597c;
+    border-bottom: 2px solid #9e88ea;
+    border-radius: 5px;
+  }
+  .chat-log article > i { color: #d6bf8c; padding-top: 4px; }
+  .chat-log small { display: block; color: #b9c2b3; font-size: 11px; }
+  .chat-form { position: relative; display: flex; flex-direction: column; gap: 5px; }
+  #chat-controls { display: flex; justify-content: space-between; }
+  .control-buttons { display: flex; gap: 4px; }
+  #chat-message { display: flex; flex-direction: column; gap: 4px; height: 140px; }
+  #chat-message menu { margin: 0; padding: 1px; display: flex; list-style: none; background: var(--menu-background, #302842); }
+  #chat-message > .editor-container { flex: 1; min-height: 0; border: 2px solid #494765; border-radius: 4px; background: #17162c; }
+  .editor-content { min-height: 100%; padding: 8px; }
+  .editor-content:empty::before { content: "输入消息"; opacity: .65; }
+  #chat-notifications { position: fixed; right: 302px; bottom: 16px; }
 }
-#scene-controls.expanded { width: 143px; }
-#scene-controls > div { display: grid; gap: 3px; }
-#scene-controls button, #sidebar-tabs button {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  justify-content: center;
-  min-height: 30px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: #2b382f;
-  color: #cfd9c7;
-}
-#scene-controls.expanded button { justify-content: start; padding-left: 8px; }
-#scene-controls:not(.expanded) span { display: none; }
-#scene-controls button:hover, #sidebar-tabs button:hover { border-color: #ad9467; }
-#sidebar {
-  position: fixed;
-  display: flex;
-  top: 15px;
-  right: 16px;
-  bottom: 16px;
-  width: 284px;
-  border: 1px solid #50614f;
-  border-radius: 8px;
-  background: #202923f5;
-  box-shadow: 0 8px 24px #0008;
-}
-#sidebar.collapsed { width: 40px; bottom: auto; }
-#sidebar-tabs { display: grid; gap: 4px; align-content: start; padding: 4px; background: #18211b; border-radius: 8px; width: 38px; flex: 0 0 38px; }
-#sidebar-content { flex: 1; min-width: 0; padding: 14px 9px; display: flex; flex-direction: column; }
-#sidebar-content section:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
-#settings { background: #233056; }
-#settings button { color: #daf1ff; background: #304465; border: 1px solid #7f9fc4; }
-#sidebar.collapsed #sidebar-content { display: none; }
-#sidebar h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
-#chat-log { display: grid; gap: 7px; }
-#chat-log article { display: flex; align-items: start; gap: 8px; padding: 8px; background: #2a352c; border: 1px solid #4b5a48; border-radius: 5px; }
-#chat-log article > i { color: #d6bf8c; padding-top: 4px; }
-#chat-log small { display: block; color: #b9c2b3; font-size: 11px; }
-#chat-input { margin-top: auto; }
-#chat-message { display: block; width: 100%; min-height: 42px; font: inherit; padding: 8px; border: 1px solid #50614f; border-radius: 4px; }
 #hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
 #players { position: fixed; bottom: 24px; left: 16px; padding: 6px; }
 .map-token {

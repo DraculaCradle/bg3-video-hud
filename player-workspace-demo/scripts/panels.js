@@ -120,7 +120,7 @@ export function combatHistory(log, openChat, key = 'chat') {
 }
 
 function combatPage(data) {
-  const { actor, groups, conditions, rollMode, setRollMode, handle, star, log, openChat, speed, rest, automation } = data;
+  const { actor, groups, resourcePools, conditions, rollMode, setRollMode, handle, star, log, openChat, speed, rest, automation } = data;
   const attributes = actor.system?.attributes ?? {};
   const status = el('div', 'pw-sheet-status');
   for (const entry of conditions) status.append(append(el('span', 'pw-tag'),
@@ -136,9 +136,8 @@ function combatPage(data) {
     stat('法术攻击', signed(attributes.spell?.attack)), stat('豁免 DC', attributes.spell?.dc)
   );
   const attackRows = [...groups.Weapons, ...groups.Features.filter(row => row.activities.some(a => a.type === 'attack'))];
-  const limited = groups.Resources.filter(row => row.pool);
   const pools = el('div', 'pw-slot-grid');
-  for (const row of limited) pools.append(stat(row.name, row.uses));
+  for (const row of resourcePools) pools.append(stat(row.name, row.uses));
   const defs = globalThis.CONFIG?.DND5E?.damageTypes ?? {};
   const defenses = { dr: '抗性', di: '免疫', dv: '易伤', ci: '状态免疫' };
   const traits = el('div', 'pw-slot-grid');

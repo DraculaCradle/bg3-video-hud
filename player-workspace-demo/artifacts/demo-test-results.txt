@@ -12,26 +12,26 @@ npm notice
 > test
 > node --test tests/*.test.js
 
-✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (4.355359ms)
-✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (1.91963ms)
-✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (1.02731ms)
-✔ DAS content determines workflow without localized name matching, and works for passive entries (2.186074ms)
-✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.712934ms)
-✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (2.367645ms)
-✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (2.509687ms)
-✔ the install manifest declares support for both requested dnd5e patch versions (22.79077ms)
-✔ an activity cannot bypass native visibility, ownership or manual eligibility (3.617095ms)
-✔ shared passive resource pool and its consuming activity remain separate rows (2.940822ms)
-✔ recharge uses current native recharge API and refuses a stale cooldown (0.670386ms)
-✔ checks use prepared native values and do not call actors without ownership (1.166571ms)
-✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.85747ms)
-✔ native chat origin links older rolls and preserves independent usage records (0.540356ms)
-✔ old layout data and queued writes keep per-actor favorites and settings (5.706767ms)
-✔ temporary HP stays separate from normal health (1.527859ms)
-✔ zero HP with temp HP is not shown as healed (0.359336ms)
-✔ large spell library, filters and independent action modes (1.456478ms)
-✔ owned actor item groups use real documents (2.656131ms)
-✔ action cost and attack-linked timing are independent classifications (0.499495ms)
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (4.991232ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (6.975611ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (2.545755ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (6.54069ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (2.425123ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (10.908672ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (4.199799ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (13.092839ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (4.021473ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (3.938973ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.70501ms)
+✔ checks use prepared native values and do not call actors without ownership (1.284848ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.117068ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.537492ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (6.161863ms)
+✔ temporary HP stays separate from normal health (3.952004ms)
+✔ zero HP with temp HP is not shown as healed (0.375507ms)
+✔ large spell library, filters and independent action modes (1.661872ms)
+✔ owned actor item groups use real documents (3.370674ms)
+✔ action cost and attack-linked timing are independent classifications (0.439076ms)
 ℹ tests 20
 ℹ suites 0
 ℹ pass 20
@@ -39,7 +39,7 @@ npm notice
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 814.382037
+ℹ duration_ms 964.771022
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
@@ -49,8 +49,8 @@ npm notice
 > package
 > python3 tests/package.py
 
-player-workspace-demo-foundry-v0.2.3.zip: 16 files, 51140 bytes
-player-workspace-demo-v0.2.3.zip: 16 files, 51844 bytes
+player-workspace-demo-foundry-v0.2.4.zip: 16 files, 51535 bytes
+player-workspace-demo-v0.2.4.zip: 16 files, 52239 bytes
 
 > test:browser
 > node tests/browser.mjs

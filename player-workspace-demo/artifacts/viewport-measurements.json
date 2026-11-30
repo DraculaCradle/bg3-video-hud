@@ -10,7 +10,7 @@
         "Weapons": 2,
         "Spells": 120,
         "Features": 4,
-        "Resources": 4,
+        "Resources": 2,
         "Utility": 11,
         "Checks": 33,
         "Items": 1,
@@ -24,10 +24,10 @@
         "scrollWidth": 1280,
         "dock": {
           "x": 66,
-          "y": 583,
-          "width": 902,
-          "height": 120,
-          "right": 968,
+          "y": 605,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 703
         },
         "left": {
@@ -47,18 +47,19 @@
           "bottom": 704
         },
         "lane": {
-          "x": 268,
-          "y": 625,
-          "width": 571,
-          "height": 69,
-          "right": 839,
-          "bottom": 694
+          "x": 262,
+          "y": 639,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 696
         },
         "sheet": null,
         "library": null,
         "total": 2,
+        "identitySummaryFits": true,
         "pages": 1,
-        "pageSize": 8,
+        "pageSize": 9,
         "tiles": 2,
         "singleRow": true,
         "tilesFit": true,
@@ -72,9 +73,9 @@
         "scrollWidth": 1280,
         "dock": {
           "x": 171,
-          "y": 583,
+          "y": 605,
           "width": 797,
-          "height": 120,
+          "height": 98,
           "right": 968,
           "bottom": 703
         },
@@ -95,19 +96,20 @@
           "bottom": 704
         },
         "lane": {
-          "x": 373,
-          "y": 625,
-          "width": 466,
-          "height": 69,
-          "right": 839,
-          "bottom": 694
+          "x": 367,
+          "y": 639,
+          "width": 524,
+          "height": 57,
+          "right": 891,
+          "bottom": 696
         },
         "sheet": null,
         "library": null,
         "total": 120,
-        "pages": 18,
-        "pageSize": 7,
-        "tiles": 7,
+        "identitySummaryFits": true,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -120,10 +122,10 @@
         "scrollWidth": 1280,
         "dock": {
           "x": 171,
-          "y": 583,
-          "width": 930,
-          "height": 120,
-          "right": 1101,
+          "y": 605,
+          "width": 878,
+          "height": 98,
+          "right": 1049,
           "bottom": 703
         },
         "left": {
@@ -143,19 +145,20 @@
           "bottom": 157
         },
         "lane": {
-          "x": 373,
-          "y": 625,
-          "width": 599,
-          "height": 69,
+          "x": 367,
+          "y": 639,
+          "width": 605,
+          "height": 57,
           "right": 972,
-          "bottom": 694
+          "bottom": 696
         },
         "sheet": null,
         "library": null,
         "total": 120,
+        "identitySummaryFits": true,
         "pages": 14,
         "pageSize": 9,
-        "tiles": 3,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -168,10 +171,10 @@
         "scrollWidth": 1280,
         "dock": {
           "x": 66,
-          "y": 583,
-          "width": 902,
-          "height": 120,
-          "right": 968,
+          "y": 605,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 703
         },
         "left": {
@@ -191,33 +194,34 @@
           "bottom": 704
         },
         "lane": {
-          "x": 268,
-          "y": 625,
-          "width": 571,
-          "height": 69,
-          "right": 839,
-          "bottom": 694
+          "x": 262,
+          "y": 639,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 696
         },
         "sheet": {
           "x": 523,
-          "y": 85,
+          "y": 95,
           "width": 445,
-          "height": 486,
+          "height": 498,
           "right": 968,
-          "bottom": 571
+          "bottom": 593
         },
         "library": {
           "x": 66,
           "y": 85,
           "width": 445,
-          "height": 486,
+          "height": 508,
           "right": 511,
-          "bottom": 571
+          "bottom": 593
         },
         "total": 120,
-        "pages": 15,
-        "pageSize": 8,
-        "tiles": 8,
+        "identitySummaryFits": true,
+        "pages": 14,
+        "pageSize": 9,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -230,10 +234,10 @@
         "scrollWidth": 1280,
         "dock": {
           "x": 66,
-          "y": 583,
-          "width": 902,
-          "height": 120,
-          "right": 968,
+          "y": 605,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 703
         },
         "left": {
@@ -253,19 +257,20 @@
           "bottom": 704
         },
         "lane": {
-          "x": 268,
-          "y": 625,
-          "width": 571,
-          "height": 69,
-          "right": 839,
-          "bottom": 694
+          "x": 262,
+          "y": 639,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 696
         },
         "sheet": null,
         "library": null,
         "total": 120,
-        "pages": 15,
-        "pageSize": 8,
-        "tiles": 8,
+        "identitySummaryFits": true,
+        "pages": 14,
+        "pageSize": 9,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -278,10 +283,10 @@
         "scrollWidth": 1280,
         "dock": {
           "x": 66,
-          "y": 583,
-          "width": 902,
-          "height": 120,
-          "right": 968,
+          "y": 605,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 703
         },
         "left": {
@@ -301,25 +306,26 @@
           "bottom": 704
         },
         "lane": {
-          "x": 268,
-          "y": 625,
-          "width": 571,
-          "height": 69,
-          "right": 839,
-          "bottom": 694
+          "x": 262,
+          "y": 639,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 696
         },
         "sheet": {
           "x": 496,
-          "y": 85,
+          "y": 95,
           "width": 472,
-          "height": 486,
+          "height": 498,
           "right": 968,
-          "bottom": 571
+          "bottom": 593
         },
         "library": null,
         "total": 5,
+        "identitySummaryFits": true,
         "pages": 1,
-        "pageSize": 8,
+        "pageSize": 9,
         "tiles": 5,
         "singleRow": true,
         "tilesFit": true,
@@ -349,7 +355,7 @@
         "Weapons": 2,
         "Spells": 200,
         "Features": 4,
-        "Resources": 4,
+        "Resources": 2,
         "Utility": 11,
         "Checks": 33,
         "Items": 1,
@@ -363,10 +369,10 @@
         "scrollWidth": 1920,
         "dock": {
           "x": 66,
-          "y": 943,
-          "width": 930,
-          "height": 120,
-          "right": 996,
+          "y": 965,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 1063
         },
         "left": {
@@ -386,18 +392,19 @@
           "bottom": 1064
         },
         "lane": {
-          "x": 285,
-          "y": 985,
-          "width": 577,
-          "height": 69,
-          "right": 862,
-          "bottom": 1054
+          "x": 262,
+          "y": 999,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 1056
         },
         "sheet": null,
         "library": null,
         "total": 2,
+        "identitySummaryFits": true,
         "pages": 1,
-        "pageSize": 8,
+        "pageSize": 9,
         "tiles": 2,
         "singleRow": true,
         "tilesFit": true,
@@ -411,10 +418,10 @@
         "scrollWidth": 1920,
         "dock": {
           "x": 171,
-          "y": 943,
-          "width": 930,
-          "height": 120,
-          "right": 1101,
+          "y": 965,
+          "width": 878,
+          "height": 98,
+          "right": 1049,
           "bottom": 1063
         },
         "left": {
@@ -434,19 +441,20 @@
           "bottom": 1064
         },
         "lane": {
-          "x": 390,
-          "y": 985,
-          "width": 577,
-          "height": 69,
-          "right": 967,
-          "bottom": 1054
+          "x": 367,
+          "y": 999,
+          "width": 605,
+          "height": 57,
+          "right": 972,
+          "bottom": 1056
         },
         "sheet": null,
         "library": null,
         "total": 200,
-        "pages": 25,
-        "pageSize": 8,
-        "tiles": 8,
+        "identitySummaryFits": true,
+        "pages": 23,
+        "pageSize": 9,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -459,10 +467,10 @@
         "scrollWidth": 1920,
         "dock": {
           "x": 171,
-          "y": 943,
-          "width": 930,
-          "height": 120,
-          "right": 1101,
+          "y": 965,
+          "width": 878,
+          "height": 98,
+          "right": 1049,
           "bottom": 1063
         },
         "left": {
@@ -482,19 +490,20 @@
           "bottom": 157
         },
         "lane": {
-          "x": 390,
-          "y": 985,
-          "width": 577,
-          "height": 69,
-          "right": 967,
-          "bottom": 1054
+          "x": 367,
+          "y": 999,
+          "width": 605,
+          "height": 57,
+          "right": 972,
+          "bottom": 1056
         },
         "sheet": null,
         "library": null,
         "total": 200,
-        "pages": 25,
-        "pageSize": 8,
-        "tiles": 8,
+        "identitySummaryFits": true,
+        "pages": 23,
+        "pageSize": 9,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -507,10 +516,10 @@
         "scrollWidth": 1920,
         "dock": {
           "x": 66,
-          "y": 943,
-          "width": 930,
-          "height": 120,
-          "right": 996,
+          "y": 965,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 1063
         },
         "left": {
@@ -530,33 +539,34 @@
           "bottom": 1064
         },
         "lane": {
-          "x": 285,
-          "y": 985,
-          "width": 577,
-          "height": 69,
-          "right": 862,
-          "bottom": 1054
+          "x": 262,
+          "y": 999,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 1056
         },
         "sheet": {
           "x": 1136,
-          "y": 281,
+          "y": 303,
           "width": 472,
           "height": 650,
           "right": 1608,
-          "bottom": 931
+          "bottom": 953
         },
         "library": {
           "x": 66,
-          "y": 401,
+          "y": 423,
           "width": 590,
           "height": 530,
           "right": 656,
-          "bottom": 931
+          "bottom": 953
         },
         "total": 200,
-        "pages": 25,
-        "pageSize": 8,
-        "tiles": 8,
+        "identitySummaryFits": true,
+        "pages": 23,
+        "pageSize": 9,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -569,10 +579,10 @@
         "scrollWidth": 1920,
         "dock": {
           "x": 66,
-          "y": 943,
-          "width": 930,
-          "height": 120,
-          "right": 996,
+          "y": 965,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 1063
         },
         "left": {
@@ -592,26 +602,27 @@
           "bottom": 1064
         },
         "lane": {
-          "x": 285,
-          "y": 985,
-          "width": 577,
-          "height": 69,
-          "right": 862,
-          "bottom": 1054
+          "x": 262,
+          "y": 999,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 1056
         },
         "sheet": {
           "x": 1136,
-          "y": 281,
+          "y": 303,
           "width": 472,
           "height": 650,
           "right": 1608,
-          "bottom": 931
+          "bottom": 953
         },
         "library": null,
         "total": 200,
-        "pages": 25,
-        "pageSize": 8,
-        "tiles": 8,
+        "identitySummaryFits": true,
+        "pages": 23,
+        "pageSize": 9,
+        "tiles": 9,
         "singleRow": true,
         "tilesFit": true,
         "mapHit": "board"
@@ -624,10 +635,10 @@
         "scrollWidth": 1920,
         "dock": {
           "x": 66,
-          "y": 943,
-          "width": 930,
-          "height": 120,
-          "right": 996,
+          "y": 965,
+          "width": 878,
+          "height": 98,
+          "right": 944,
           "bottom": 1063
         },
         "left": {
@@ -647,25 +658,26 @@
           "bottom": 1064
         },
         "lane": {
-          "x": 285,
-          "y": 985,
-          "width": 577,
-          "height": 69,
-          "right": 862,
-          "bottom": 1054
+          "x": 262,
+          "y": 999,
+          "width": 605,
+          "height": 57,
+          "right": 867,
+          "bottom": 1056
         },
         "sheet": {
           "x": 1136,
-          "y": 281,
+          "y": 303,
           "width": 472,
           "height": 650,
           "right": 1608,
-          "bottom": 931
+          "bottom": 953
         },
         "library": null,
         "total": 5,
+        "identitySummaryFits": true,
         "pages": 1,
-        "pageSize": 8,
+        "pageSize": 9,
         "tiles": 5,
         "singleRow": true,
         "tilesFit": true,

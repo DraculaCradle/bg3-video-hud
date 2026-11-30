@@ -178,6 +178,15 @@ unarmed.system.activities.set('Z288a0QXgaNbdZmP', {
   use() { return record('activity.use', mage, unarmed, this); }
 });
 mage.items.set('focus', item(mage, 'focus', '优势骰', 'feat', { uses: { value: 3, max: 5 } }, '', featureArt, { passive: true }));
+if (reportedUI) {
+  const pool = item(mage, 'divinity', 'Channel Divinity', 'feat', { uses: { value: 2, max: 3 } }, '', featureArt, { passive: true });
+  const preserve = item(mage, 'preserve-life', 'Preserve Life', 'feat', {}, 'action', arts[7], {
+    activityType: 'heal', consumption: { targets: [{ type: 'itemUses', target: 'feat:channel-divinity-cleric' }] }
+  });
+  mage.items.set(pool.id, pool);
+  mage.items.set(preserve.id, preserve);
+  mage.identifiedItems = new Map([['feat:channel-divinity-cleric', new Set([pool])]]);
+}
 mage.items.set('maneuver', item(mage, 'maneuver', '精准攻击', 'feat', {}, 'none', featureArt, {
   trigger: '攻击掷骰未命中后', consumption: { targets: [{ type: 'itemUses', target: 'focus' }] }
 }));
@@ -353,6 +362,11 @@ globalThis.fixture = {
   setMovement(left) {
     remainingMovement = left;
     emit('updateCombatant', mageCombatant);
+  },
+  setDivinityUses(value) {
+    const pool = mage.items.get('divinity');
+    pool.system.uses.value = value;
+    emit('updateItem', pool);
   },
   hold() {
     let resolve;

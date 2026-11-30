@@ -46,24 +46,25 @@ export function previewFacts(row, { isGM = false } = {}) {
     hit && '命中 ' + hit,
     damageLabel && '伤害 ' + damageLabel,
     range && '射程 ' + range,
-    row.uses ? '剩余 ' + row.uses : row.resourceLabels?.[0],
+    row.uses && '剩余 ' + row.uses,
+    ...(row.resourceLabels ?? []),
     row.ritual && '仪式',
     row.concentration && '专注'
   ].filter(Boolean);
 }
 
-export function actionPreview(root, row, cell, { localize, isGM } = {}) {
+export function actionPreview(root, row, cell, { localize } = {}) {
   const panel = el('div', 'pw-action-tooltip');
   panel.id = root.id + '-action-tooltip';
   panel.setAttribute('role', 'tooltip');
   const kind = cell?.cost === 'free' ? 'none' : cell?.cost;
   const label = (kind && Object.hasOwn(categories, kind) && categories[kind]) || actionLabel(row);
-  const facts = previewFacts(row, { isGM }).slice(0, 3);
   const issues = playerIssues(cell?.issues, localize);
   const reason = issues.find(line => line !== unknownIssue)
-    ?? (row.spell && !row.prepared ? '法术未准备' : row.noSlot ? '可用法术位不足' : issues[0]);
-  return append(panel, append(el('div', 'pw-preview-head'), el('strong', '', row.name)),
-    el('p', 'pw-preview-type', label), facts.length && el('p', 'pw-preview-facts', facts.join(' · ')),
+    ?? (row.spell && !row.prepared ? '法术未准备' : row.noSlot ? '可用法术位不足'
+      : /^0\//.test(row.uses ?? '') ? '次数已用完' : issues[0]);
+  return append(panel, append(el('div', 'pw-preview-head'), el('strong', '', row.name),
+    el('span', 'pw-preview-type', label)),
     reason && el('p', 'pw-availability', reason));
 }
 

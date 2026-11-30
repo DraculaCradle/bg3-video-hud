@@ -64,7 +64,9 @@ try {
     await count(2);
     assert.equal(await tile('rapier').getAttribute('title'), null);
     await tile('rapier').hover();
-    assert.match(await tooltip.innerText(), /精锻细剑\s+动作\s+命中 \+7 · 伤害 1d8 \+ 4 穿刺 · 射程 5 ft/);
+    assert.match(await tooltip.innerText(), /^精锻细剑\s*动作$/);
+    assert((await tooltip.boundingBox()).height < 32);
+    assert(await hud.locator('.pw-paginator').isHidden());
     await page.mouse.move(width / 2, 110);
     await tooltip.waitFor({ state: 'detached' });
     assert.equal(await hud.locator('.pw-tab .pw-tab-title').count(), 1);
@@ -81,7 +83,7 @@ try {
         const lane = document.querySelector('.pw-lane');
         const tiles = [...lane.querySelectorAll('.pw-tile')].map(node => {
           const { top, bottom, right } = node.getBoundingClientRect();
-          const partsFit = [...node.querySelectorAll('.pw-art, .pw-tile-name')].every(part => {
+          const partsFit = [...node.querySelectorAll('.pw-art, .pw-tile-name, .pw-tile-fact')].every(part => {
             const box = part.getBoundingClientRect();
             return box.height > 0 && box.width > 0 && box.top >= top && box.bottom <= bottom;
           });
@@ -91,6 +93,8 @@ try {
           viewport: [innerWidth, innerHeight], scrollWidth: document.documentElement.scrollWidth,
           dock: box('.pw-dock'), left: box('#scene-controls'), right: box('#sidebar'), lane: box('.pw-lane'),
           sheet: box('.pw-sheet'), library: box('.pw-library'), total: Number(lane.dataset.resultCount),
+          identitySummaryFits: box('.pw-mode-indicator').right <= box('.pw-identity').right
+            && [...document.querySelectorAll('.pw-move > span')].every(part => part.scrollWidth <= part.clientWidth),
           pages: Number(lane.dataset.pageCount), pageSize: Number(lane.dataset.pageSize),
           tiles: tiles.length, singleRow: new Set(tiles.map(t => t.top)).size <= 1,
           tilesFit: tiles.every(t => t.partsFit && t.right <= lane.getBoundingClientRect().right + .5
@@ -101,7 +105,7 @@ try {
       assert.deepEqual(data.viewport, [width, height], subject);
       assert.equal(data.scrollWidth, width, subject);
       assert(data.singleRow && data.tilesFit, subject);
-      assert(data.dock.height <= 120 && data.dock.y > height * .7, subject);
+      assert(data.dock.height <= 98 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
       assert.equal(data.mapHit, 'board', subject);
       for (const panel of [data.dock, data.sheet, data.library].filter(Boolean)) {
         assert(panel.x >= data.left.right && panel.right <= data.right.x, subject);
@@ -115,12 +119,19 @@ try {
     const ordinary = await geometry('普通状态');
     const categoryCounts = {};
     for (const [name, expected] of [
-      ['Weapons', 2], ['Spells', spells], ['Features', 4], ['Resources', 4], ['Utility', 11], ['Checks', 33], ['Items', 1], ['linked', 0]
+      ['Weapons', 2], ['Spells', spells], ['Features', 4], ['Resources', 2], ['Utility', 11], ['Checks', 33], ['Items', 1], ['linked', 0]
     ]) {
       await tab(name).click();
       await count(expected);
       categoryCounts[name] = expected;
       await geometry(name);
+      if (name === 'Utility') {
+        assert.equal(await hud.locator('.pw-tile').first().getAttribute('data-focus'), 'tile:utility:hide');
+        assert(await tile('utility:utilize').isVisible());
+      }
+      if (name === 'Checks') {
+        assert.equal(await hud.locator('.pw-tile').nth(1).getAttribute('data-focus'), 'tile:check:skill:acr');
+      }
     }
 
     await tab('Spells').click();
@@ -259,8 +270,8 @@ try {
     await page.locator('[data-token="familiar-token"]').click();
     await page.waitForFunction(() => document.querySelector('.pw-actor-name')?.textContent.includes('魔宠'));
     await tab('Resources').click();
-    await count(4);
-    await tile('pool:breath').click();
+    await count(1);
+    await tile('breath').click();
     await key('context-use').click();
     assert.deepEqual((await calls('rollRecharge')).at(-1), { name: 'rollRecharge', actor: 'familiar', apply: true });
     await tab('Features').click();
@@ -282,7 +293,6 @@ try {
     await tile('utility:dash').click();
     assert.match(await hud.locator('.pw-context').innerText(), /GM/);
     await key('context-cancel').click();
-    await key('next').click();
     await tile('utility:grapple').click();
     await key('context-use').click();
     assert.equal((await calls('activity.use')).at(-1).activity, 'Z288a0QXgaNbdZmP');
@@ -390,6 +400,7 @@ try {
     await page.locator('#board').hover({ position: { x: 310, y: 300 } });
     await page.evaluate(() => { document.activeElement?.blur(); });
     const capture = await geometry('截图');
+    assert.equal(capture.pageSize, 9);
     await page.screenshot({ path: resolve(artifactDir, 'workspace-' + width + 'x' + height + '.png'),
       animations: 'disabled', scale: 'css' });
     assert.deepEqual(errors, []);
@@ -398,6 +409,7 @@ try {
     await page.goto(dasUrl);
     await loaded();
     await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 14'));
+    await geometry('DAS 剩余移动可见');
     assert.match(await hud.locator('.pw-economy-label.pw-bonus').getAttribute('aria-label'), /附赠 · 已用尽/);
     await page.evaluate(() => fixture.setMovement(9));
     await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 9'));
@@ -431,8 +443,8 @@ try {
 
     await tab('Utility').click();
     await tile('utility:dash').click();
-    await key('context-use').click();
     assert.equal((await calls('activity.use')).at(-1).item, 'das-dash');
+    assert.equal(await key('context-use').count(), 0);
     await tab('Weapons').click();
     await count(2);
     await tile('rapier').dblclick();
@@ -483,6 +495,7 @@ try {
     await tile('rapier').click({ button: 'right' });
     const details = hud.getByRole('region', { name: '能力详情' });
     assert.match(await details.innerText(), /轻巧的单手刺击武器/);
+    assert.match(await details.innerText(), /命中 \+7 · 伤害 1d8 \+ 4 穿刺 · 射程 5 ft/);
     assert.doesNotMatch(await details.innerText(), /只有 GM 可见的段落/);
     assert.equal((await calls('item.use')).length, 0);
     await key('context-cancel').click();
@@ -496,7 +509,8 @@ try {
     const innate = tile('innate');
     await innate.hover();
     const tooltipText = await tooltip.innerText();
-    assert.match(tooltipText, /Innate Sorcery\s+附赠动作\s+剩余 2\/2 次\s+角色失能，当前无法行动/);
+    assert.match(tooltipText, /Innate Sorcery\s*附赠动作\s+角色失能，当前无法行动/);
+    assert.doesNotMatch(tooltipText, /剩余|命中|伤害/);
     assert.doesNotMatch(tooltipText, /Incapacitated|Internal-only|DAS/);
     assert.equal(await innate.getAttribute('title'), null);
     if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'workspace-hover-1280x720.png'), animations: 'disabled' });
@@ -505,9 +519,24 @@ try {
     assert.doesNotMatch(await details.innerText(), /Incapacitated|Internal-only/);
     await key('context-cancel').click();
     await key('group-mode').click();
+    await tab('Resources').click();
+    const preserve = tile('preserve-life');
+    assert.equal(await preserve.locator('.pw-tile-fact').innerText(), '2/3');
+    assert.equal(await tile('pool:divinity').count(), 0);
+    if (width === 1920) await page.screenshot({ path: resolve(artifactDir, 'workspace-resources-1920x1080.png'), animations: 'disabled' });
+    await preserve.click();
+    assert.equal((await calls('item.use')).at(-1).item, 'preserve-life');
+    assert.equal(await page.evaluate(() => fixture.mage.items.get('divinity').system.uses.value), 2);
+    await page.evaluate(() => fixture.setDivinityUses(1));
+    await page.waitForFunction(() => document.querySelector('[data-focus="tile:preserve-life"] .pw-tile-fact')?.textContent === '1/3');
+    await tab('Weapons').click();
+    await count(2);
+    await key('more').click();
     await key('resources').click();
     assert.match(await hud.getByRole('region', { name: '法术位与有限资源' }).innerText(), /契约5环\s+1\/2/);
+    assert.match(await hud.getByRole('region', { name: '法术位与有限资源' }).innerText(), /Channel Divinity\s+资源池 · 1\/3 次/);
     await key('close-resources').click();
+    await key('more').click();
     await key('combat-log').click();
     const quickLog = hud.getByRole('region', { name: '战斗记录' });
     assert.match(await quickLog.innerText(), /火焰箭/);

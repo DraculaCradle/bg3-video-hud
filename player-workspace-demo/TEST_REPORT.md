@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.3 测试报告
+# 战术工作台 Demo v0.2.4 测试报告
 
 ## 运行结果
 
@@ -21,15 +21,16 @@
 
 | CSS 视口 | 合成数据 | 常态行动栏 | 左右栏均展开 | 默认法术分页 |
 | --- | --- | --- | --- | --- |
-| 1280×720 | 法师，120 个法术 | 902×120 | 797×120 | 每页 8 个，共 15 页 |
-| 1920×1080 | 牧师，200 个法术 | 930×120 | 930×120 | 每页 8 个，共 25 页 |
+| 1280×720 | 法师，120 个法术 | 878×98 | 797×98 | 每页 9 个，共 14 页 |
+| 1920×1080 | 牧师，200 个法术 | 878×98 | 878×98 | 每页 9 个，共 23 页 |
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。原生侧栏位置变化后，行动栏和窗口留在地图区域。双窗口打开时彼此分开，地图保留可点击区域。
 - 夹具模拟宿主将按钮高度限制为 28 CSS px 的规则。两档视口验证能力图标和名称均在按钮内，行动栏保持单排。逐页遍历 120／200 个条目，方向键、Home／End、Page Up／Page Down 生效。长名称在悬浮与列表中完整显示。
 - 用贴近反馈的四法术夹具检查能力库。能力库高 344 CSS px，相邻区域间距 9 CSS px，四行全部可见，长列表仅滚动列表区域。另在相当于 150% 缩放的 853×480 和 1280×720 CSS 视口验证主要控件仍可见。两档截图无控制台或资源加载错误。
-- 能力提示显示行动类型、可用性和已准备的 dnd5e 数值。用截图里的 `Innate Sorcery` 及 DAS 原始失能提示复现。断言悬浮卡和能力详情显示中文原因，原始诊断文案及仅 GM 可见的描述段落不会展示给玩家。右键和 Shift+F10 打开详情而无需发动能力。
+- 对照补发的六张 Roliando 参考图检查底栏。人物摘要为两行，单排能力使用小形状区分行动类型，常用工具竖排。常态悬浮只显示名称与行动类型。用 `Innate Sorcery` 复现受限时的中文提示，右键和 Shift+F10 打开详情并显示可用的 dnd5e 数值。断言提示与详情过滤 DAS 诊断文本和仅 GM 可见的段落。
+- 资源分类直接展示可用能力。用 `Preserve Life` 验证共享 `Channel Divinity` 余额从 2/3 更新至 1/3，点击次数和更新由原生接口与文档事件处理。用魔宠的吐息验证资源分类保留再充能入口。
 - 人物卡可独立打开、最小化、还原、锁定尺寸、拖拽改尺寸与关闭。人物卡法术页与能力库同时打开时都能枚举完整列表。环位、名称、准备、来源、施法时间和学派可组合筛选，仪式与专注可独立切换。
-- 对照任务单、「推荐新VTT工具」的文字记录和公开指南验证行动消耗分组、全局搜索、资源入口和独立战斗记录。战斗记录复用人物卡的原生消息归组，保留可见性限制。 [Roliando 战斗指南](https://roliando.com/en/guides/vtt-combate)
+- 验证行动消耗分组、全局搜索和「更多操作」中的资源总览与战斗记录。战斗记录复用人物卡的原生消息归组，保留可见性限制。 [Roliando 战斗指南](https://roliando.com/en/guides/vtt-combate)
 - 攻击附加确认前可以取消。验证攻击 ID、可见目标、偷袭与神圣斩的行动成本、原生徒手活动、GM 裁定提示、资源再充能。双击只进入一次待决原生调用，取消后可重新尝试。
 - 验证正常 HP 为 0 且临时 HP 超过最大 HP、普通和契约槽、未准备与槽位不足说明、工具与死亡豁免、优势／劣势委派、收藏拖拽与重载持久化、Token 切换、无权限角色回退及结束回合权限。
 
@@ -45,21 +46,24 @@
 - [1920×1080 实际 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
 - [1920×1080 的四条法术能力库](artifacts/workspace-library-1920x1080.png)
+- [1920×1080 的 Preserve Life 资源快捷操作](artifacts/workspace-resources-1920x1080.png)
 - [1920×1080 DAS 预算与攻击附加夹具截图](artifacts/workspace-das-1920x1080.png)
 - [视口测量 JSON](artifacts/viewport-measurements.json)
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.3.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.3.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.4.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.4.zip)
 
 ## 规则与实机验收边界
 
 - DAS 以原生攻击和目标计算其支持的附加能力。工作台的上下文选择供查看原生聊天，只有主动攻击替换会启动新活动。未知能力可以经 GM 确认后走原生模式。15 级战斗大师 Relentless 的免费优势骰替代由 GM 裁定。
 - DAS 活跃时显示引擎预算和剩余移动，其他情况下显示本客户端的原生活动记录和角色速度。原生聊天可供核对。
 - 施法、消耗、专注、HP 与临时 HP 伤害顺序以及再充能由 dnd5e 处理。未准备的法术提供原生人物卡入口，以便核对合法来源或仪式资格。
-- 实机仍须用 GM 与两名玩家验证场景切换、私有／隐藏目标、取消时消耗、原生伤害与临时 HP、共享资源、角色权限和数据同步。备用世界使用独立安装 ZIP。测试资料中的教堂地图与人物头像为原创夹具素材，Roliando 的交互细节依据任务单及「推荐新VTT工具」文字记录，聊天接口未返回原始截图。
+- 实机仍须用 GM 与两名玩家验证场景切换、私有／隐藏目标、取消时消耗、原生伤害与临时 HP、共享资源、角色权限和数据同步。备用世界使用独立安装 ZIP。截图使用原创地图和人物头像夹具。行动栏布局与操作对照用户补发的六张参考图。
 
 ## 上游接口核验
 
 对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
+
+两版上游的 `Preserve Life` 都以 `feat:channel-divinity-cleric` 指向池，系统准备活动时会解析为角色实际物品 ID。工作台读取已解析 ID，也能从角色已有的物品关联查找源引用，只用余额显示和原生使用委派。 [dnd5e 6.1.2 的 Preserve Life 数据](https://github.com/foundryvtt/dnd5e/blob/75750bf1b8bd79f8448af40495c8bb5c99f49551/packs/_source/classes24/cleric/subclass-features/life-domain/preserve-life.yml)

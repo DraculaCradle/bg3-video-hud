@@ -27,15 +27,16 @@ export function checkRows(actor, config = globalThis.CONFIG?.DND5E ?? {}, locali
     }
   };
   if (system.attributes?.init) add('initiative', '', '先攻', system.attributes.init.total);
+  for (const key of [...new Set([...Object.keys(skills), ...Object.keys(system.skills ?? {})])]) {
+    const skill = system.skills?.[key];
+    if (!skill || (!skills[key] && !config.skills?.[key])) continue;
+    add('skill', key, skills[key] ?? localize(config.skills[key].label), skill.total);
+  }
   for (const [key, ability] of Object.entries(system.abilities ?? {})) {
     if (!abilities[key] && !config.abilities?.[key]) continue;
     const name = abilities[key] ?? localize(config.abilities[key].label);
     add('ability', key, name + '检定', ability.check?.value ?? ability.mod);
     add('save', key, name + '豁免', ability.save?.value);
-  }
-  for (const [key, skill] of Object.entries(system.skills ?? {})) {
-    if (!skills[key] && !config.skills?.[key]) continue;
-    add('skill', key, skills[key] ?? localize(config.skills[key].label), skill.total);
   }
   for (const [key, tool] of Object.entries(system.tools ?? {})) {
     const definition = config.tools?.[key] ?? config.vehicleTypes?.[key];
@@ -69,17 +70,17 @@ export function rollCheck(actor, user, row, mode) {
 }
 
 const utility = [
-  ['dash', '疾走', '请 GM 确认本回合可增加的移动距离。'],
-  ['dodge', '闪避', '请 GM 确认闪避条件和持续时间。'],
-  ['disengage', '撤离', '请 GM 裁定此次移动是否引发借机攻击。'],
-  ['help', '协助', '请告知 GM 协助的对象、检定或攻击目标。'],
   ['hide', '躲藏', '请 GM 确认掩护、视线和可否进行隐匿检定。'],
   ['search', '搜索', '请 GM 指定搜索目标和适用技能。'],
+  ['grapple', '擒抱 / 推撞', '用徒手打击替换一次攻击。请确认触及、体型及目标，并按原生豁免或由 GM 裁定。'],
+  ['dodge', '闪避', '请 GM 确认闪避条件和持续时间。'],
+  ['dash', '疾走', '请 GM 确认本回合可增加的移动距离。'],
+  ['disengage', '撤离', '请 GM 裁定此次移动是否引发借机攻击。'],
+  ['help', '协助', '请告知 GM 协助的对象、检定或攻击目标。'],
   ['ready', '准备', '请声明可感知的触发条件及准备的动作或移动。'],
-  ['influence', '影响', '请描述意图，由 GM 决定态度和检定。'],
-  ['study', '研究', '请描述研究对象，由 GM 指定适用检定。'],
   ['utilize', '使用物件', '请告知 GM 要使用的物件以及预期效果。'],
-  ['grapple', '擒抱 / 推撞', '用徒手打击替换一次攻击。请确认触及、体型及目标，并按原生豁免或由 GM 裁定。']
+  ['influence', '影响', '请描述意图，由 GM 决定态度和检定。'],
+  ['study', '研究', '请描述研究对象，由 GM 指定适用检定。']
 ];
 
 export function utilityRows() {

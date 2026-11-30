@@ -31,15 +31,16 @@ test('shared passive resource pool and its consuming activity remain separate ro
   const pool = { id: 'dice', name: '优势骰', type: 'feat', system: { uses: { value: 2, max: 5 } } };
   const ability = { id: 'trip', name: '绊摔攻击', type: 'feat', system: { activities: [
     { id: 'after-hit', activation: { type: 'none', condition: '命中后' },
-      consumption: { targets: [{ type: 'itemUses', target: pool.id }] } }
+      consumption: { targets: [{ type: 'itemUses', target: 'feat:superiority-dice' }] } }
   ] } };
-  const actor = { items: [pool, ability], system: {} };
+  const actor = { items: [pool, ability], system: {}, identifiedItems: new Map([['feat:superiority-dice', new Set([pool])]]) };
   const rows = makeRows(actor, { attackLinked: [ability.id], attackTiming: { trip: 'hit' } });
-  const [counter, action] = resourceRows(actor, rows);
+  const { pools: [counter], actions: [action] } = resourceRows(actor, rows);
   assert.equal(counter.name, pool.name);
   assert.equal(counter.uses, '2/5 次');
   assert.equal(counter.pool, true);
   assert.deepEqual(action.resourceKeys, [pool.id]);
+  assert.equal(action.resourceCount, '2/5 次');
   assert.equal(action.rawKind, 'none');
   assert.equal(action.timing, 'hit');
 });

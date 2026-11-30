@@ -138,6 +138,13 @@ export function resourceRows(actor, rows) {
     if (uses) pools.set(key, { id: 'pool:' + key, name, kind: 'other', pool: true, img, uses, recharge });
   };
   const items = values(actor.items).filter(item => nativeItemVisible(item, actor));
+  const owned = new Map(items.map(item => [item.id, item]));
+  const findResource = target => {
+    if (owned.has(target)) return owned.get(target);
+    const candidates = actor.sourcedItems?.get?.(target) ?? actor.identifiedItems?.get?.(target);
+    const item = candidates?.first?.() ?? values(candidates)[0];
+    return owned.get(item?.id);
+  };
   const itemRecharge = item => canRecharge(item.system?.uses) ? { item: item.id } : undefined;
   for (const item of items.filter(item => item.type === 'feat')) {
     add(item.id, item.name, usesLabel(item), item.img, itemRecharge(item));
@@ -152,7 +159,7 @@ export function resourceRows(actor, rows) {
     for (const activity of row.activities) {
       for (const target of values(activity.consumption?.targets)) {
         if (target.type === 'itemUses') {
-          const resource = target.target ? items.find(item => item.id === target.target) : row.item;
+          const resource = target.target ? findResource(target.target) : row.item;
           if (!resource) continue;
           add(resource.id, resource.name, usesLabel(resource), resource.img, itemRecharge(resource));
           keys.add(resource.id);
@@ -169,7 +176,18 @@ export function resourceRows(actor, rows) {
     }
     if (row.active && (row.uses || keys.size)) consumers.set(row.id, { ...row, resourceKeys: [...keys] });
   }
-  return [...pools.values(), ...consumers.values()];
+  const actions = [...consumers.values()].map(row => {
+    const sources = row.resourceKeys.flatMap(key => pools.has(key) ? [pools.get(key)] : []);
+    const primary = row.uses ? pools.get(row.id) : sources.length === 1 ? sources[0] : null;
+    return {
+      ...row,
+      resourceCount: row.uses || (sources.length === 1 ? sources[0].uses : ''),
+      resourceRecharge: primary?.recharge,
+      resourceLabels: sources.filter(pool => pool.id !== 'pool:' + row.id || !row.uses)
+        .map(pool => pool.name + ' ' + pool.uses)
+    };
+  });
+  return { pools: [...pools.values()], actions };
 }
 
 export function workspaceRows(actor, layout, localize, das) {
@@ -187,7 +205,7 @@ export function workspaceRows(actor, layout, localize, das) {
     Weapons: [...weapons, weapon],
     Spells: items.filter(row => row.spell),
     Features: items.filter(row => row.group === 'Features' && (row.active || row.linked)),
-    Resources: resources,
+    Resources: resources.actions,
     Utility: utilityRows(),
     Checks: checkRows(actor, globalThis.CONFIG?.DND5E, localize),
     Items: items.filter(row => row.group === 'Items'),
@@ -196,7 +214,7 @@ export function workspaceRows(actor, layout, localize, das) {
   const searchable = [...new Map(tabs.flatMap(tab => groups[tab]).map(row => [row.id, row])).values()];
   const economy = Object.fromEntries(economyTabs.map(kind => [kind, searchable.filter(row => row.kind === kind)]));
   return {
-    items, searchable, economy, groups,
+    items, searchable, economy, groups, resourcePools: resources.pools,
     inventory: values(actor.items).filter(item => ['Weapons', 'Items'].includes(editableGroupFor(item))
       && nativeItemVisible(item, actor)),
   };

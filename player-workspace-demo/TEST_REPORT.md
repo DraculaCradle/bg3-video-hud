@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.18 测试报告
+# 战术工作台 Demo v0.2.19 测试报告
 
 ## 运行结果
 
@@ -48,7 +48,7 @@
 - 对照 Gemini 组队源码与三张队员卡。法师的九环余量为 4／3／2／3／2／2／1／0／1，六环前有分隔，零位变暗。战士的卓越骰为 3/4，对应三亮一暗。牧师的四环余量为 3／2／1／0，旁边显示「神力 1/2」。测试在同一页保留一个排在前面的普通资源，用角色和物品更新事件将一环、卓越骰与引导神力分别更新为 3、2/4 和 0/2。
 - 组队 HUD 优先使用已拥有且可读的资源物品。识别 `combat-superiority`、`superiority-dice` 及通用、牧师、圣武士的引导神力标识。旧角色资源表以键或名称兜底，同一类原生资源有值时过滤旧表镜像。资源消耗与恢复仍由系统处理。 [战技消耗的资源标识](https://github.com/Darshyne/dnd5e-combat/blob/v0.296.0/module/scripts/content/fighter.mjs) · [D&D5e 6.1.2 牧师引导神力](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/packs/_source/classes24/cleric/class-features/channel-divinity.yml) · [D&D5e 6.1.2 圣武士引导神力](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/packs/_source/classes24/paladin/class-features/channel-divinity.yml)
 - 夹具模拟宿主将按钮高度限制为 28 CSS px 的规则。两档视口验证能力图标和名称均在按钮内，行动栏保持单排。短休、长休、法术库与结束回合采用原稿的 11.5 px Noto Serif SC，两行贴近能力栏下沿。验证「结束回合」等文本位于按钮点击区内，包含 853 px 的窄视口。逐页遍历 120／200 个条目，方向键、Home／End、Page Up／Page Down 生效。长名称在悬浮与列表中完整显示。
-- 用火枪、手弩和长弓分别验证图标正下方的 20、0 和 16。长弓计数包含两叠兼容箭矢，空库存高亮。点击火枪检查原生使用委派，再通过模拟物品更新和删除验证火枪从 20 变为 19、长弓从 16 变为 13。核对 6.1.1 和 6.1.2 均提供 `WeaponData.ammunitionOptions`，其匹配依据为弹药子类。 [D&D5e 6.1.2 武器数据](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/module/data/item/weapon.mjs)
+- 用火枪、手弩和长弓分别验证圆形弹药徽标中的 20、0 和 16。测量徽标圆心与图标底边中心重合，并与近战武器比较名称的起始高度。长弓计数包含两叠兼容箭矢，空库存以红色标记。点击火枪检查原生使用委派，再通过模拟物品更新和删除验证火枪从 20 变为 19、长弓从 16 变为 13。核对 6.1.1 和 6.1.2 均提供 `WeaponData.ammunitionOptions`，其匹配依据为弹药子类。 [D&D5e 6.1.2 武器数据](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/module/data/item/weapon.mjs)
 - 用贴近反馈的四法术夹具检查能力库。四行全部可见，长列表仅滚动列表区域。另在相当于 150% 缩放的 853×480 和 1280×720 CSS 视口验证主要控件仍可见。两档截图无控制台或资源加载错误。
 - 人物摘要为两行，单排能力使用小形状区分行动类型，常用工具竖排。用 `Innate Sorcery` 复现受限时的中文提示。右键和 Shift+F10 打开详情。断言提示与详情过滤 DAS 诊断文本和仅 GM 可见的段落。
 - 按交接包采用黑曜半透明底色、羊皮纸高亮、双环头像、单色能力图标、法术环位角标和专注标记。保留 D&D5e 原生图标素材，标题采用系统衬线字体。
@@ -78,7 +78,7 @@
 - [1280×720 战斗面板与先攻控件](artifacts/workspace-combat-tracker-1280x720.png)
 - [853×480 拖动后组队 HUD](artifacts/workspace-party-853x480.png)
 - [1280×720 组队 HUD 的三组资源](artifacts/workspace-party-resources-1280x720.png)
-- [1280×720 武器图标下的弹药余量](artifacts/workspace-weapon-ammo-1280x720.png)
+- [1280×720 武器图标底边的圆形弹药徽标](artifacts/workspace-weapon-ammo-1280x720.png)
 - [1920×1080 行动栏和法术库 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
 - [1280×720 法术悬浮卡与筛选胶囊](artifacts/workspace-spell-preview-1280x720.png)
@@ -89,8 +89,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.18.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.18.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.19.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.19.zip)
 
 ## 规则与实机验收边界
 

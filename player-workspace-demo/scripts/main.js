@@ -426,9 +426,11 @@ function tile(row, displayed) {
   if (counter) {
     counter.toggleAttribute('data-empty', ammunition === 0);
     counter.setAttribute('aria-hidden', 'true');
+    counter.style.setProperty('--pw-ammo-digits', String(counter.textContent.length));
     node.setAttribute('aria-label', node.getAttribute('aria-label') + ' · 弹药 ' + ammunition);
+    face.append(counter);
   }
-  append(node, face, counter, el('span', 'pw-tile-name', row.name));
+  append(node, face, el('span', 'pw-tile-name', row.name));
   if (!state.byEconomy && state.tab === 'Favorites') {
     node.draggable = true;
     node.ondragstart = event => event.dataTransfer.setData('application/x-player-workspace-row', row.id);

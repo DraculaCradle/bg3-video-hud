@@ -1347,6 +1347,7 @@ try {
     await loaded();
     await tab('Weapons').click();
     await count(5);
+    const meleeName = await tile('rapier').locator('.pw-tile-name').boundingBox();
     for (const [weapon, value] of [['musket', '20'], ['hand-crossbow', '0'], ['longbow', '16']]) {
       const cell = tile(weapon);
       const counter = cell.locator('.pw-tile-ammo');
@@ -1356,7 +1357,11 @@ try {
         cell.locator('.pw-art').boundingBox(), counter.boundingBox(), cell.locator('.pw-tile-name').boundingBox(), cell.boundingBox()
       ]);
       assert(Math.abs((ammo.x + ammo.width / 2) - (art.x + art.width / 2)) < .5);
-      assert(art.y + art.height <= ammo.y && ammo.y + ammo.height <= name.y && name.y + name.height <= bounds.y + bounds.height);
+      assert(Math.abs((ammo.y + ammo.height / 2) - (art.y + art.height)) < .5);
+      assert.equal(ammo.width, ammo.height);
+      assert.equal(await counter.evaluate(node => getComputedStyle(node).borderRadius), '50%');
+      assert.equal(name.y, meleeName.y);
+      assert(ammo.y + ammo.height <= name.y && name.y + name.height <= bounds.y + bounds.height);
     }
     assert.equal(await tile('rapier').locator('.pw-tile-ammo').count(), 0);
     assert.equal(await tile('unarmed').locator('.pw-tile-ammo').count(), 0);
@@ -1378,7 +1383,7 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-focus="tile:longbow"] .pw-tile-ammo')?.textContent === '13');
     assert.equal(await tile('hand-crossbow').locator('.pw-tile-ammo').innerText(), '0');
     assert.deepEqual(errors, []);
-    passed(viewport, '图标正下方显示兼容弹药总数，发射沿用原生使用，更新或移除弹药堆后刷新');
+    passed(viewport, '圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新');
 
     results.push({ viewport, spells, categoryCounts, ordinary, empty, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
       sidebarEdges: { expanded: sidebarContent.x + sidebarContent.width, collapsedPanel: closedPanel.x,

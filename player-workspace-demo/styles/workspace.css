@@ -61,8 +61,10 @@ body.pw-workspace-theme::before {
   --pw-left: 16px;
   --pw-popup-left: 16px;
   --pw-right: 18px;
-  --pw-dock-height: 116px;
-  --pw-tile-height: 74px;
+  --pw-ammo-size: 20px;
+  --pw-tile-name-space: 0px;
+  --pw-dock-height: calc(116px + var(--pw-tile-name-space));
+  --pw-tile-height: calc(74px + var(--pw-tile-name-space));
   --pw-art-size: 40px;
   --pw-cell: 56px;
   --pw-gap: 3px;
@@ -78,8 +80,7 @@ body.pw-workspace-theme::before {
 
 #player-workspace-demo * { box-sizing: border-box; }
 #player-workspace-demo:has(.pw-lane[data-ammunition]) {
-  --pw-dock-height: 128px;
-  --pw-tile-height: 86px;
+  --pw-tile-name-space: calc(var(--pw-ammo-size) / 2 - 3px);
 }
 #player-workspace-demo [class] { text-shadow: none; }
 #player-workspace-demo button, #player-workspace-demo select, #player-workspace-demo input { font: inherit; }
@@ -321,7 +322,7 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   align-content: start;
   justify-content: stretch;
   align-items: start;
-  gap: 4px;
+  gap: calc(4px + var(--pw-tile-name-space));
   white-space: normal;
   padding: 2px;
   background: transparent;
@@ -391,21 +392,31 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-#player-workspace-demo .pw-tile:has(.pw-tile-ammo) {
-  grid-template-rows: var(--pw-art-size) 12px minmax(0, 1fr);
-  row-gap: 3px;
+#player-workspace-demo .pw-art:has(.pw-tile-ammo) > .pw-tile-fact {
+  top: 0;
+  bottom: auto;
 }
 #player-workspace-demo .pw-tile-ammo {
-  justify-self: center;
-  min-width: 18px;
-  padding: 0 3px;
-  border-radius: 3px;
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  translate: -50% 50%;
+  display: grid;
+  place-items: center;
+  width: var(--pw-ammo-size);
+  height: var(--pw-ammo-size);
+  border: 1px solid var(--pw-line-strong);
+  border-radius: 50%;
   background: var(--pw-field);
   color: var(--pw-parchment);
-  font: 600 10px/12px var(--pw-sans);
+  font: 600 min(10px, calc(28px / var(--pw-ammo-digits, 1)))/1 var(--pw-sans);
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
-#player-workspace-demo .pw-tile-ammo[data-empty] { color: #e07a72; }
+#player-workspace-demo .pw-tile-ammo[data-empty] {
+  border-color: currentColor;
+  color: #e07a72;
+}
 #player-workspace-demo .pw-mark {
   display: inline-block;
   flex: 0 0 7px;

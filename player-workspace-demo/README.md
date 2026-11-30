@@ -1,4 +1,4 @@
-# 战术工作台 · Demo v0.2.18
+# 战术工作台 · Demo v0.2.19
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v0.2.18 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.18.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v0.2.19 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.19.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
@@ -22,7 +22,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 - 组队 HUD 默认位于工具栏下方。拖动底部「GM 主持人」状态行移动位置，或聚焦该行后用方向键微调，按 Home 回到默认位置。右键点击状态行会打开当前用户的 Foundry 原生菜单。位置按世界与玩家保存在本机浏览器。小窗口会自动避让工具栏、侧栏、行动栏和工作台弹窗，队伍过长时在列表内滚动，空间不足时仅保留可拖动的状态行。
 - 组队 HUD 按主队伍的顺序展示有权查看的玩家角色、生命值、AC 和状态。血条下显示各环法术位及契约位的剩余数，有卓越骰或引导神力的角色也会显示对应余量。悬停可查看当前值和上限。未设置可查看的主队伍时，依次显示已分配的玩家角色和场景中有权限的玩家角色。切换 Token 时队员顺序固定。点击有控制权的队员可切换到其场景 Token。行动栏右侧的短休、长休走 dnd5e 原生休息流程。
 - 行动栏并排显示角色名和 HP。行动栏和组队栏的头像边框采用角色所属玩家的颜色，未分配给玩家时取拥有者或主持人的颜色。生命条下方显示护甲、动作、附赠动作、反应和移动距离。分组和搜索按钮相邻，能力图标为 40×40 px。悬停或用键盘聚焦法术可查看环位、施法时间、射程、学派和可见描述。右键或 Shift+F10 打开详情。
-- 使用弹药的武器在图标正下方显示兼容弹药库存的合计。原生攻击窗口负责选择和消耗弹药，库存变更后余量自动刷新。
+- 使用弹药的武器在图标底边中央显示圆形徽标，数字是兼容弹药的库存合计。远程武器和近战武器的名称同排对齐。原生攻击窗口负责选择和消耗弹药，库存变更后余量自动刷新。
 - 行动栏右侧的「法术库」始终显示角色法术。分组旁的「搜索 → 更多操作」可打开当前分类能力库和设置默认分类，搜索栏的地球图标可搜索全部分类。法术库用胶囊筛选环位、已准备、仪式、专注和收藏。「更多筛选」可选未准备、来源、施法时间和学派，和胶囊条件一起生效。收藏与默认分类按用户和角色保存。
 - 「资源」分类展示可使用的有限资源能力及可读的剩余次数。点击能力走原生使用流程或再充能选项。「更多操作」可打开法术位与资源池总览，以及按原生活动汇总的战斗记录。
 - 画布左上的导航标题显示 FVTT 和当前版本号。长场景名称在导航条内省略，在下拉列表中完整显示。至少有两个可访问楼层时显示分段器，用羊皮纸笔刷标记当前楼层，层叠图标循环切换。切换调用 Foundry 的场景接口。

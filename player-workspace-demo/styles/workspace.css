@@ -746,10 +746,11 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 
 .pw-scene-bar {
   --pw-nav-right: 16px;
+  --pw-nav-space: max(0px, calc(100vw - var(--pw-nav-right) - 16px));
   position: fixed;
   inset: 12px var(--pw-nav-right) auto 16px;
   width: max-content;
-  max-width: max(0px, calc(100vw - var(--pw-nav-right) - 16px));
+  max-width: var(--pw-nav-space);
   z-index: 62;
   color: var(--pw-text);
   font-family: var(--pw-display);
@@ -899,12 +900,13 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
   position: absolute;
   inset: calc(100% + 5px) auto auto 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: max-content;
-  min-width: min(200px, 100%);
-  max-width: min(380px, 100%);
+  min-width: min(200px, var(--pw-nav-space));
+  max-width: var(--pw-nav-space);
   box-sizing: border-box;
   max-height: min(38vh, 265px);
-  overflow: auto;
+  overflow: hidden auto;
   gap: 2px;
   padding: 5px;
   border: 1px solid var(--pw-line-strong);
@@ -914,8 +916,13 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
   pointer-events: auto;
 }
 
+.pw-scene-row { display: flex; min-width: 0; border-radius: 4px; }
+.pw-scene-row:has(> .pw-scene-option[aria-current="true"]) { background: var(--pw-selected); }
+
 .pw-scene-menu .pw-scene-option {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -924,13 +931,24 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 
 .pw-scene-option > span:first-child {
   min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pw-scene-menu .pw-scene-option[aria-current="true"] {
   color: var(--pw-parchment);
-  background: var(--pw-selected);
+}
+
+.pw-scene-menu .pw-scene-activate {
+  flex: none;
+  margin: 2px 2px 2px 0;
+  min-height: 22px;
+  padding: 2px 6px;
+  border: 1px solid var(--pw-line-strong);
+  color: var(--pw-accent);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .pw-initiative-bar {

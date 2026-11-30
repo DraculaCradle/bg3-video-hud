@@ -577,7 +577,8 @@ try {
     const closedPanel = await page.locator('#sidebar-content').boundingBox();
     const closedRail = await page.locator('#sidebar-tabs').boundingBox();
     assert(closedPanel.x >= width - .5);
-    assert(Math.abs(width - closedRail.x - closedRail.width - 12) < .5);
+    const collapsedGaps = [closedRail.y, width - closedRail.x - closedRail.width, height - closedRail.y - closedRail.height];
+    assert.deepEqual(collapsedGaps, [16, 12, 16]);
     assert(await masked(page.locator('#right-toggle'), 'chevron-left'));
     assert(await page.locator('#chat-notifications #message-modes').isVisible());
     const floatingModeRow = await page.locator('#chat-notifications #message-modes').evaluate(node => ({
@@ -1301,7 +1302,8 @@ try {
     passed(viewport, '顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作');
 
     const longName = '雨后修道院北翼与旧钟塔地下回廊连通区第四幕WestWatchGalleryUpperWalkway20261130';
-    await page.goto(url + '&active-scene-name=' + encodeURIComponent(longName));
+    const shortSceneName = '54325';
+    await page.goto(url + '&active-scene-name=' + encodeURIComponent(longName) + '&inactive-scene-name=' + shortSceneName);
     await loaded();
     await page.mouse.move(width / 2, 138);
     assert.equal(await sceneToggle.getAttribute('title'), '切换场景 · ' + longName);
@@ -1344,12 +1346,60 @@ try {
     const fullScene = sceneMenu.locator('[aria-current="true"] > span:first-child');
     assert.equal(await fullScene.innerText(), longName);
     assert(await fullScene.evaluate(node => node.scrollWidth <= node.clientWidth && node.getClientRects()[0].height > 16));
+    assert.equal(await sceneMenu.getByRole('button', { name: /^激活场景/ }).count(), 0);
+    const longMenuWidth = (await sceneMenu.boundingBox()).width;
     if (width === 1280) {
       await page.mouse.move(width / 2, 138);
       await page.screenshot({ path: resolve(artifactDir, 'workspace-scene-picker-1280x720.png'), animations: 'disabled' });
     }
-    await sceneMenu.locator('[aria-current="true"]').press('Escape');
+    await sceneMenu.getByRole('button', { name: shortSceneName, exact: true }).click();
+    await page.getByRole('button', { name: '切换场景 · ' + shortSceneName }).waitFor();
+    assert(await levelRail.isHidden());
+    assert.equal((await calls('scene.nativeActivate')).length, 0);
+    await sceneToggle.click();
+    const longOption = sceneMenu.locator('.pw-scene-option').filter({ hasText: longName });
+    const longLabel = longOption.locator('span').first();
+    assert.equal((await sceneMenu.boundingBox()).width, longMenuWidth);
+    assert(longMenuWidth > (await sceneToggle.boundingBox()).width);
+    assert(await longLabel.evaluate(node => node.scrollWidth <= node.clientWidth
+      && getComputedStyle(node).whiteSpace === 'nowrap'));
+    await page.setViewportSize({ width: 560, height });
+    await page.waitForFunction(() => {
+      const menu = document.querySelector('.pw-scene-menu');
+      const rightRail = document.querySelector('#sidebar-tabs');
+      const label = menu?.querySelector('.pw-scene-option > span');
+      return label && label.scrollWidth > label.clientWidth && getComputedStyle(label).textOverflow === 'ellipsis'
+        && menu.getBoundingClientRect().right <= rightRail.getBoundingClientRect().left;
+    });
+    assert.equal(await longOption.getAttribute('title'), longName);
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => {
+      game.user.isGM = true;
+      fixture.emit('updateUser', game.user);
+    });
+    const activate = sceneMenu.getByRole('button', { name: '激活场景 · ' + shortSceneName });
+    await activate.waitFor();
+    assert.equal(await sceneMenu.getByRole('button', { name: /^激活场景/ }).count(), 1);
+    assert(await longLabel.evaluate(node => node.scrollWidth <= node.clientWidth));
+    if (width === 1280) {
+      const menu = await sceneMenu.boundingBox();
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-scene-activation-1280x720.png'),
+        clip: { x: 0, y: 0, width: Math.ceil(menu.x + menu.width + 18), height: Math.ceil(menu.y + menu.height + 12) },
+        animations: 'disabled' });
+    }
+    await activate.press('Enter');
+    await sceneToggle.locator('.pw-scene-live').waitFor();
+    assert.deepEqual(await calls('scene.nativeActivate'), [{ name: 'scene.nativeActivate', scene: 'undercrypt' }]);
+    await sceneToggle.click();
+    assert.equal(await sceneMenu.locator('[aria-current="true"] .pw-scene-state').textContent(), '已激活');
+    await page.evaluate(() => {
+      const staleActivation = document.querySelector('.pw-scene-activate');
+      game.user.isGM = false;
+      staleActivation.click();
+      fixture.emit('updateUser', game.user);
+    });
     assert(await sceneMenu.isHidden());
+    assert.equal((await calls('scene.nativeActivate')).length, 1);
     if (width === 1280) {
       await page.screenshot({ path: resolve(artifactDir, 'workspace-chat-expanded-1280x720.png'),
         clip: { x: width - 402, y: 0, width: 402, height }, animations: 'disabled' });
@@ -1358,7 +1408,7 @@ try {
       await page.screenshot({ path: resolve(artifactDir, 'workspace-sidebar-collapsed-1280x720.png'), animations: 'disabled' });
     }
     assert.deepEqual(errors, []);
-    passed(viewport, '右栏展开时三边等距 16 px、切换页签保持外框、收起留白、长场景名与等高楼层');
+    passed(viewport, '右栏展开三边留白 16 px、收起后上下等距、场景下拉独立宽度、窄窗省略和 GM 原生激活');
 
     await page.goto(url);
     await loaded();
@@ -1564,8 +1614,7 @@ try {
     passed(viewport, '圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新');
 
     results.push({ viewport, spells, categoryCounts, ordinary, empty, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
-      sidebarEdges: { expandedGaps: chatBorder.gaps, collapsedPanel: closedPanel.x,
-        collapsedRailGap: width - closedRail.x - closedRail.width },
+      sidebarEdges: { expandedGaps: chatBorder.gaps, collapsedPanel: closedPanel.x, collapsedGaps },
       sceneLayout, toolbar: { full: fullTools, short: shortTools, scrolled: scrolledTools } });
     await page.close();
   }

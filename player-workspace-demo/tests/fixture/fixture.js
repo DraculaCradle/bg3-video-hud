@@ -415,10 +415,10 @@ const user = {
   }
 };
 const scenes = new Map([
-  { id: 'fixture', name: params.get('active-scene-name') || '雨后修道院', active: true, availableLevels: new Set([
+  { id: 'fixture', name: params.get('active-scene-name') || '雨后修道院', active: true, navigation: true, visible: true, availableLevels: new Set([
     { id: 'b1', name: 'B1 墓室' }, { id: '1f', name: '1F 中庭' }, { id: '2f', name: '2F 钟廊' }
   ]) },
-  { id: 'undercrypt', name: '地下圣骸厅', navigation: true, visible: true, availableLevels: new Set([
+  { id: 'undercrypt', name: params.get('inactive-scene-name') || '地下圣骸厅', navigation: true, visible: true, availableLevels: new Set([
     { id: 'lower', name: '下层石廊' }
   ]) },
   { id: 'private', name: '隐藏场景', navigation: true, visible: false, availableLevels: new Set() }
@@ -429,6 +429,13 @@ const scenes = new Map([
     canvas.scene = scene;
     canvas.level = [...scene.availableLevels].find(entry => entry.id === level) ?? [...scene.availableLevels][0];
     emit('canvasReady', canvas);
+  };
+  scene.activate = async () => {
+    if (!user.isGM) throw new Error('Only the GM can activate a scene');
+    calls.push({ name: 'scene.nativeActivate', scene: scene.id });
+    for (const entry of scenes.values()) entry.active = entry === scene;
+    await scene.view();
+    emit('updateScene', scene);
   };
   return [scene.id, scene];
 }));

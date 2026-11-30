@@ -5,30 +5,30 @@
 > test
 > node --test tests/*.test.js
 
-✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (2.007241ms)
-✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (4.518766ms)
-✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (0.656263ms)
-✔ DAS content determines workflow without localized name matching, and works for passive entries (2.537574ms)
-✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.4267ms)
-✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (4.176026ms)
-✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (4.753007ms)
-✔ the install manifest declares support for both requested dnd5e patch versions (14.337722ms)
-✔ ammunition counters follow the native weapon options and ignore hidden stock (4.556183ms)
-✔ an activity cannot bypass native visibility, ownership or manual eligibility (2.680192ms)
-✔ shared passive resource pool and its consuming activity remain separate rows (2.542592ms)
-✔ recharge uses current native recharge API and refuses a stale cooldown (0.444401ms)
-✔ checks use prepared native values and do not call actors without ownership (1.404873ms)
-✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.353393ms)
-✔ native chat origin links older rolls and preserves independent usage records (4.367419ms)
-✔ old layout data and queued writes keep per-actor favorites and settings (2.502997ms)
-✔ party resources prefer the named native pools and use legacy counters only as a fallback (4.731847ms)
-✔ party placement avoids the toolbar and drawer with the full roster (1.154128ms)
-✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (0.426992ms)
-✔ temporary HP stays separate from normal health (1.596738ms)
-✔ zero HP with temp HP is not shown as healed (0.364341ms)
-✔ large spell library, filters and independent action modes (1.110903ms)
-✔ owned actor item groups use real documents (2.331443ms)
-✔ action cost and attack-linked timing are independent classifications (0.645932ms)
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (7.690124ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (2.473765ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (1.619452ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (3.280523ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.717721ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (38.557851ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (13.245452ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (47.08054ms)
+✔ ammunition counters follow the native weapon options and ignore hidden stock (1.686297ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (3.114238ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (3.935147ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.682898ms)
+✔ checks use prepared native values and do not call actors without ownership (1.848279ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (0.874306ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.372148ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (2.611483ms)
+✔ party resources prefer the named native pools and use legacy counters only as a fallback (5.307732ms)
+✔ party placement avoids the toolbar and drawer with the full roster (0.726698ms)
+✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (0.21893ms)
+✔ temporary HP stays separate from normal health (1.100369ms)
+✔ zero HP with temp HP is not shown as healed (0.368361ms)
+✔ large spell library, filters and independent action modes (1.829676ms)
+✔ owned actor item groups use real documents (4.774084ms)
+✔ action cost and attack-linked timing are independent classifications (0.50994ms)
 ℹ tests 24
 ℹ suites 0
 ℹ pass 24
@@ -36,13 +36,13 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1232.59727
+ℹ duration_ms 1868.218067
 
 > package
 > python3 tests/package.py
 
-player-workspace-demo-foundry-v1.0.0.zip: 81 files, 2922122 bytes
-player-workspace-demo-v1.0.0.zip: 81 files, 2925686 bytes
+player-workspace-demo-foundry-v1.0.1.zip: 81 files, 2922425 bytes
+player-workspace-demo-v1.0.1.zip: 81 files, 2925989 bytes
 
 > test:browser
 > node tests/browser.mjs
@@ -59,7 +59,7 @@ PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加�
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1280×720 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
-PASS 1280×720 · 右栏展开时三边等距 16 px、切换页签保持外框、收起留白、长场景名与等高楼层
+PASS 1280×720 · 右栏展开三边留白 16 px、收起后上下等距、场景下拉独立宽度、窄窗省略和 GM 原生激活
 PASS 1280×720 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1280×720 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1280×720 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
@@ -74,7 +74,7 @@ PASS 1920×1080 · DAS 预算、真实 API 形状的移动读数、攻击附加�
 PASS 1920×1080 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1920×1080 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1920×1080 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
-PASS 1920×1080 · 右栏展开时三边等距 16 px、切换页签保持外框、收起留白、长场景名与等高楼层
+PASS 1920×1080 · 右栏展开三边留白 16 px、收起后上下等距、场景下拉独立宽度、窄窗省略和 GM 原生激活
 PASS 1920×1080 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1920×1080 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1920×1080 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
@@ -94,7 +94,7 @@ PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加�
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1280×720 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
-PASS 1280×720 · 右栏展开时三边等距 16 px、切换页签保持外框、收起留白、长场景名与等高楼层
+PASS 1280×720 · 右栏展开三边留白 16 px、收起后上下等距、场景下拉独立宽度、窄窗省略和 GM 原生激活
 PASS 1280×720 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1280×720 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1280×720 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
@@ -109,23 +109,23 @@ PASS 1920×1080 · DAS 预算、真实 API 形状的移动读数、攻击附加�
 PASS 1920×1080 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1920×1080 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1920×1080 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
-PASS 1920×1080 · 右栏展开时三边等距 16 px、切换页签保持外框、收起留白、长场景名与等高楼层
+PASS 1920×1080 · 右栏展开三边留白 16 px、收起后上下等距、场景下拉独立宽度、窄窗省略和 GM 原生激活
 PASS 1920×1080 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1920×1080 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1920×1080 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
 
 853×480 V14.371 native CSS · borderless scene trigger and floor selector both 44px
-853×480 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=853 · rail gap=12px · toolbar bottom=464 · toolbar overflow=95px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=2
-853×480 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=853 · rail gap=12px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=2
+853×480 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=853 · rail gaps=16.0/12.0/16.0px · toolbar bottom=464 · toolbar overflow=95px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=2
+853×480 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=853 · rail gaps=16.0/12.0/16.0px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=2
 1280×400 V14.371 native CSS · borderless scene trigger and floor selector both 44px
-1280×400 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gap=12px · toolbar bottom=384 · toolbar overflow=175px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
-1280×400 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gap=12px · toolbar bottom=384 · toolbar overflow=94px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+1280×400 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gaps=16.0/12.0/16.0px · toolbar bottom=384 · toolbar overflow=175px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+1280×400 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gaps=16.0/12.0/16.0px · toolbar bottom=384 · toolbar overflow=94px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
 1280×720 V14.371 native CSS · borderless scene trigger and floor selector both 44px
-1280×720 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gap=12px · toolbar bottom=559 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
-1280×720 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gap=12px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+1280×720 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gaps=16.0/12.0/16.0px · toolbar bottom=559 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+1280×720 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=1280 · rail gaps=16.0/12.0/16.0px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
 1920×1080 V14.371 native CSS · borderless scene trigger and floor selector both 44px
-1920×1080 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=1920 · rail gap=12px · toolbar bottom=559 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
-1920×1080 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=1920 · rail gap=12px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+1920×1080 V14.371 native CSS · scale 1 · expanded gaps=16.0/16.0/16.0px · collapsed left=1920 · rail gaps=16.0/12.0/16.0px · toolbar bottom=559 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+1920×1080 V14.371 native CSS · scale 0.8 · expanded gaps=16.0/16.0/16.0px · collapsed left=1920 · rail gaps=16.0/12.0/16.0px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
 
 Foundry 14.371 core CSS · scene control masks fetch from the installed module path · native action state and DAS queue badge remain intact
 

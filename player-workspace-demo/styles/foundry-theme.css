@@ -229,13 +229,12 @@ body.pw-workspace-theme #ui-right {
 body.pw-workspace-theme #ui-right #sidebar {
   --sidebar-scroll-gutter: 0px;
   --pw-sidebar-inset: calc(16px / var(--ui-scale, 1));
-  height: calc(100% - var(--pw-sidebar-inset));
+  margin-top: var(--pw-sidebar-inset);
+  height: calc(100% - 2 * var(--pw-sidebar-inset));
 }
 
 body.pw-workspace-theme #ui-right #sidebar:has(> #sidebar-content.expanded) {
-  margin-top: var(--pw-sidebar-inset);
   margin-right: var(--pw-sidebar-inset);
-  height: calc(100% - 2 * var(--pw-sidebar-inset));
 }
 
 body.pw-workspace-theme #sidebar-content {

@@ -33,8 +33,8 @@ class SceneBar {
       }
       if (!this.trigger.contains(event.target) && !this.menu.contains(event.target)) return;
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-      const options = [...this.menu.querySelectorAll('button')];
-      const current = options.indexOf(document.activeElement);
+      const options = [...this.menu.querySelectorAll('.pw-scene-option')];
+      const current = options.indexOf(document.activeElement?.closest('.pw-scene-row')?.querySelector('.pw-scene-option'));
       const first = event.key === 'Home' || (current < 0 && event.key === 'ArrowDown');
       const last = event.key === 'End' || (current < 0 && event.key === 'ArrowUp');
       const next = first ? 0 : last ? options.length - 1
@@ -48,6 +48,10 @@ class SceneBar {
   }
 
   get visible() { return this.node.isConnected; }
+
+  canActivate(scene) {
+    return this.game.user.isGM && !scene.active && typeof scene.activate === 'function';
+  }
 
   render(canvas) {
     const viewed = canvas?.scene;
@@ -63,7 +67,8 @@ class SceneBar {
     const levelId = canvas?.level?.id;
     const nameOf = scene => scene.navName || scene.name;
     const signature = JSON.stringify([current.id, levelId,
-      scenes.map(scene => [scene.id, nameOf(scene), scene.active]), levels.map(level => [level.id, level.name])]);
+      scenes.map(scene => [scene.id, nameOf(scene), scene.active, this.canActivate(scene)]),
+      levels.map(level => [level.id, level.name])]);
     if (this.signature === signature) return;
     this.signature = signature;
     const focusLevel = this.levels.contains(document.activeElement) ? document.activeElement.dataset.levelId : null;
@@ -79,11 +84,21 @@ class SceneBar {
       }, { className: 'pw-scene-option' });
       if (scene.id === current.id) option.setAttribute('aria-current', 'true');
       if (scene.active) option.append(el('span', 'pw-scene-state', '已激活'));
-      return option;
+      const row = append(el('div', 'pw-scene-row'), option);
+      if (this.canActivate(scene)) {
+        const activate = button('激活', () => {
+          this.close(true);
+          return this.choose(scene.id, { activate: true });
+        }, { className: 'pw-scene-activate' });
+        activate.title = '激活场景 · ' + nameOf(scene);
+        activate.setAttribute('aria-label', activate.title);
+        row.append(activate);
+      }
+      return row;
     }));
     this.levels.hidden = !levels.length;
     this.levels.replaceChildren(...levels.map(level => {
-      const segment = button(level.name, () => this.choose(current.id, level.id), {
+        const segment = button(level.name, () => this.choose(current.id, { levelId: level.id }), {
         className: 'pw-level-segment', pressed: level.id === levelId
       });
       segment.dataset.levelId = level.id;
@@ -91,7 +106,7 @@ class SceneBar {
     }));
     if (levels.length) {
       const next = levels[(levels.findIndex(level => level.id === levelId) + 1) % levels.length];
-      const cycle = button('切换下一层', () => this.choose(current.id, next.id), {
+      const cycle = button('切换下一层', () => this.choose(current.id, { levelId: next.id }), {
         className: 'pw-level-cycle', iconName: 'layer-group', iconOnly: true
       });
       cycle.dataset.levelId = 'cycle';
@@ -108,7 +123,8 @@ class SceneBar {
     this.menu.hidden = false;
     this.trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', this.outside);
-    (this.menu.querySelector('[aria-current="true"]') ?? this.menu.firstElementChild)?.focus({ preventScroll: true });
+    (this.menu.querySelector('[aria-current="true"]') ?? this.menu.querySelector('.pw-scene-option'))
+      ?.focus({ preventScroll: true });
     this.fit();
   }
 
@@ -121,16 +137,18 @@ class SceneBar {
     this.fit();
   }
 
-  async choose(sceneId, levelId) {
+  async choose(sceneId, { levelId, activate = false } = {}) {
     if (this.pending || globalThis.canvas?.loading) return;
     const canvas = globalThis.canvas;
     const scene = sceneChoices(this.game, canvas?.scene?.id).find(entry => entry.id === sceneId);
     if (!scene) return;
+    if (activate && !this.canActivate(scene)) return;
     if (levelId !== undefined && (canvas?.scene?.id !== sceneId || canvas.level?.id === levelId
       || !values(scene.availableLevels).some(level => level.id === levelId))) return;
     this.pending = true;
     try {
-      if (levelId === undefined) await scene.view();
+      if (activate) await scene.activate();
+      else if (levelId === undefined) await scene.view();
       else await scene.view({ level: levelId });
     } catch (error) { this.warn(error); }
     finally {

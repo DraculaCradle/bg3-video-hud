@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.10 测试报告
+# 战术工作台 Demo v0.2.11 测试报告
 
 ## 运行结果
 
@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
 | 独立模组单元测试 | `npm test` | 22 通过 |
-| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 9 组，共 36 组通过 |
+| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 10 组，共 40 组通过 |
 | Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×720、1920×1080 均通过 |
 | 仓库离线回归 | Node、Python、Chromium 及 WebGL2 启动检查 | 153 项 Node、77 项 Python、140 项浏览器回归通过 |
 | dnd5e 上游契约 | 6.1.1 与 6.1.2 发布源码 | 原生接口及聊天来源解析通过 |
@@ -18,7 +18,7 @@
 
 ## UI 与视口
 
-交付截图及视口测量来自 dnd5e 6.1.2 的 Chromium 夹具。场景下拉、楼层分段器、底部行动栏及弹窗运行安装包同源的代码。地图工具、战斗追踪和聊天使用模拟的 Foundry 元素，加载同源的 `foundry-theme.css`。两个版本的回归输出均见模组测试日志。
+交付截图及视口测量来自 dnd5e 6.1.2 的 Chromium 夹具。场景下拉、楼层分段器、顶部先攻条、底部行动栏及弹窗运行安装包同源的代码。地图工具、战斗追踪和聊天使用模拟的 Foundry 元素，加载同源的 `foundry-theme.css`。两个版本的回归输出均见模组测试日志。
 
 | CSS 视口 | 合成数据 | 常态行动栏 | 左右栏均展开 | 默认法术分页 |
 | --- | --- | --- | --- | --- |
@@ -27,6 +27,7 @@
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
 - 把 V14 场景导航外壳设为与视口等高，旧版会隐藏已有队伍。新版按可见导航条目、楼层控件和展开按钮避让。验证导航展开及收起都不会挤掉队伍。另覆盖没有主队伍、没有分配角色且选中隐藏 Token 的 GM。
+- V5 先攻条测试准备阶段显示轮次 0、进入探索和结束战斗时隐藏、头像定位、原生掷骰、回车与失焦编辑、Escape 取消、当前行动者在重排后保留高亮、骷髅战败标记及其恢复，且调用原生地图覆盖图开关。验证 GM 的结束战斗取消和确认路径，以及顶部切换回合时底部按钮暂停。玩家看不到隐藏参战者或无权限血量，编辑和战败标记遵循 Combatant 修改权限，回退回合和结束战斗由 GM 控制。
 - 右栏贴顶。验证页签栏与战斗面板紧贴且不互相遮挡。未掷先攻的原生按钮显示骰子，已掷结果保留数值编辑，无权限的条目不生成按钮。用键盘验证原生先攻入口收到点击。
 - 行动栏可用时距画布左侧 16 px。模拟工具组移到底部时，行动栏自动右移。能力库仍避让左侧工具组。
 - 场景下拉从画布左上打开，支持方向键、回车和 Escape。列表遵循 Foundry 导航可见性，楼层分段器只列出原生可访问楼层。测试点击选层、在最高层循环回第一层、切换场景后更新楼层及 Alt+W 恢复原生导航。
@@ -54,6 +55,8 @@
 
 ## 交付文件
 
+- [1280×720 V5 先攻顺序条](artifacts/workspace-initiative-1280x720.png)
+- [1920×1080 V5 先攻顺序条](artifacts/workspace-initiative-1920x1080.png)
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
 - [1280×720 场景下拉、楼层分段器和场景目录](artifacts/workspace-scene-picker-1280x720.png)
 - [1280×720 战斗面板与先攻控件](artifacts/workspace-combat-tracker-1280x720.png)
@@ -68,8 +71,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.10.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.10.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.11.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.11.zip)
 
 ## 规则与实机验收边界
 
@@ -79,6 +82,8 @@
 - 实机仍须用 GM 与两名玩家验证场景切换、私有／隐藏目标、取消时消耗、原生伤害与临时 HP、共享资源、角色权限和数据同步。备用世界使用独立安装 ZIP。截图使用原创地图和人物头像夹具。行动栏布局与操作对照用户补发的六张参考图。
 
 ## 上游接口核验
+
+先攻条读自活跃战斗。核对 Foundry 的 `Combat.rollInitiative`、`setInitiative`、`previousTurn`、`nextTurn`、`endCombat` 和 `Combatant.update`，并核对两版 dnd5e 的先攻覆盖方法。画布定位只发送当前场景可见 Token 的坐标。
 
 核对 dnd5e 6.1.1 与 6.1.2 的主队伍成员访问路径 `game.actors.party.system.members` 与 `Actor5e.shortRest()`、`Actor5e.longRest()`。角色休息和资源恢复由原生系统处理。
 

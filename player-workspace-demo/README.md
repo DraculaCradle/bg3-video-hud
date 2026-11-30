@@ -1,4 +1,4 @@
-# 战术工作台 · Demo v0.2.10
+# 战术工作台 · Demo v0.2.11
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,10 +12,11 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v0.2.10 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.10.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v0.2.11 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.11.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
+- 有参战者时，地图顶部显示先攻顺序与当前轮次。点击骰子投掷先攻，点击可见头像定位地图。有修改权限时可在头像下方编辑先攻，按 Enter 或移开焦点提交，按 Escape 取消。骷髅按钮切换战败标记与地图的原生骷髅覆盖图。GM 的「结束战斗」打开 Foundry 原生确认。
 - 点击头像直接打开 Foundry 原生人物卡。人物卡的版式由 dnd5e 系统管理。
 - 无边框行动栏停靠在可用地图区域的左下角，只显示当前分类的一排能力。动作、附赠动作和反应用菱形、三角和空心圆区分。多页时可点击箭头，或在能力上用 Page Up／Page Down 翻页。分类按钮支持左右方向键和 Home／End。选中分类显示全称与羊皮纸下划线。
 - 组队 HUD 默认位于工具栏下方。拖动底部「GM 主持人」状态行移动位置，或聚焦该行后用方向键微调，按 Home 回到默认位置。位置按世界与玩家保存在本机浏览器。小窗口会自动避让工具栏、侧栏、行动栏和工作台弹窗，队伍过长时在列表内滚动，空间不足时仅保留可拖动的状态行。

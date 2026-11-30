@@ -11,6 +11,7 @@ import { actorWorkflows, attackChoices } from './combat-log.js';
 import { actionLabel, categories, economyTabs, filterRows, tabs, workspaceRows } from './view-model.js';
 import { bindActionPreview, clearActionPreview, playerIssues, previewFacts, visibleDescription } from './action-preview.js';
 import { PartyHud } from './party-hud.js';
+import { InitiativeBar } from './initiative-bar.js';
 import { SceneBar } from './scene-bar.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
@@ -37,7 +38,7 @@ const state = {
   byEconomy: false, economyTab: 'action', advancedFilters: false,
   query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
-let root, dock, float, actor, token, store, party, sceneBar, currentKey, dockPage, sidebarObserver, watching = [];
+let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -77,6 +78,7 @@ function clearDock() {
 function clearCanvasUi() {
   clearDock();
   party?.hide();
+  initiativeBar?.hide();
   sidebarObserver?.disconnect();
   sidebarObserver = null;
   watching = [];
@@ -115,7 +117,7 @@ function visibleSceneControls(menus, toggle) {
 }
 
 function fit() {
-  if (!root && !party?.visible && !sceneBar?.visible) return;
+  if (!root && !party?.visible && !sceneBar?.visible && !initiativeBar?.visible) return;
   sidebarObserver ??= new ResizeObserver(fit);
   const toolMenus = [...document.querySelectorAll('#scene-controls > menu, #ui-left .main-controls, #ui-left .sub-controls')];
   const leftNodes = [document.querySelector('#scene-controls, #controls'), ...toolMenus].filter(Boolean);
@@ -143,13 +145,22 @@ function fit() {
   root?.style.setProperty('--pw-right', Math.ceil(right) + 'px');
   sceneBar?.node.style.setProperty('--pw-nav-right', Math.ceil(right) + 'px');
   const dockRect = visibleRect(dock);
+  const sceneControls = visibleSceneControls(sceneMenus, sceneToggle);
+  if (initiativeBar?.visible) {
+    const mapRight = innerWidth - right;
+    const centeredLeft = Math.max(12, ...sceneControls.map(rect => rect.right + 8));
+    const top = mapRight - centeredLeft >= 265 ? 8 : Math.max(8, ...sceneControls.map(rect => rect.bottom + 8));
+    const left = top === 8 ? centeredLeft : Math.max(12, ...tools.filter(rect =>
+      rect.top < top + 90 && rect.bottom > top
+    ).map(rect => rect.right + 8));
+    initiativeBar.fit(left, mapRight, top);
+  }
   if (party?.visible) {
-    const sceneControls = visibleSceneControls(sceneMenus, sceneToggle);
     const bounds = {
       left: 12, top: 12, right: innerWidth - right,
       bottom: (dockRect?.top ?? innerHeight) - 8
     };
-    const obstacles = [...tools, ...sceneControls, visibleRect(float?.firstElementChild)]
+    const obstacles = [...tools, ...sceneControls, visibleRect(float?.firstElementChild), visibleRect(initiativeBar?.node)]
       .filter(Boolean).map(r => ({ left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 }));
     const preferred = { x: bounds.left, y: Math.max(bounds.top, ...tools.map(r => r.bottom + 8)) };
     party.fit(bounds, obstacles, preferred);
@@ -520,8 +531,8 @@ function renderTools(layout) {
     }),
     button('法术库', () => setPopup('spell-library', 'library-search'), { pressed: state.popup === 'spell-library', key: 'library' }),
     game.combat?.started && button('结束回合', () => run((subject, selectedToken) =>
-      endTurn(subject, selectedToken, game.user, game.combat)), {
-      disabled: !canEndTurn(actor, token, game.user, game.combat), key: 'end-turn'
+      initiativeBar.run(game.combat, combat => endTurn(subject, selectedToken, game.user, combat))), {
+      disabled: initiativeBar.busy(game.combat) || !canEndTurn(actor, token, game.user, game.combat), key: 'end-turn'
     }));
   return append(rail, buttons, quick);
 }
@@ -784,6 +795,7 @@ function render() {
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
   sceneBar?.render(globalThis.canvas);
+  initiativeBar?.render(globalThis.canvas);
   const { selected, selectedToken } = selectedSubject();
   const { api } = dasStatus();
   party?.render(globalThis.canvas, selected, selectedToken, api, ledger);
@@ -879,6 +891,7 @@ Hooks.once('ready', () => {
   store = new LayoutStore(game.user);
   party = new PartyHud(game, fit);
   sceneBar = new SceneBar(game, fit, refresh, warn);
+  initiativeBar = new InitiativeBar(game, refresh, warn);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
@@ -893,6 +906,7 @@ for (const event of [
   'createLevel', 'updateLevel', 'deleteLevel',
   'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect', 'updateCombat', 'createCombat', 'deleteCombat',
   'createUser', 'updateUser', 'deleteUser', 'userConnected', 'updateCombatant', 'createCombatant', 'deleteCombatant',
+  'renderCombatTracker',
   'createChatMessage', 'updateChatMessage',
   'deleteChatMessage', 'targetToken', DAS_ID + '.targeting', DAS_ID + '.awaiting'
 ]) Hooks.on(event, () => { if (store) refresh(); });

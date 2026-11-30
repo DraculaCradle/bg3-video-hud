@@ -257,18 +257,64 @@ const familiarToken = token(familiar, 'familiar-token', 41, 52);
 const guardToken = token(guard, 'guard-token', 57, 42);
 const hiddenToken = token(missing, 'hidden-token', 62, 45, true);
 const tokens = [mageToken, familiarToken, guardToken, hiddenToken];
-const mageCombatant = { id: 'combatant-mage', actor: mage, tokenId: mageToken.id, isOwner: true, initiative: 18 };
-const guardCombatant = { id: 'combatant-guard', actor: guard, tokenId: guardToken.id, isOwner: false, initiative: 12 };
+function combatant(subject, token, initiative, disposition, isOwner) {
+  token.center = { x: 410, y: 280 };
+  return {
+    id: 'combatant-' + subject.id, actor: subject, tokenId: token.id, sceneId: 'fixture', name: subject.name, img: subject.img,
+    token: { object: token, disposition, parent: { id: 'fixture' } },
+    initiative, hidden: token.document.hidden, isOwner, isDefeated: false,
+    async update({ defeated }) {
+      calls.push({ name: 'combatant.update', id: this.id, defeated });
+      this.isDefeated = defeated;
+      emit('updateCombatant', this);
+    }
+  };
+}
+const mageCombatant = combatant(mage, mageToken, 18, 1, true);
+const guardCombatant = combatant(guard, guardToken, 12, -1, false);
+const initiativeMode = params.get('initiative');
+if (initiativeMode === 'setup') guardCombatant.initiative = null;
 const combat = {
-  id: 'combat', started: params.get('exploration') !== '1', round: 3, turn: 0, combatant: mageCombatant,
+  id: 'combat', started: initiativeMode !== 'setup', round: initiativeMode === 'setup' ? 0 : 3, turn: 0, combatant: mageCombatant,
   turns: [mageCombatant, guardCombatant],
   async nextTurn() {
     calls.push({ name: 'nextTurn' });
-    this.turn = 1;
-    this.combatant = guardCombatant;
+    if (held) await held.promise;
+    this.turn = (this.turn + 1) % this.turns.length;
+    this.combatant = this.turns[this.turn];
     emit('updateCombat', this);
+  },
+  async previousTurn() {
+    calls.push({ name: 'previousTurn' });
+    this.turn = (this.turn + this.turns.length - 1) % this.turns.length;
+    this.combatant = this.turns[this.turn];
+    emit('updateCombat', this);
+  },
+  async setInitiative(id, value) {
+    calls.push({ name: 'setInitiative', id, value });
+    const subject = this.turns.find(entry => entry.id === id);
+    subject.initiative = value;
+    this.turns.sort((a, b) => (b.initiative ?? -Infinity) - (a.initiative ?? -Infinity));
+    this.turn = this.turns.indexOf(this.combatant);
+    emit('updateCombatant', subject);
+  },
+  async rollInitiative(ids) {
+    calls.push({ name: 'rollInitiative', ids });
+    for (const id of ids) await this.setInitiative(id, 15);
+  },
+  async endCombat() {
+    calls.push({ name: 'endCombat' });
+    if (!window.confirm('结束当前战斗？')) return;
+    game.combat = null;
+    emit('deleteCombat', this);
   }
 };
+if (initiativeMode) {
+  combat.turns.push(combatant(familiar, familiarToken, null, 1, true), combatant(missing, hiddenToken, 4, -1, false));
+  guard.toggleStatusEffect = async (status, options) => {
+    calls.push({ name: 'toggleStatusEffect', status, ...options });
+  };
+}
 const messages = new Map();
 const speaker = { actor: mage.id, token: mageToken.id, scene: 'fixture' };
 messages.set('usage-example', {
@@ -288,10 +334,15 @@ messages.set('private-example', {
   id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
 });
 globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook };
-globalThis.canvas = { ready: true, scene: { id: 'fixture' }, tokens: {
+globalThis.canvas = { ready: true, scene: { id: 'fixture' }, async animatePan(position) {
+  calls.push({ name: 'animatePan', position });
+}, tokens: {
   controlled: [], placeables: tokens, get: id => tokens.find(token => token.id === id)
 } };
-globalThis.CONFIG = { DND5E: { tools: { thief: { label: '盗贼工具' } } } };
+globalThis.CONFIG = {
+  DND5E: { tools: { thief: { label: '盗贼工具' } } },
+  specialStatusEffects: { DEFEATED: 'dead' }
+};
 globalThis.ui = { notifications: { warn: message => warnings.push(message) }, chat: { activate() {} } };
 const user = {
   id: 'fixture-user', character: mage, isGM: false, active: true, targets: new Set([guardToken, hiddenToken]),
@@ -324,7 +375,8 @@ const scenes = new Map([
 canvas.scene = scenes.get('fixture');
 canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
-  user, modules: new Map([['player-workspace-demo', {}]]), combat, messages, system: { id: 'dnd5e', version: systemVersion },
+  user, modules: new Map([['player-workspace-demo', {}]]), combat: params.get('exploration') === '1' ? null : combat,
+  messages, system: { id: 'dnd5e', version: systemVersion },
   world: { id: 'fixture' }, users: [user, { id: 'fixture-gm', isGM: true, active: true }],
   actors: { party: { system: { members: [mage, familiar, ally, missing].map(actor => ({ actor })) } } },
   scenes: params.get('native-scene-nav') === '1' ? undefined : scenes,
@@ -334,6 +386,10 @@ globalThis.game = {
     });
   } }
 };
+if (initiativeMode === 'gm') {
+  user.isGM = true;
+  canvas.tokens.controlled = [mageToken];
+}
 if (unassignedGM) {
   user.isGM = true;
   user.character = null;

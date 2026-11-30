@@ -82,7 +82,7 @@ try {
     const partyDrag = party.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
     const partyOverlap = target => target.evaluate(node => {
       const a = node.getBoundingClientRect();
-      return [...document.querySelectorAll('#scene-controls, .pw-scene-bar button, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup')].some(chrome => {
+      return [...document.querySelectorAll('#scene-controls, .pw-scene-bar button, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup, .pw-initiative-bar')].some(chrome => {
         if (!chrome.getClientRects().length || getComputedStyle(chrome).visibility === 'hidden') return false;
         const b = chrome.getBoundingClientRect();
         return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -274,7 +274,7 @@ try {
           tiles: tiles.length, singleRow: new Set(tiles.map(t => t.top)).size <= 1,
           tilesFit: tiles.every(t => t.partsFit && t.right <= lane.getBoundingClientRect().right + .5
             && t.bottom <= lane.getBoundingClientRect().bottom + .5),
-          mapHit: document.elementFromPoint(innerWidth * .42, 73)?.closest('#board')?.id
+          mapHit: document.elementFromPoint(innerWidth * .42, 138)?.closest('#board')?.id
         };
       });
       assert.deepEqual(data.viewport, [width, height], subject);
@@ -582,6 +582,7 @@ try {
     assert(nativeNav.height > height * .9);
     await party.waitFor();
     assert.equal(await key('end-turn').count(), 0);
+    assert.equal(await page.locator('.pw-initiative-bar').count(), 0);
     assert.match(await hud.locator('.pw-mode-indicator').textContent(), /探索/);
     await page.goto(url + '&solo-gm=1&hidden-pc=1');
     await loaded();
@@ -792,6 +793,15 @@ try {
     let scaledLayout;
     try {
       await scaled.goto(url.replace('spells=' + spells, 'spells=4') + '&reported-ui=1');
+      const smallInitiative = scaled.getByRole('region', { name: '战斗先攻顺序' });
+      await smallInitiative.waitFor();
+      const initiativeFits = await smallInitiative.evaluate(node => {
+        const bar = node.getBoundingClientRect();
+        const nav = document.querySelector('.pw-scene-bar').getBoundingClientRect();
+        const sidebar = document.querySelector('#sidebar').getBoundingClientRect();
+        return (bar.left >= nav.right || bar.top >= nav.bottom) && bar.right <= sidebar.left;
+      });
+      assert(initiativeFits);
       const smallParty = scaled.getByRole('region', { name: '组队 HUD' });
       const smallGrip = smallParty.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
       const gripBox = await smallGrip.boundingBox();
@@ -834,6 +844,98 @@ try {
     }
     assert.deepEqual(errors, []);
     passed(viewport, 'Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口');
+
+    const initiative = page.getByRole('region', { name: '战斗先攻顺序' });
+    const nextTurn = initiative.getByRole('button', { name: '下一回合' });
+    const previousTurn = initiative.getByRole('button', { name: '上一回合' });
+    const endCombat = initiative.getByRole('button', { name: '结束战斗' });
+    const rollFamiliar = initiative.getByRole('button', { name: '为灰羽 · 魔宠投掷先攻' });
+    await page.goto(url + '&initiative=setup');
+    await initiative.waitFor();
+    assert.equal(await initiative.locator('.pw-init-round-number').innerText(), '0');
+    assert(await nextTurn.isDisabled());
+    assert(await previousTurn.isDisabled());
+    assert.equal(await endCombat.count(), 0);
+    assert.equal(await initiative.locator('[data-combatant-id="combatant-hidden"]').count(), 0);
+    assert.equal(await initiative.locator('[data-combatant-id="combatant-guard"] .pw-init-health').count(), 0);
+    await initiative.locator('[data-combatant-id="combatant-guard"] span.pw-init-roll').waitFor();
+    assert.equal(await initiative.locator('[data-combatant-id="combatant-guard"]')
+      .getByRole('button', { name: /编辑先攻|标记战败/ }).count(), 0);
+    await initiative.getByRole('button', { name: '编辑先攻 · 灰羽 · 魔宠' }).waitFor();
+    await initiative.getByRole('button', { name: /定位 璃安娜/ }).click();
+    assert.deepEqual((await calls('animatePan')).at(-1).position, { x: 410, y: 280 });
+    await rollFamiliar.click();
+    assert.deepEqual((await calls('rollInitiative')).at(-1).ids, ['combatant-familiar']);
+    await rollFamiliar.waitFor({ state: 'detached' });
+
+    await page.goto(url + '&initiative=gm');
+    await loaded();
+    await initiative.waitFor();
+    const initiativeBox = await initiative.boundingBox();
+    const navBox = await page.locator('.pw-scene-bar').boundingBox();
+    const sidebarBox = await page.locator('#sidebar').boundingBox();
+    assert(initiativeBox.x > navBox.x + navBox.width);
+    assert(initiativeBox.x + initiativeBox.width < sidebarBox.x);
+    assert.equal(initiativeBox.y, 8);
+    assert.equal(await initiative.locator('.pw-init-slot.hidden-combatant').count(), 1);
+    const firstInitiative = initiative.locator('.pw-init-slot').first();
+    const mageSlot = initiative.locator('[data-combatant-id="combatant-mage"]');
+    assert.equal(await mageSlot.getAttribute('aria-current'), 'true');
+    const portraitBox = await mageSlot.locator('.pw-init-portrait').boundingBox();
+    const scoreBox = await mageSlot.locator('.pw-init-score').boundingBox();
+    assert(scoreBox.y >= portraitBox.y + portraitBox.height);
+    const editGuard = initiative.getByRole('button', { name: '编辑先攻 · 中庭石卫' });
+    const initiativeInput = initiative.getByRole('spinbutton', { name: '先攻数值 · 中庭石卫' });
+    await editGuard.click();
+    await initiativeInput.fill('22');
+    await initiativeInput.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.pw-init-slot')?.dataset.combatantId === 'combatant-guard');
+    assert.equal(await firstInitiative.getAttribute('data-combatant-id'), 'combatant-guard');
+    assert.equal(await mageSlot.getAttribute('aria-current'), 'true');
+    assert.equal((await calls('setInitiative')).length, 1);
+    await editGuard.click();
+    await initiativeInput.fill('-2.5');
+    await initiativeInput.press('Tab');
+    await page.waitForFunction(() => document.querySelector('[data-combatant-id="combatant-guard"] .pw-init-score')?.textContent === '-2.5');
+    assert.equal((await calls('setInitiative')).length, 2);
+    await editGuard.click();
+    await initiativeInput.fill('99');
+    await initiativeInput.press('Escape');
+    assert.equal((await calls('setInitiative')).length, 2);
+    assert.equal(await editGuard.textContent(), '-2.5');
+    const guardSlot = initiative.locator('[data-combatant-id="combatant-guard"]');
+    await guardSlot.locator('.pw-init-portrait').hover();
+    const defeat = initiative.getByRole('button', { name: '标记战败 · 中庭石卫' });
+    assert.equal(await defeat.locator('.fa-skull').count(), 1);
+    await defeat.click();
+    await initiative.getByRole('button', { name: '取消战败标记 · 中庭石卫' }).waitFor();
+    assert.equal((await calls('combatant.update')).at(-1).defeated, true);
+    assert.deepEqual((await calls('toggleStatusEffect')).at(-1),
+      { name: 'toggleStatusEffect', status: 'dead', overlay: true, active: true });
+    assert.equal(await guardSlot.evaluate(node => node.classList.contains('defeated')), true);
+    await page.mouse.move(width * .46, 175);
+    await page.screenshot({ path: resolve(artifactDir, 'workspace-initiative-' + width + 'x' + height + '.png'),
+      animations: 'disabled', scale: 'css' });
+    await initiative.getByRole('button', { name: '取消战败标记 · 中庭石卫' }).click();
+    await initiative.getByRole('button', { name: '标记战败 · 中庭石卫' }).waitFor();
+    assert.equal((await calls('toggleStatusEffect')).at(-1).active, false);
+    await page.evaluate(() => fixture.hold());
+    await nextTurn.click();
+    await page.waitForFunction(() => document.querySelector('[data-focus="end-turn"]')?.disabled);
+    assert.equal((await calls('nextTurn')).length, 1);
+    await page.evaluate(() => fixture.cancel());
+    await page.waitForFunction(() => document.querySelector('.pw-init-slot.current')?.dataset.combatantId !== 'combatant-mage');
+    await previousTurn.click();
+    await page.waitForFunction(() => document.querySelector('.pw-init-slot.current')?.dataset.combatantId === 'combatant-mage');
+    page.once('dialog', dialog => dialog.dismiss());
+    await endCombat.click();
+    await initiative.waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await endCombat.click();
+    await initiative.waitFor({ state: 'detached' });
+    assert.equal((await calls('endCombat')).length, 2);
+    assert.deepEqual(errors, []);
+    passed(viewport, 'V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认');
     results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout });
     await page.close();
   }

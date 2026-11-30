@@ -54,7 +54,6 @@
           "right": 867,
           "bottom": 696
         },
-        "sheet": null,
         "library": null,
         "total": 2,
         "identitySummaryFits": true,
@@ -103,7 +102,6 @@
           "right": 891,
           "bottom": 696
         },
-        "sheet": null,
         "library": null,
         "total": 120,
         "identitySummaryFits": true,
@@ -152,7 +150,6 @@
           "right": 972,
           "bottom": 696
         },
-        "sheet": null,
         "library": null,
         "total": 120,
         "identitySummaryFits": true,
@@ -163,7 +160,7 @@
         "tilesFit": true,
         "mapHit": "board"
       },
-      "both": {
+      "libraryView": {
         "viewport": [
           1280,
           720
@@ -201,20 +198,12 @@
           "right": 867,
           "bottom": 696
         },
-        "sheet": {
-          "x": 523,
-          "y": 95,
-          "width": 445,
-          "height": 498,
-          "right": 968,
-          "bottom": 593
-        },
         "library": {
           "x": 66,
           "y": 85,
-          "width": 445,
+          "width": 590,
           "height": 508,
-          "right": 511,
+          "right": 656,
           "bottom": 593
         },
         "total": 120,
@@ -264,7 +253,6 @@
           "right": 867,
           "bottom": 696
         },
-        "sheet": null,
         "library": null,
         "total": 120,
         "identitySummaryFits": true,
@@ -313,14 +301,6 @@
           "right": 867,
           "bottom": 696
         },
-        "sheet": {
-          "x": 496,
-          "y": 95,
-          "width": 472,
-          "height": 498,
-          "right": 968,
-          "bottom": 593
-        },
         "library": null,
         "total": 5,
         "identitySummaryFits": true,
@@ -332,11 +312,11 @@
         "mapHit": "board"
       },
       "compactLibrary": {
-        "height": 344.125,
+        "height": 348.125,
         "maxGap": 9,
         "rows": 4,
-        "clientHeight": 167,
-        "scrollHeight": 167
+        "clientHeight": 171,
+        "scrollHeight": 171
       },
       "scaledLayout": {
         "deviceScaleFactor": 1.5,
@@ -399,7 +379,6 @@
           "right": 867,
           "bottom": 1056
         },
-        "sheet": null,
         "library": null,
         "total": 2,
         "identitySummaryFits": true,
@@ -448,7 +427,6 @@
           "right": 972,
           "bottom": 1056
         },
-        "sheet": null,
         "library": null,
         "total": 200,
         "identitySummaryFits": true,
@@ -497,7 +475,6 @@
           "right": 972,
           "bottom": 1056
         },
-        "sheet": null,
         "library": null,
         "total": 200,
         "identitySummaryFits": true,
@@ -508,7 +485,7 @@
         "tilesFit": true,
         "mapHit": "board"
       },
-      "both": {
+      "libraryView": {
         "viewport": [
           1920,
           1080
@@ -545,14 +522,6 @@
           "height": 57,
           "right": 867,
           "bottom": 1056
-        },
-        "sheet": {
-          "x": 1136,
-          "y": 303,
-          "width": 472,
-          "height": 650,
-          "right": 1608,
-          "bottom": 953
         },
         "library": {
           "x": 66,
@@ -609,15 +578,14 @@
           "right": 867,
           "bottom": 1056
         },
-        "sheet": {
-          "x": 1136,
-          "y": 303,
-          "width": 472,
-          "height": 650,
-          "right": 1608,
+        "library": {
+          "x": 66,
+          "y": 423,
+          "width": 590,
+          "height": 530,
+          "right": 656,
           "bottom": 953
         },
-        "library": null,
         "total": 200,
         "identitySummaryFits": true,
         "pages": 23,
@@ -665,14 +633,6 @@
           "right": 867,
           "bottom": 1056
         },
-        "sheet": {
-          "x": 1136,
-          "y": 303,
-          "width": 472,
-          "height": 650,
-          "right": 1608,
-          "bottom": 953
-        },
         "library": null,
         "total": 5,
         "identitySummaryFits": true,
@@ -684,11 +644,11 @@
         "mapHit": "board"
       },
       "compactLibrary": {
-        "height": 344.125,
+        "height": 348.125,
         "maxGap": 9,
         "rows": 4,
-        "clientHeight": 167,
-        "scrollHeight": 167
+        "clientHeight": 171,
+        "scrollHeight": 171
       },
       "scaledLayout": {
         "deviceScaleFactor": 1.5,

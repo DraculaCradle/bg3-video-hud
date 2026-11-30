@@ -107,7 +107,7 @@ function actor(id, name, owned, img = avatar) {
       details: { level: 15, biography: { value: '<p>追踪修道院中庭的符文，找到北门通道。</p>' } }
     },
     statuses: new Set(), items: new Map(), temporaryEffects: [],
-    sheet: { render() { calls.push({ name: 'actor.sheet', actor: id }); } }
+    sheet: { render(options) { calls.push({ name: 'actor.sheet', actor: id, options }); } }
   };
   for (const method of [
     'rollInitiativeDialog', 'rollAbilityCheck', 'rollSavingThrow', 'rollSkill', 'rollToolCheck', 'rollDeathSave',

@@ -64,14 +64,6 @@ export function rechargeOwned(actor, itemId, activityId, user, event) {
   return uses.rollRecharge({ apply: true, event });
 }
 
-export async function restActor(actor, kind, user) {
-  requireOwner(actor, user);
-  if (!['short', 'long'].includes(kind)) throw new Error('不支持此休息类型。');
-  const method = kind === 'short' ? 'shortRest' : 'longRest';
-  if (typeof actor[method] !== 'function') throw new Error('此角色不支持休息操作。');
-  return actor[method](); // Keep the system's confirmation and resource recovery.
-}
-
 export function canEndTurn(actor, token, user, combat) {
   if (!combat?.started || !combat.combatant || !canUseActor(actor, user)) return false;
   const turn = combat.combatant;

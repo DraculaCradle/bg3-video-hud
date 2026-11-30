@@ -12,26 +12,26 @@ npm notice
 > test
 > node --test tests/*.test.js
 
-✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (4.991232ms)
-✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (6.975611ms)
-✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (2.545755ms)
-✔ DAS content determines workflow without localized name matching, and works for passive entries (6.54069ms)
-✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (2.425123ms)
-✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (10.908672ms)
-✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (4.199799ms)
-✔ the install manifest declares support for both requested dnd5e patch versions (13.092839ms)
-✔ an activity cannot bypass native visibility, ownership or manual eligibility (4.021473ms)
-✔ shared passive resource pool and its consuming activity remain separate rows (3.938973ms)
-✔ recharge uses current native recharge API and refuses a stale cooldown (0.70501ms)
-✔ checks use prepared native values and do not call actors without ownership (1.284848ms)
-✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.117068ms)
-✔ native chat origin links older rolls and preserves independent usage records (0.537492ms)
-✔ old layout data and queued writes keep per-actor favorites and settings (6.161863ms)
-✔ temporary HP stays separate from normal health (3.952004ms)
-✔ zero HP with temp HP is not shown as healed (0.375507ms)
-✔ large spell library, filters and independent action modes (1.661872ms)
-✔ owned actor item groups use real documents (3.370674ms)
-✔ action cost and attack-linked timing are independent classifications (0.439076ms)
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (1.618638ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (1.562697ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (0.511035ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (1.703608ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.742465ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (2.48599ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (2.248266ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (26.092207ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (2.444056ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (1.717632ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.473223ms)
+✔ checks use prepared native values and do not call actors without ownership (0.517949ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (4.09173ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.337314ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (2.425919ms)
+✔ temporary HP stays separate from normal health (2.083307ms)
+✔ zero HP with temp HP is not shown as healed (0.723277ms)
+✔ large spell library, filters and independent action modes (1.216898ms)
+✔ owned actor item groups use real documents (2.588964ms)
+✔ action cost and attack-linked timing are independent classifications (0.652289ms)
 ℹ tests 20
 ℹ suites 0
 ℹ pass 20
@@ -39,7 +39,7 @@ npm notice
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 964.771022
+ℹ duration_ms 495.74927
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
@@ -49,15 +49,15 @@ npm notice
 > package
 > python3 tests/package.py
 
-player-workspace-demo-foundry-v0.2.4.zip: 16 files, 51535 bytes
-player-workspace-demo-v0.2.4.zip: 16 files, 52239 bytes
+player-workspace-demo-foundry-v0.2.5.zip: 16 files, 47681 bytes
+player-workspace-demo-v0.2.5.zip: 16 files, 48385 bytes
 
 > test:browser
 > node tests/browser.mjs
 
 Chromium 156.0.8078.79 · dnd5e 6.1.1 fixture
 PASS 1280×720 · 八个分类、动态数量、键盘和单排分页遍历 120 个法术
-PASS 1280×720 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
+PASS 1280×720 · 双栏避让、原生人物卡入口与法术库联合筛选
 PASS 1280×720 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
 PASS 1280×720 · 攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合
 PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载错误
@@ -65,7 +65,7 @@ PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加�
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1920×1080 · 八个分类、动态数量、键盘和单排分页遍历 200 个法术
-PASS 1920×1080 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
+PASS 1920×1080 · 双栏避让、原生人物卡入口与法术库联合筛选
 PASS 1920×1080 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
 PASS 1920×1080 · 攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合
 PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载错误
@@ -83,7 +83,7 @@ npm notice
 
 Chromium 156.0.8078.79 · dnd5e 6.1.2 fixture
 PASS 1280×720 · 八个分类、动态数量、键盘和单排分页遍历 120 个法术
-PASS 1280×720 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
+PASS 1280×720 · 双栏避让、原生人物卡入口与法术库联合筛选
 PASS 1280×720 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
 PASS 1280×720 · 攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合
 PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载错误
@@ -91,7 +91,7 @@ PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加�
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
 PASS 1920×1080 · 八个分类、动态数量、键盘和单排分页遍历 200 个法术
-PASS 1920×1080 · 双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽
+PASS 1920×1080 · 双栏避让、原生人物卡入口与法术库联合筛选
 PASS 1920×1080 · 原生检定入口、聊天权限、临时 HP 0／超额、魔宠、NPC 权限与原生回退
 PASS 1920×1080 · 攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合
 PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载错误

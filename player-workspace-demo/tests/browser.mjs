@@ -43,7 +43,6 @@ try {
     const url = 'http://127.0.0.1:' + server.address().port + '/tests/fixture/index.html?' + query;
     const hud = page.locator('#player-workspace-demo');
     const dock = hud.locator('.pw-dock');
-    const sheet = hud.locator('.pw-sheet');
     const library = hud.locator('.pw-library');
     const tooltip = hud.getByRole('tooltip');
     const tab = name => hud.locator('[data-tab="' + name + '"]');
@@ -58,8 +57,13 @@ try {
       await dock.waitFor();
       await page.evaluate(() => document.fonts.ready);
     };
+    const hostChrome = () => page.evaluate(() => ['#scene', '#scene-controls', '#sidebar', '#chat-log article'].map(selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return [style.backgroundColor, style.color, style.borderColor, style.fontFamily];
+    }));
     await page.goto(url);
     await loaded();
+    const activeHostChrome = await hostChrome();
     assert.equal(await page.evaluate(() => game.system.version), systemVersion);
     await count(2);
     assert.equal(await tile('rapier').getAttribute('title'), null);
@@ -92,7 +96,7 @@ try {
         return {
           viewport: [innerWidth, innerHeight], scrollWidth: document.documentElement.scrollWidth,
           dock: box('.pw-dock'), left: box('#scene-controls'), right: box('#sidebar'), lane: box('.pw-lane'),
-          sheet: box('.pw-sheet'), library: box('.pw-library'), total: Number(lane.dataset.resultCount),
+          library: box('.pw-library'), total: Number(lane.dataset.resultCount),
           identitySummaryFits: box('.pw-mode-indicator').right <= box('.pw-identity').right
             && [...document.querySelectorAll('.pw-move > span')].every(part => part.scrollWidth <= part.clientWidth),
           pages: Number(lane.dataset.pageCount), pageSize: Number(lane.dataset.pageSize),
@@ -107,12 +111,11 @@ try {
       assert(data.singleRow && data.tilesFit, subject);
       assert(data.dock.height <= 98 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
       assert.equal(data.mapHit, 'board', subject);
-      for (const panel of [data.dock, data.sheet, data.library].filter(Boolean)) {
+      for (const panel of [data.dock, data.library].filter(Boolean)) {
         assert(panel.x >= data.left.right && panel.right <= data.right.x, subject);
         assert(panel.y >= 0 && panel.bottom <= height, subject);
         if (panel !== data.dock) assert(panel.bottom < data.dock.y, subject);
       }
-      if (data.sheet && data.library) assert(data.library.right < data.sheet.x, subject);
       return data;
     }
 
@@ -166,15 +169,12 @@ try {
     await page.waitForFunction(() => document.querySelector('.pw-dock').getBoundingClientRect().x < 100);
 
     await key('portrait').click();
-    await sheet.waitFor();
-    assert.equal(await sheet.locator('[data-slot="pact"]').innerText(), '契约5环\n1/2');
+    assert.deepEqual((await calls('actor.sheet')).at(-1), { name: 'actor.sheet', actor: 'mage', options: { force: true } });
+    assert.equal(await hud.locator('.pw-sheet').count(), 0);
     await key('library').click();
     await library.waitFor();
-    const both = await geometry('人物卡和法术库同时打开');
+    const libraryView = await geometry('法术库与原生侧栏避让');
     assert.equal(await library.locator('.pw-list-row').count(), spells);
-    await key('sheet-tab:spells').click();
-    await key('sheet:环位').waitFor();
-    assert.equal(await sheet.locator('.pw-list-row').count(), spells);
     await key('环位').selectOption('9');
     await count(spells / 10);
     await key('library-search').fill('恒星仪礼');
@@ -209,56 +209,36 @@ try {
     await count(1);
     await key('concentration').click();
     await count(spells);
-    await key('sheet-minimize').click();
-    await sheet.locator('.pw-sheet-body').waitFor({ state: 'detached' });
-    await key('sheet-minimize').click();
-    await sheet.locator('.pw-sheet-body').waitFor();
-    await key('sheet-pin').click();
-    await wait('.pw-sheet', 'data-pinned', true);
-    assert.equal(await sheet.locator('.pw-resize-sheet').count(), 0);
-    await key('sheet-pin').click();
-    await sheet.locator('.pw-resize-sheet').waitFor();
-    const initialSize = await sheet.boundingBox();
-    const resize = await sheet.locator('.pw-resize-sheet').boundingBox();
-    await page.mouse.move(resize.x + 5, resize.y + 5);
-    await page.mouse.down();
-    await page.mouse.move(resize.x + 27, resize.y + 19);
-    await page.mouse.up();
-    assert((await sheet.boundingBox()).width < initialSize.width);
-    await key('sheet-close').click();
-    await sheet.waitFor({ state: 'detached' });
     await key('close-library').click();
     await library.waitFor({ state: 'detached' });
-    passed(viewport, '双栏避让、人物卡与法术库、联合筛选、契约槽、最小化、尺寸锁与拖拽');
+    passed(viewport, '双栏避让、原生人物卡入口与法术库联合筛选');
 
-    await key('portrait').click();
-    await key('sheet-tab:notes').click();
-    await sheet.getByText('追踪修道院中庭的符文，找到北门通道。').waitFor();
-    await key('sheet-tab:inventory').click();
-    await key('sheet-inventory:rope').click();
-    assert.equal((await calls('item.sheet')).at(-1).item, 'rope');
-    await key('sheet-tab:combat').click();
-    await key('sheet:check:ability:dex').click();
+    await tab('Checks').click();
+    await key('library').click();
+    await key('library:check:ability:dex').click();
     assert.equal((await calls('rollAbilityCheck')).at(-1).config.ability, 'dex');
-    await key('sheet:check:save:wis').click();
+    await key('library:check:save:wis').click();
     assert.equal((await calls('rollSavingThrow')).at(-1).config.ability, 'wis');
-    await key('sheet:check:skill:ste').click();
+    await key('library:check:skill:ste').click();
     assert.equal((await calls('rollSkill')).at(-1).config.skill, 'ste');
-    await key('sheet:check:tool:thief').click();
+    await key('library:check:tool:thief').click();
     assert.equal((await calls('rollToolCheck')).at(-1).config.tool, 'thief');
-    await key('sheet:check:death:').click();
+    await key('library:check:death:').click();
     assert.equal((await calls('rollDeathSave')).length, 1);
-    await key('sheet-roll').selectOption('advantage');
-    await key('sheet:initiative').click();
+    await key('library-roll').selectOption('advantage');
+    await key('library:check:initiative:').click();
     assert.equal((await calls('rollInitiativeDialog')).at(-1).config.advantage, true);
-    await key('sheet-roll').selectOption('disadvantage');
-    await key('sheet:check:skill:arc').click();
+    await key('library-roll').selectOption('disadvantage');
+    await key('library:check:skill:arc').click();
     assert.equal((await calls('rollSkill')).at(-1).config.disadvantage, true);
-    assert.equal(await sheet.getByText('攻击 ×1').count(), 1);
-    assert.equal(await sheet.getByText('不可显示的私人攻击').count(), 0);
-    await key('sheet-native').click();
-    assert.equal((await calls('actor.sheet')).at(-1).actor, 'mage');
-    await key('sheet-close').click();
+    await key('close-library').click();
+    await key('more').click();
+    await key('combat-log').click();
+    const logPanel = hud.getByRole('region', { name: '战斗记录' });
+    await logPanel.getByText('攻击 ×1').waitFor();
+    assert.equal(await logPanel.getByText('攻击 ×1').count(), 1);
+    assert.equal(await logPanel.getByText('不可显示的私人攻击').count(), 0);
+    await key('close-combat-log').click();
 
     await page.evaluate(() => fixture.setHp(0, 40, 55));
     await page.waitForFunction(() => document.querySelector('.pw-temp')?.textContent === '+55');
@@ -378,6 +358,7 @@ try {
     assert.equal((await calls('nextTurn')).length, 1);
     await page.keyboard.press('Alt+w');
     await hud.waitFor({ state: 'detached' });
+    assert.deepEqual(await hostChrome(), activeHostChrome);
     await page.mouse.click(width * .27, height * .43);
     assert.equal((await calls('map.click')).length, 1);
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'visible');
@@ -394,8 +375,8 @@ try {
     await tab('Spells').click();
     await count(spells);
     if (width === 1920) {
-      await key('portrait').click();
-      await sheet.waitFor();
+      await key('library').click();
+      await library.waitFor();
     }
     await page.locator('#board').hover({ position: { x: 310, y: 300 } });
     await page.evaluate(() => { document.activeElement?.blur(); });
@@ -413,9 +394,12 @@ try {
     assert.match(await hud.locator('.pw-economy-label.pw-bonus').getAttribute('aria-label'), /附赠 · 已用尽/);
     await page.evaluate(() => fixture.setMovement(9));
     await page.waitForFunction(() => document.querySelector('.pw-move')?.textContent.includes('余 9'));
-    await key('portrait').click();
-    await sheet.getByText('DAS 剩余攻击次数').waitFor();
-    assert.match(await sheet.innerText(), /9 \/ 30 ft/);
+    await key('more').click();
+    await key('resources').click();
+    const resourcePanel = hud.getByRole('region', { name: '法术位与有限资源' });
+    assert.match(await resourcePanel.innerText(), /DAS 剩余攻击次数\s+2 \/ 3/);
+    assert.match(await resourcePanel.innerText(), /剩余移动\s+9 \/ 30 ft/);
+    await key('close-resources').click();
     await tab('linked').click();
     await count(5);
     if (width === 1920) {
@@ -425,7 +409,6 @@ try {
         animations: 'disabled', scale: 'css' });
     }
     const dasView = await geometry('DAS 完整档战斗');
-    await key('sheet-close').click();
     await tile('smite').click();
     await hud.locator('.pw-attack-preview').getByText(/由 DAS 按实际攻击和目标处理/).waitFor();
     assert.equal(await key('linked-confirm').count(), 0);
@@ -592,7 +575,7 @@ try {
     }
     assert.deepEqual(errors, []);
     passed(viewport, 'Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口');
-    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, both, capture, dasView, compactLibrary, scaledLayout });
+    results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout });
     await page.close();
   }
   await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({

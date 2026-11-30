@@ -1,13 +1,8 @@
-import { attackTimings, slotPools } from './model.js';
+import { attackTimings } from './model.js';
 import { logLabel, logSummary } from './combat-log.js';
 import { signed } from './checks.js';
-import { actionLabel, categories, filterRows } from './view-model.js';
-import { append, button, el, field, formatDistance, health, icon, image, plainText, section, stat } from './ui.js';
-
-export const sheetTabs = {
-  combat: ['战斗', 'crosshairs'], features: ['特性', 'gem'], spells: ['法术', 'wand-magic-sparkles'],
-  inventory: ['库存', 'briefcase'], notes: ['笔记', 'feather']
-};
+import { actionLabel } from './view-model.js';
+import { append, button, el, field, icon, image, plainText } from './ui.js';
 
 const spellLevels = [['all', '全部环位'], ...Array.from({ length: 10 }, (_, i) => [String(i), i ? i + ' 环' : '戏法'])];
 const spellSources = [
@@ -45,7 +40,7 @@ export function rowList(rows, use, star, context = 'list', reorder, details) {
   const list = el('div', 'pw-list');
   if (!rows.length) list.append(el('p', 'pw-empty', '没有匹配项目'));
   for (const row of rows) {
-    const hasItem = row.item && !row.pool && !row.utility && !row.inventory && !row.check;
+    const hasItem = row.item && !row.pool && !row.utility && !row.check;
     const go = button('', event => use(row, event), { className: 'pw-list-main', key: context + ':' + row.id });
     const text = append(el('span', 'pw-list-name'), el('strong', '', row.name), el('small', '', facts(row)));
     const art = row.item?.img ?? row.img;
@@ -73,42 +68,7 @@ export function rowList(rows, use, star, context = 'list', reorder, details) {
   return list;
 }
 
-function spellSlots(actor) {
-  const grid = el('div', 'pw-slot-grid');
-  for (const pool of slotPools(actor)) {
-    const node = stat(pool.label, (pool.value ?? '—') + '/' + (pool.max ?? '—'), pool.key === 'pact' ? 'pw-pact' : '');
-    node.dataset.slot = pool.key;
-    grid.append(node);
-  }
-  return section('法术位', grid.children.length ? grid : el('p', 'pw-empty', '无可显示法术位'));
-}
-
-function checksSection(rows, mode, setMode, use) {
-  const checks = section('检定与豁免',
-    field('骰式', [['normal', '正常'], ['advantage', '优势'], ['disadvantage', '劣势']], mode, setMode, 'sheet-roll'));
-  const groups = {
-    ability: '属性检定', save: '属性豁免', skill: '技能检定', tool: '工具检定',
-    toolItem: '携带的工具', death: '死亡豁免'
-  };
-  for (const [kind, label] of Object.entries(groups)) {
-    const tiles = rows.filter(row => row.check === kind);
-    if (!tiles.length) continue;
-    const grid = el('div', 'pw-check-grid');
-    for (const row of tiles) {
-      const node = button(row.name, event => use(row, event), { className: 'pw-roll', key: 'sheet:' + row.id });
-      node.append(el('b', '', signed(row.modifier)));
-      grid.append(node);
-    }
-    append(checks, el('h4', '', label), grid);
-  }
-  const initiative = rows.find(row => row.check === 'initiative');
-  if (initiative) checks.append(button('掷先攻', event => use(initiative, event), {
-    key: 'sheet:initiative', iconName: 'dice-d20'
-  }));
-  return checks;
-}
-
-export function combatHistory(log, openChat, key = 'chat') {
+export function combatHistory(log, openChat, key) {
   if (!log.length) return el('p', 'pw-empty', '本角色暂无可显示的战斗记录');
   return append(el('div', 'pw-list'), ...log.map(workflow => {
     const action = button(logLabel(workflow.message) || '查看记录', () => openChat(workflow.id), {
@@ -117,79 +77,6 @@ export function combatHistory(log, openChat, key = 'chat') {
     const summary = logSummary(workflow);
     return append(action, summary && el('small', '', summary));
   }));
-}
-
-function combatPage(data) {
-  const { actor, groups, resourcePools, conditions, rollMode, setRollMode, handle, star, log, openChat, speed, rest, automation } = data;
-  const attributes = actor.system?.attributes ?? {};
-  const status = el('div', 'pw-sheet-status');
-  for (const entry of conditions) status.append(append(el('span', 'pw-tag'),
-    entry.img && image(entry.img, 'pw-status-img'), el('span', '', entry.name)));
-  const movement = automation?.movement;
-  const attacks = automation?.budget?.attacks;
-  const multi = automation?.multiattack?.names;
-  const stats = append(el('div', 'pw-stat-grid'),
-    append(el('div', 'pw-stat pw-sheet-hp'), el('span', '', '生命值'), health(actor)),
-    stat('护甲等级', attributes.ac?.value), stat('先攻', signed(attributes.init?.total)),
-    stat('速度', speed), stat('剩余移动', movement ? formatDistance(movement.left) + ' / ' + formatDistance(movement.allowance) + ' ' + (movement.units ?? '') : '查阅原生测距'),
-    stat('灵感', attributes.inspiration == null ? '—' : attributes.inspiration ? '有' : '无'),
-    stat('法术攻击', signed(attributes.spell?.attack)), stat('豁免 DC', attributes.spell?.dc)
-  );
-  const attackRows = [...groups.Weapons, ...groups.Features.filter(row => row.activities.some(a => a.type === 'attack'))];
-  const pools = el('div', 'pw-slot-grid');
-  for (const row of resourcePools) pools.append(stat(row.name, row.uses));
-  const defs = globalThis.CONFIG?.DND5E?.damageTypes ?? {};
-  const defenses = { dr: '抗性', di: '免疫', dv: '易伤', ci: '状态免疫' };
-  const traits = el('div', 'pw-slot-grid');
-  for (const [key, label] of Object.entries(defenses)) {
-    const trait = actor.system?.traits?.[key];
-    if (!trait) continue;
-    const list = [...(trait.value ?? [])].map(type => defs[type]?.label ?? type);
-    if (trait.custom) list.push(trait.custom);
-    if (list.length) traits.append(stat(label, list.join('、')));
-  }
-  return [
-    stats, status.children.length && status, traits.children.length && section('防御', traits), spellSlots(actor),
-    section('有限资源', pools.children.length ? pools : el('p', 'pw-empty', '无独立资源池'),
-      append(el('div', 'pw-rest'),
-        typeof actor.shortRest === 'function' && button('短休', () => rest('short'), { key: 'rest:short' }),
-        typeof actor.longRest === 'function' && button('长休', () => rest('long'), { key: 'rest:long' }))),
-    section('攻击', attacks && stat('DAS 剩余攻击次数', attacks.left + ' / ' + attacks.granted),
-      multi?.length && el('p', 'pw-muted', 'DAS 多重攻击待用：' + multi.join('、')),
-      rowList(attackRows, handle, star, 'sheet-attacks')),
-    checksSection(groups.Checks, rollMode, setRollMode, handle),
-    section('战斗记录', combatHistory(log, openChat))
-  ];
-}
-
-export function sheetBody(tab, data) {
-  const { actor, groups, inventory, handle, star, query, filters, search, setFilter, openNative } = data;
-  switch (tab) {
-    case 'combat': return combatPage(data);
-    case 'features': return [
-      section('可用特性', rowList(groups.Features, handle, star, 'sheet-features')),
-      section('攻击附加', rowList(groups.linked, handle, star, 'sheet-linked'))
-    ];
-    case 'spells': return [
-      spellSlots(actor), search('sheet-search'), spellFilters(filters, setFilter, 'sheet:'),
-      rowList(filterRows(groups.Spells, { ...filters, query }), handle, star, 'sheet-spells')
-    ];
-    case 'inventory': return [rowList(inventory.map(item => {
-      const active = data.items.find(row => row.id === item.id);
-      return active ?? { id: item.id, item, name: item.name, inventory: true, kind: 'other' };
-    }), handle, star, 'sheet-inventory')];
-    case 'notes': {
-      const details = actor.system?.details ?? {};
-      const content = [['履历', details.biography?.value], ['公开简介', details.biography?.public],
-        ['私人笔记', details.notes]].map(([title, text]) => [title, plainText(text)])
-        .filter(([, text]) => text);
-      return [
-        ...content.map(([title, text]) => section(title, el('p', 'pw-note', text))),
-        !content.length && el('p', 'pw-empty', '暂无笔记'),
-        button('在原生人物卡编辑', openNative, { key: 'edit-note', iconName: 'arrow-up-right-from-square' })
-      ];
-    }
-  }
 }
 
 export function attackPreview(row, attacks, targets, selection, update, confirm, openChat, close, { dasActive, description, isGM }) {

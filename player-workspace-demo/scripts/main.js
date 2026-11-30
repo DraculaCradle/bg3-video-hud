@@ -1,7 +1,7 @@
 import {
   MODULE_ID, attackTimings, canUseActor, reorder, selectActor, slotPools, toggleId, values
 } from './model.js';
-import { endTurn, canEndTurn, rechargeOwned, restActor, useOwnedItem } from './actions.js';
+import { endTurn, canEndTurn, rechargeOwned, useOwnedItem } from './actions.js';
 import { DAS_ID, dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
 import { LayoutStore } from './persistence.js';
 import { portraitConditions } from './conditions.js';
@@ -10,7 +10,7 @@ import { rollCheck, signed, unarmedActivity } from './checks.js';
 import { actorWorkflows, attackChoices } from './combat-log.js';
 import { actionLabel, categories, economyTabs, filterRows, tabs, workspaceRows } from './view-model.js';
 import { bindActionPreview, clearActionPreview, playerIssues, previewFacts, visibleDescription } from './action-preview.js';
-import { attackPreview, combatHistory, rowList, sheetBody, sheetTabs, spellFilters } from './panels.js';
+import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
 const ledger = new TurnLedger();
@@ -31,11 +31,11 @@ const checkIcons = {
 };
 
 const state = {
-  active: true, tab: 'Weapons', page: 0, popup: '', sheet: '', minimized: false, sheetPinned: false,
+  active: true, tab: 'Weapons', page: 0, popup: '',
   byEconomy: false, economyTab: 'action',
-  query: '', globalQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false, sheetWidth: 0, sheetHeight: 0
+  query: '', globalQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
-let root, dock, panel, float, actor, token, store, currentKey, dockPage, sidebarObserver, watching = [];
+let root, dock, float, actor, token, store, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -67,7 +67,7 @@ function stillSelected(subject, subjectToken) {
 
 function clear() {
   root?.remove();
-  root = dock = panel = float = dockPage = null;
+  root = dock = float = dockPage = null;
   currentKey = null;
   sidebarObserver?.disconnect();
   sidebarObserver = null;
@@ -110,9 +110,8 @@ function create() {
   root.id = MODULE_ID;
   root.setAttribute('aria-label', 'D&D 战术工作台');
   dock = el('div', 'pw-dock');
-  panel = el('div', 'pw-panel-slot');
   float = el('div', 'pw-float-slot');
-  root.append(dock, panel, float);
+  root.append(dock, float);
   document.body.append(root);
   document.body.classList.add('pw-workspace-active');
   sidebarObserver = new ResizeObserver(fit);
@@ -145,13 +144,7 @@ function setTab(tab) {
 
 function openNative(subject = actor) {
   if (!stillSelected(subject, token)) return;
-  if (typeof subject.sheet?.render === 'function') subject.sheet.render(true);
-}
-
-function openItem(item) {
-  if (!stillSelected(actor, token)) return;
-  if (typeof item.sheet?.render === 'function') item.sheet.render(true);
-  else openNative();
+  subject.sheet?.render?.({ force: true });
 }
 
 async function run(action, subject = actor, subjectToken = token) {
@@ -185,12 +178,6 @@ function reorderStars(source, target, displayed) {
     const current = [...new Set([...layout.order.filter(id => known.has(id)), ...ids])].filter(id => live.has(id));
     return { ...layout, order: [...layout.order.filter(id => !current.includes(id)), ...reorder(current, source, target)] };
   });
-}
-
-function openSheet(tab = 'combat') {
-  state.sheet = tab;
-  state.minimized = false;
-  refresh();
 }
 
 function selectedTargets() {
@@ -231,8 +218,7 @@ function useRow(row, event) {
   if (state.busy || !stillSelected(actor, token)) return;
   if (event.detail > 1 && dasStatus().api) return;
   if (row.check) return run(subject => rollCheck(subject, game.user, row, state.rollMode));
-  if (row.inventory) return openItem(row.item);
-  if (row.pool) return row.recharge ? setPending(row, event.currentTarget?.dataset.focus) : openSheet('combat');
+  if (row.pool) return row.recharge ? setPending(row, event.currentTarget?.dataset.focus) : openNative();
   if (row.utility) {
     const entry = row.utility === 'unarmed' ? unarmedActivity(actor) : dasBasicActivity(dasStatus().api, actor, row.utility);
     if (entry) return run(subject => useOwnedItem(subject, entry.item.id, game.user, event, entry.activity.id));
@@ -255,7 +241,7 @@ function speedFor(subject) {
 function renderIdentity(conditions, automation) {
   const attrs = actor.system?.attributes ?? {};
   const node = el('div', 'pw-identity');
-  const portrait = button('打开人物卡', () => openSheet(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
+  const portrait = button('打开人物卡', () => openNative(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
   portrait.append(image(token?.document?.texture?.src || actor.img, 'pw-portrait'));
   const name = el('strong', 'pw-actor-name', actor.name);
   name.title = actor.name;
@@ -270,7 +256,7 @@ function renderIdentity(conditions, automation) {
     statuses.append(badge);
   }
   if (conditions.length > inlineStatuses) {
-    statuses.append(button('状态 +' + (conditions.length - inlineStatuses), () => openSheet(), {
+    statuses.append(button('状态 +' + (conditions.length - inlineStatuses), () => openNative(), {
       iconName: 'ellipsis', iconOnly: true, key: 'more-status'
     }));
   }
@@ -573,10 +559,23 @@ function renderQuickPanel(data, resources) {
     button('关闭', () => dismiss('more'), { iconName: 'xmark', iconOnly: true, key: 'close-' + key })));
   if (resources) {
     const pools = data.resourcePools;
-    const slots = slotPools(actor).map(pool => stat(pool.label, (pool.value ?? '—') + '/' + (pool.max ?? '—')));
+    const slots = slotPools(actor).map(pool => stat(pool.label, (pool.value ?? '—') + '/' + (pool.max ?? '—'),
+      pool.key === 'pact' ? 'pw-pact' : ''));
+    const attacks = data.automation.budget?.attacks;
+    const movement = data.automation.movement;
+    const multi = data.automation.multiattack?.names;
+    const turn = [
+      attacks && stat('DAS 剩余攻击次数', attacks.left + ' / ' + attacks.granted),
+      movement && stat('剩余移动', formatDistance(movement.left) + ' / ' + formatDistance(movement.allowance)
+        + ' ' + (movement.units ?? ''))
+    ].filter(Boolean);
+    if (turn.length) node.append(append(el('div', 'pw-resources-grid'), ...turn));
+    if (multi?.length) node.append(el('p', 'pw-muted', '多重攻击待用 · ' + multi.join('、')));
     if (slots.length) node.append(append(el('div', 'pw-resources-grid'), ...slots));
     if (pools.length) node.append(rowList(pools, useRow, toggleStar, 'resource', null, bindRowDetails));
-    if (!slots.length && !pools.length) node.append(el('p', 'pw-empty', '暂无可显示的法术位或有限资源'));
+    if (!slots.length && !pools.length && !turn.length && !multi?.length) {
+      node.append(el('p', 'pw-empty', '暂无可显示的法术位或有限资源'));
+    }
   } else node.append(combatHistory(data.log, openChat, 'quick-chat'));
   return node;
 }
@@ -635,7 +634,7 @@ function renderContext() {
       key: 'context-use', className: 'pw-primary'
     }));
   } else if (row.pool) {
-    node.append(button('打开人物卡', () => { close(); openSheet(); }, { key: 'context-use' }));
+    node.append(button('打开人物卡', () => { close(); openNative(); }, { key: 'context-use' }));
   } else if (row.utility) {
     const kind = row.utility;
     const entry = dasBasicActivity(api, actor, kind)
@@ -696,61 +695,6 @@ function openChat(id) {
   if (!entry) warn('请在原生聊天栏中查找这条记录。');
 }
 
-function renderSheet(data) {
-  const card = el('section', 'pw-sheet' + (state.minimized ? ' pw-minimized' : ''));
-  card.setAttribute('aria-label', '人物卡');
-  card.dataset.pinned = String(state.sheetPinned);
-  if (state.sheetWidth) card.style.setProperty('--pw-sheet-width', state.sheetWidth + 'px');
-  if (state.sheetHeight) card.style.setProperty('--pw-sheet-height', state.sheetHeight + 'px');
-  const level = actor.system?.details?.level;
-  const classes = values(actor.classes).map(item => item.name).filter(Boolean).join(' / ');
-  const type = actor.type === 'npc' ? '生物' : [level && level + ' 级', classes || '角色'].filter(Boolean).join(' · ');
-  const title = append(el('div', 'pw-sheet-identity'), el('p', '', type), el('h2', '', actor.name));
-  title.lastChild.title = actor.name;
-  const tools = append(el('div', 'pw-sheet-tools'),
-    button('原生人物卡', () => openNative(), { iconName: 'arrow-up-right-from-square', iconOnly: true, key: 'sheet-native' }),
-    button(state.sheetPinned ? '解锁人物卡尺寸' : '固定人物卡尺寸', () => { state.sheetPinned = !state.sheetPinned; refresh(); }, {
-      iconName: 'thumbtack', iconOnly: true, key: 'sheet-pin', pressed: state.sheetPinned
-    }),
-    button(state.minimized ? '还原人物卡' : '最小化人物卡', () => { state.minimized = !state.minimized; refresh(); }, {
-      iconName: state.minimized ? 'window-maximize' : 'minus', iconOnly: true, key: 'sheet-minimize'
-    }),
-    button('关闭人物卡', () => { state.sheet = ''; focusNext = 'portrait'; refresh(); }, {
-      iconName: 'xmark', iconOnly: true, key: 'sheet-close'
-    }));
-  card.append(append(el('header', 'pw-sheet-header'), image(actor.img, 'pw-sheet-art'), title, tools));
-  if (state.minimized) return card;
-  const nav = el('nav', 'pw-sheet-tabs');
-  nav.setAttribute('aria-label', '人物卡页面');
-  for (const [key, [label, iconName]] of Object.entries(sheetTabs)) {
-    nav.append(button(label, () => openSheet(key), { iconName, pressed: state.sheet === key, key: 'sheet-tab:' + key }));
-  }
-  card.append(nav, append(el('div', 'pw-sheet-body'), ...sheetBody(state.sheet, {
-    ...data, actor, rollMode: state.rollMode, query: state.query, filters: state.filters, setFilter, setRollMode,
-    handle: useRow, star: toggleStar, search: searchInput, openNative, openChat, speed: speedFor(actor),
-    rest: kind => run(subject => restActor(subject, kind, game.user))
-  })));
-  if (!state.sheetPinned) {
-    const handle = el('span', 'pw-resize-sheet');
-    handle.title = '拖拽调整人物卡尺寸';
-    handle.onpointerdown = event => {
-      handle.setPointerCapture(event.pointerId);
-      const { width, height } = card.getBoundingClientRect();
-      const { clientX, clientY, pointerId } = event;
-      handle.onpointermove = move => {
-        if (move.pointerId !== pointerId) return;
-        state.sheetWidth = Math.max(340, Math.min(panel.clientWidth, width + clientX - move.clientX));
-        state.sheetHeight = Math.max(240, Math.min(innerHeight - 178, height + clientY - move.clientY));
-        card.style.setProperty('--pw-sheet-width', state.sheetWidth + 'px');
-        card.style.setProperty('--pw-sheet-height', state.sheetHeight + 'px');
-      };
-      handle.onlostpointercapture = () => { handle.onpointermove = null; };
-    };
-    card.append(handle);
-  }
-  return card;
-}
-
 function render() {
   if (!state.active || game.system?.id !== 'dnd5e' || game.modules.get('bg3-video-hud')?.active) return clear();
   const { selected, selectedToken } = selectedSubject();
@@ -771,8 +715,7 @@ function render() {
   const focused = document.activeElement;
   const focusKey = focused?.dataset.focus;
   const caret = focused?.tagName === 'INPUT' && [focused.selectionStart, focused.selectionEnd];
-  const position = selector => root.querySelector(selector)?.scrollTop ?? 0;
-  const libraryScroll = position('.pw-library-scroll'), sheetScroll = position('.pw-sheet-body');
+  const libraryScroll = root.querySelector('.pw-library-scroll')?.scrollTop ?? 0;
   const { api } = dasStatus();
   const automation = dasCombatState(api, actor, token);
   const data = workspaceRows(actor, layout, localize, api);
@@ -782,14 +725,13 @@ function render() {
     conditions.unshift({ key: 'concentration', name: '专注' });
   }
   const log = actorWorkflows(game.messages, actor, token, canvas.scene?.id);
-  const context = { ...data, conditions, log, automation };
   clearActionPreview(root);
   dock.replaceChildren(renderIdentity(conditions, automation), renderDeck(data), renderTools(layout));
   if (state.popup === 'more') float.replaceChildren(renderMore());
   else if (['library', 'edit', 'global-library'].includes(state.popup)) {
     float.replaceChildren(renderLibrary(data, state.popup === 'edit', state.popup === 'global-library'));
   } else if (state.popup === 'resources' || state.popup === 'combat-log') {
-    float.replaceChildren(renderQuickPanel(context, state.popup === 'resources'));
+    float.replaceChildren(renderQuickPanel({ ...data, log, automation }, state.popup === 'resources'));
   }
   else if (state.popup === 'search') float.replaceChildren(append(el('section', 'pw-popup pw-quick-search'),
     searchInput('quick-search'), button('清空搜索', () => { state.query = ''; state.page = 0; refresh(); }, {
@@ -804,14 +746,9 @@ function render() {
     const popup = renderContext();
     float.replaceChildren(...[popup].filter(Boolean));
   } else float.replaceChildren();
-  panel.replaceChildren(...(state.sheet ? [renderSheet(context)] : []));
   fit();
-  for (const [selector, scroll] of [['.pw-library-scroll', libraryScroll], ['.pw-sheet-body', sheetScroll]]) {
-    const entry = root.querySelector(selector);
-    if (entry && (selector !== '.pw-sheet-body' || !focusKey?.startsWith('sheet-tab:') || focusNext === focusKey)) {
-      entry.scrollTop = scroll;
-    }
-  }
+  const libraryList = root.querySelector('.pw-library-scroll');
+  if (libraryList) libraryList.scrollTop = libraryScroll;
   const restore = focus(focusNext ?? focusKey)
     ?? (focusNext === 'context-attack' ? focus('context-use') ?? focus('context-cancel') : null);
   focusNext = null;

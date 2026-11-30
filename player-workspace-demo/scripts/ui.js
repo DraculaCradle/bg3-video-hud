@@ -103,7 +103,3 @@ export function plainText(html, { secrets = true } = {}) {
   template.content.querySelectorAll(excluded).forEach(node => node.remove());
   return (template.content.textContent ?? '').trim();
 }
-
-export function section(title, ...body) {
-  return append(el('section', 'pw-section'), el('h3', '', title), ...body);
-}

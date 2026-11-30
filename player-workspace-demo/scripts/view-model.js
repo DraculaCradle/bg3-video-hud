@@ -213,9 +213,5 @@ export function workspaceRows(actor, layout, localize, das) {
   };
   const searchable = [...new Map(tabs.flatMap(tab => groups[tab]).map(row => [row.id, row])).values()];
   const economy = Object.fromEntries(economyTabs.map(kind => [kind, searchable.filter(row => row.kind === kind)]));
-  return {
-    items, searchable, economy, groups, resourcePools: resources.pools,
-    inventory: values(actor.items).filter(item => ['Weapons', 'Items'].includes(editableGroupFor(item))
-      && nativeItemVisible(item, actor)),
-  };
+  return { items, searchable, economy, groups, resourcePools: resources.pools };
 }

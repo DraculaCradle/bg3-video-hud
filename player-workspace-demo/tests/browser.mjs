@@ -84,14 +84,15 @@ try {
     assert.equal(await page.locator('#hotbar').evaluate(node => getComputedStyle(node).visibility), 'hidden');
     const party = page.getByRole('region', { name: '组队 HUD' });
     const partyDrag = party.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
-    const partyOverlap = target => target.evaluate(node => {
+    const partyIsClear = node => {
       const a = node.getBoundingClientRect();
-      return [...document.querySelectorAll('#scene-controls, .pw-scene-bar button, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup, .pw-initiative-bar')].some(chrome => {
+      return !node.hidden && ![...document.querySelectorAll('#scene-controls, .pw-scene-bar button, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup, .pw-initiative-bar')].some(chrome => {
         if (!chrome.getClientRects().length || getComputedStyle(chrome).visibility === 'hidden') return false;
         const b = chrome.getBoundingClientRect();
         return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       });
-    });
+    };
+    const partyOverlap = async target => !await target.evaluate(partyIsClear);
     await party.waitFor();
     const startParty = await party.boundingBox();
     const toolsBox = await page.locator('#scene-controls').boundingBox();
@@ -109,7 +110,8 @@ try {
     const composer = await page.locator('#chat-message').boundingBox();
     const toggle = await page.locator('#right-toggle').boundingBox();
     const sidebar = await page.locator('#sidebar').boundingBox();
-    assert(toolsBox.height < 248);
+    assert(await page.locator('#scene-controls > menu').evaluateAll(menus =>
+      menus.every(menu => menu.scrollHeight <= menu.clientHeight)));
     assert(toggle.y + toggle.height > sidebar.height - 12);
     assert.equal(sidebar.y, 0);
     assert.equal(sidebar.x + sidebar.width, width);
@@ -1078,10 +1080,70 @@ try {
     }
     assert.deepEqual(errors, []);
     passed(viewport, '右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD');
+
+    await page.goto(url);
+    await loaded();
+    const leftMenus = page.locator('#scene-controls > menu');
+    await leftMenus.evaluateAll((menus, controls) => {
+      for (const menu of menus) {
+        for (const [label, icon] of controls) {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ui-control';
+          button.setAttribute('aria-label', label);
+          const glyph = document.createElement('i');
+          glyph.className = 'fa-solid fa-' + icon;
+          button.append(glyph);
+          button.onclick = () => { button.dataset.clicked = 'true'; };
+          item.append(button);
+          menu.append(item);
+        }
+      }
+    }, [
+      ['选择', 'arrow-pointer'], ['目标', 'bullseye'], ['测距', 'ruler'],
+      ['绘图', 'pencil'], ['地砖', 'table-cells'], ['墙壁', 'border-all'],
+      ['放置灯光', 'lightbulb'], ['环境音', 'music'], ['放置笔记', 'book'],
+      ['区域', 'shapes'], ['天气', 'cloud'], ['清除标记', 'eraser']
+    ]);
+    const measureTools = () => leftMenus.evaluateAll(menus => menus.map(menu => ({
+      height: menu.getBoundingClientRect().height,
+      bottom: menu.getBoundingClientRect().bottom,
+      scrollHeight: menu.scrollHeight, clientHeight: menu.clientHeight, scrollTop: menu.scrollTop,
+      lastBottom: menu.lastElementChild.getBoundingClientRect().bottom,
+      scrollbarWidth: getComputedStyle(menu).scrollbarWidth
+    })));
+    const fullTools = await measureTools();
+    assert(fullTools.every(menu => menu.height > 248 && menu.scrollHeight <= menu.clientHeight
+      && menu.lastBottom <= menu.bottom && menu.bottom <= height - 16));
+    const denseParty = await party.elementHandle();
+    await page.waitForFunction(partyIsClear, denseParty);
+    await page.screenshot({ path: resolve(artifactDir, 'workspace-tools-' + width + 'x' + height + '.png'),
+      animations: 'disabled', scale: 'css' });
+
+    const shortHeight = 400;
+    await page.setViewportSize({ width, height: shortHeight });
+    const shortTools = await measureTools();
+    assert(shortTools.every(menu => menu.scrollHeight > menu.clientHeight && menu.scrollbarWidth === 'thin'
+      && menu.lastBottom > menu.bottom && menu.bottom <= shortHeight - 16));
+    const lastTool = leftMenus.last().getByRole('button', { name: '清除标记' });
+    await lastTool.click();
+    assert.equal(await lastTool.getAttribute('data-clicked'), 'true');
+    const scrolledTools = await measureTools();
+    assert(scrolledTools[1].scrollTop > 0 && scrolledTools[1].lastBottom <= scrolledTools[1].bottom);
+    await page.waitForFunction(partyIsClear, denseParty);
+    if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'workspace-tools-1280x400.png'),
+      animations: 'disabled', scale: 'css' });
+    await page.setViewportSize({ width, height });
+    const restoredTools = await measureTools();
+    assert.deepEqual(restoredTools, fullTools);
+    assert.deepEqual(errors, []);
+    passed(viewport, '左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD');
+
     results.push({ viewport, spells, categoryCounts, ordinary, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
       sidebarEdges: { expanded: sidebarContent.x + sidebarContent.width, collapsedPanel: closedPanel.x,
         collapsedRailGap: width - closedRail.x - closedRail.width },
-      sceneLayout });
+      sceneLayout, toolbar: { full: fullTools, short: shortTools, scrolled: scrolledTools } });
     await page.close();
   }
   await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({

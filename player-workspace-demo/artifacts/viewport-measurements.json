@@ -356,6 +356,68 @@
         "borderlessTrigger": true,
         "nameEllipsized": true,
         "caretFits": true
+      },
+      "toolbar": {
+        "full": [
+          {
+            "height": 470,
+            "bottom": 530,
+            "scrollHeight": 468,
+            "clientHeight": 468,
+            "scrollTop": 0,
+            "lastBottom": 526,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 439,
+            "bottom": 499,
+            "scrollHeight": 437,
+            "clientHeight": 437,
+            "scrollTop": 0,
+            "lastBottom": 495,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "short": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 468,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 526,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 437,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 495,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "scrolled": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 468,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 526,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 437,
+            "clientHeight": 322,
+            "scrollTop": 115,
+            "lastBottom": 380,
+            "scrollbarWidth": "thin"
+          }
+        ]
       }
     },
     {
@@ -718,6 +780,68 @@
         "borderlessTrigger": true,
         "nameEllipsized": true,
         "caretFits": true
+      },
+      "toolbar": {
+        "full": [
+          {
+            "height": 470,
+            "bottom": 530,
+            "scrollHeight": 468,
+            "clientHeight": 468,
+            "scrollTop": 0,
+            "lastBottom": 526,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 439,
+            "bottom": 499,
+            "scrollHeight": 437,
+            "clientHeight": 437,
+            "scrollTop": 0,
+            "lastBottom": 495,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "short": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 468,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 526,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 437,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 495,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "scrolled": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 468,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 526,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 437,
+            "clientHeight": 322,
+            "scrollTop": 115,
+            "lastBottom": 380,
+            "scrollbarWidth": "thin"
+          }
+        ]
       }
     }
   ]

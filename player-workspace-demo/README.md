@@ -1,4 +1,4 @@
-# 战术工作台 · Demo v0.2.13
+# 战术工作台 · Demo v0.2.14
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v0.2.13 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.13.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v0.2.14 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.14.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
@@ -27,6 +27,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 - 画布左上从下拉菜单切换场景。长名称在导航条内省略，在下拉列表中完整显示。楼层分段器用羊皮纸笔刷标记当前楼层，层叠图标循环切换。切换调用 Foundry 的场景接口。
 - 模组随包提供 Cinzel、Inter 和 Noto Serif SC 常用简体字子集，以及 Lucide 线框图标。罕用字由设备的字体补齐，许可文件随包提供。
 - 右侧面板展开时贴右边缘，收起后页签栏右侧留出 12 px。聊天标题栏提供人物卡、弹出窗口和原生管理按钮。消息模式、D20 至 D4 快捷骰、格式工具和发送按钮位于底部，消息和掷骰由 Foundry 原生聊天处理。720p 和 1080p 下输入正文区高 128 px。
+- 左侧工具栏按按钮数量展开。窗口高度不足以显示完整列表时，超出的工具列独立滚动，组队 HUD 和行动栏按可见区域避让。
 - 画布四周有黑色渐变，组队 HUD、行动栏与顶部战斗 HUD 使用透明底。受控且有权限的 Token 优先。Alt+W 可关闭工作台及主题，恢复原生配色、玩家列表和快捷栏。
 - 在「更多操作 → 编辑收藏与攻击附加」标记能力和触发时机。攻击附加面板显示可见的攻击和目标供核对。未启用 DAS 时，可经 GM 确认后调用原生活动。
 - 检定使用原生掷骰窗口，资源池的再充能沿用原生方法。擒抱／推撞优先使用角色持有的 2024 原生徒手打击活动，其余通用动作提供对应的 GM 裁定提示。

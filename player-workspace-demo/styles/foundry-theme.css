@@ -1,4 +1,8 @@
 /* Theme the native UI in place. Foundry continues to own the controls and editor. */
+body.pw-workspace-theme {
+  --pw-controls-top: 60px;
+}
+
 body.pw-workspace-theme #controls {
   background-color: var(--pw-surface);
   color: var(--pw-text);
@@ -34,7 +38,7 @@ body.pw-workspace-theme #sidebar :is(#settings h2, #settings h4, .directory-head
 }
 
 body.pw-workspace-theme #ui-left #ui-left-column-1 {
-  --pw-left-offset: calc(60px / var(--ui-scale, 1) - 16px);
+  --pw-left-offset: calc(var(--pw-controls-top) / var(--ui-scale, 1) - 16px);
   margin-block-start: var(--pw-left-offset);
   height: calc(100% - var(--pw-left-offset));
 }
@@ -51,7 +55,7 @@ body.pw-workspace-theme #scene-controls {
 body.pw-workspace-theme #scene-controls > menu {
   box-sizing: border-box;
   height: auto;
-  max-height: min(248px, calc(38dvh / var(--ui-scale, 1)));
+  max-height: max(0px, calc((100dvh - var(--pw-controls-top) - 16px) / var(--ui-scale, 1)));
   align-self: flex-start;
   flex: none;
   flex-flow: column nowrap;
@@ -64,7 +68,8 @@ body.pw-workspace-theme #scene-controls > menu {
   background: var(--pw-surface);
   border: 1px solid var(--pw-line);
   border-radius: 10px;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pw-line-strong) transparent;
 }
 
 body.pw-workspace-theme #scene-controls > menu:empty { display: none; }

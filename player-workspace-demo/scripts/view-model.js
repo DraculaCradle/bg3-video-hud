@@ -220,7 +220,8 @@ export function workspaceRows(actor, layout, localize, das) {
   const groups = {
     Favorites: items.filter(row => row.pinned),
     Weapons: [...weapons, weapon],
-    Spells: items.filter(row => row.spell),
+    Spells: items.filter(row => row.spell).sort((a, b) => a.level - b.level
+      || a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id)),
     Features: items.filter(row => row.group === 'Features' && (row.active || row.linked)),
     Resources: resources.actions,
     Utility: utilityRows(),

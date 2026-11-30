@@ -36,6 +36,7 @@
     "styles/foundry-theme.css",
     "styles/scene-control-icons.css",
     "styles/sidebar-icons.css",
-    "styles/party.css"
+    "styles/party.css",
+    "styles/actor-sheet.css"
   ]
 }

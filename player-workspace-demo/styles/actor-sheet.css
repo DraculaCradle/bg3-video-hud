@@ -1,0 +1,150 @@
+/* Use the native dnd5e sheet, including its layout, visibility rules and controls. */
+body.pw-workspace-theme:not(.dnd5e-flag-high-contrast) .dnd5e2.sheet.actor:not(.dnd5e-flag-high-contrast) {
+  color-scheme: dark;
+  --background: var(--pw-field);
+  --color-text-primary: var(--pw-text);
+  --color-text-secondary: var(--pw-muted);
+  --color-text-tertiary: var(--pw-muted);
+  --color-text-emphatic: var(--pw-parchment);
+  --color-text-title: var(--pw-accent);
+  --dnd5e-application-background: var(--pw-field);
+  --dnd5e-color-parchment: var(--pw-field);
+  --dnd5e-color-card: var(--pw-surface-raised);
+  --dnd5e-color-gold: var(--pw-accent);
+  --dnd5e-background-card: var(--pw-surface-raised);
+  --dnd5e-background-parchment: var(--pw-field);
+  --dnd5e-background-alt-1: var(--pw-hover);
+  --dnd5e-background-alt-2: var(--pw-surface-raised);
+  --dnd5e-border-gold: 1px solid var(--pw-line-strong);
+  --dnd5e-border-separator-faint: 1px solid var(--pw-line);
+  --dnd5e-inventory-border: 1px solid var(--pw-line);
+  --dnd5e-font-roboto-slab: var(--pw-display);
+  --dnd5e-font-modesto: var(--pw-caps);
+  --dnd5e-heading-3-color: var(--pw-accent);
+  --dnd5e-card-header-1: #2a241c;
+  --dnd5e-card-header-2: var(--pw-surface-raised);
+  --dnd5e-ability-mod-color: var(--pw-parchment);
+  --dnd5e-color-hp-1: #9f3833;
+  --dnd5e-color-hp-2: #c86452;
+  --dnd5e-color-hd-1: #725b31;
+  --dnd5e-color-hd-2: var(--pw-accent);
+  --meter-background: #0d0c0a;
+  --pill-background-color: var(--pw-hover);
+  --pill-border: 1px solid var(--pw-line);
+  --filter-control-color: var(--pw-muted);
+  --filter-control-active-color: var(--pw-accent);
+  --item-control-interactive-color: var(--pw-muted);
+  background: var(--pw-field);
+  border-color: var(--pw-line-strong);
+  color: var(--pw-text);
+
+  &.character {
+    --dnd5e-character-background-content: "";
+    --dnd5e-character-background-image: radial-gradient(ellipse at 24% 0%, rgb(207 169 98 / .22), transparent 72%);
+    --dnd5e-character-header-image: none;
+    --dnd5e-character-body-image: none;
+    --dnd5e-ability-tab: radial-gradient(ellipse at 50% 28%, #30281e, #181613 75%);
+
+    & > .window-content::before { pointer-events: none; opacity: 1; }
+    & .ability-score::before { border-radius: 9px; border: 1px solid var(--pw-line-strong); }
+  }
+
+  & > .window-header {
+    color: var(--pw-parchment);
+    font-family: var(--pw-display);
+  }
+
+  & > .window-header :is(.header-button, .pseudo-header-button) {
+    color: var(--pw-parchment);
+    background: rgb(10 9 8 / .84);
+  }
+
+  & > .window-content { background: var(--pw-field); color: var(--pw-text); }
+  & .sheet-header { border-bottom: 1px solid var(--pw-line); }
+  & .sheet-header .document-name { color: var(--pw-parchment); font-family: var(--pw-display); }
+
+  & nav.tabs > .item {
+    color: var(--pw-parchment);
+    --icon-fill: var(--pw-parchment);
+    font-family: var(--pw-display);
+  }
+
+  & nav.tabs > .item:is(.active, :hover) {
+    color: var(--pw-ink);
+    --icon-fill: var(--pw-ink);
+    background: var(--pw-parchment-wash);
+    border-radius: 4px 8px 5px 7px;
+    text-shadow: none;
+  }
+
+  & .items-section .items-header { font-family: var(--pw-display); color: var(--pw-parchment); }
+  & .tab[data-tab="inventory"] .top :is(.encumbrance, .containers .container) { border-color: var(--pw-line-strong); }
+  & .encumbrance .meter.progress::before { background: linear-gradient(90deg, #665031, #a88448); }
+  & .meter.hit-points > .tmp { background: rgb(92 132 156 / .18); border-inline-start-color: var(--pw-astral); }
+
+  & :is(input[type="text"], input[type="number"], input[type="search"], select, textarea, item-list-controls search) {
+    --input-text-color: var(--pw-text);
+    --input-placeholder-color: var(--pw-muted);
+    --input-background-color: var(--pw-field);
+    --input-border-color: var(--pw-line-strong);
+    --color-select-option-bg: var(--pw-field);
+  }
+
+  & item-list-controls search {
+    background: var(--pw-field);
+    border-color: var(--pw-line-strong);
+  }
+
+  & .spells-list .pips[data-prop^="system.spells."] {
+    background: var(--pw-field);
+    border: 1px solid var(--pw-line);
+    border-radius: 99px;
+    padding-inline: 3px;
+
+    & .pip { position: relative; filter: none; }
+    & .pip > dnd5e-icon { opacity: 0; }
+    & .pip::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      width: 9px;
+      height: 9px;
+      border: 1px solid var(--pw-line-strong);
+      border-radius: 50%;
+      background: #0a0908;
+      box-shadow: inset 0 1px 2px #000;
+      pointer-events: none;
+    }
+    & .pip[aria-pressed="true"]::after {
+      border-color: var(--pw-accent);
+      background: radial-gradient(circle at 35% 30%, #fff4d6, #d8b56c 56%, #8c6b2f);
+      box-shadow: 0 0 5px rgb(207 169 98 / .4);
+    }
+    & .pip.tmp[aria-pressed="true"]::after {
+      border-color: var(--pw-astral);
+      background: radial-gradient(circle at 35% 30%, #d5e7f1, #7295ad 58%, #365569);
+    }
+  }
+
+  & .pips[data-prop="system.attributes.exhaustion"] .pip:not(.death) {
+    position: relative;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 50% 0 auto;
+      translate: 0 -50%;
+      height: 7px;
+      border: 1px solid var(--pw-line-strong);
+      border-radius: 99px;
+      background: #0a0908;
+      pointer-events: none;
+    }
+    &[aria-pressed="true"]::after { background: linear-gradient(90deg, #9f3833, #c86452); }
+    &:not(:disabled):is(:hover, :focus-visible)::after { border-color: var(--pw-accent); }
+  }
+}

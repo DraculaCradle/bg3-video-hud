@@ -561,10 +561,15 @@ try {
       if (i !== pages - 1) await key('next').click();
     }
     assert.equal(visibleIds.size, spells);
+    const expectedSpellOrder = await page.evaluate(() => [...fixture.mage.items.values()]
+      .filter(item => /^spell-\d+$/.test(item.id))
+      .sort((a, b) => a.system.level - b.system.level || a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id))
+      .map(item => 'tile:' + item.id));
+    assert.deepEqual([...visibleIds], expectedSpellOrder, 'Spell levels and same-level names stay ordered across page boundaries');
     assert(await key('next').isDisabled());
     await hud.locator('.pw-tile').first().press('PageUp');
     assert.equal(await key('next').isEnabled(), true);
-    passed(viewport, '八个分类、随内容调整行动栏宽度、动态分页遍历 ' + spells + ' 个法术');
+    passed(viewport, '八个分类、随内容调整行动栏宽度、按环级和名称分页遍历 ' + spells + ' 个法术');
 
     await page.locator('#left-toggle').click();
     await mapIcon(page.locator('#left-toggle'), 'panel-left-close');

@@ -89,10 +89,13 @@ try {
     });
     const chatBorder = await panelBorder();
     assert.deepEqual(chatBorder.slice(0, 4), ['1px', 'solid', 'rgba(229, 217, 191, 0.12)', '12px']);
-    const mapIcon = async (button, svg) => assert(await button.locator('i').evaluate((glyph, file) => {
-      const style = getComputedStyle(glyph);
-      return style.maskImage.includes('/icons/' + file + '.svg') && style.width === '14px' && style.height === '14px';
-    }, svg));
+    const mapIcon = async (button, svg) => assert(await button.evaluate((node, file) => {
+      const style = getComputedStyle(node, '::before');
+      return style.content === '""' && style.maskImage.includes('/icons/' + file + '.svg')
+        && style.width === '14px' && style.height === '14px'
+        && style.backgroundColor === getComputedStyle(node).color
+        && [...node.querySelectorAll('i, svg')].every(glyph => getComputedStyle(glyph).display === 'none');
+    }, svg), 'Expected one Lucide glyph: ' + svg);
     await mapIcon(page.locator('#scene-controls [data-control="tokens"]'), 'move');
     await mapIcon(page.locator('#scene-controls [data-control="tiles"]'), 'layers');
     await mapIcon(page.locator('#scene-controls [data-tool="ruler"]'), 'ruler');
@@ -1071,10 +1074,31 @@ try {
     const nextTurn = initiative.getByRole('button', { name: '下一回合' });
     const previousTurn = initiative.getByRole('button', { name: '上一回合' });
     const endCombat = initiative.getByRole('button', { name: '结束战斗' });
+    const turnCentered = (id, screenCenter = width === 1920) => page.waitForFunction(([id, screenCenter]) => {
+      const current = document.querySelector('.pw-init-slot[aria-current="true"]');
+      if (current?.dataset.combatantId !== id) return false;
+      const portrait = current.querySelector('.pw-init-portrait').getBoundingClientRect();
+      const rail = current.parentElement.getBoundingClientRect();
+      const center = portrait.left + portrait.width / 2;
+      return Math.abs(center - rail.left - rail.width / 2) < 1.5
+        && (!screenCenter || Math.abs(center - innerWidth / 2) < 1.5);
+    }, [id, screenCenter]);
+    const roundSeam = () => initiative.locator('.pw-init-slot[data-round-start]').evaluate(first => {
+      const divider = getComputedStyle(first, '::before');
+      const { turns } = game.combat;
+      return first.dataset.combatantId === turns[0].id
+        && first.previousElementSibling?.dataset.combatantId === turns.at(-1).id
+        && divider.width === '1px' && parseFloat(divider.height) > 30;
+    });
+    const rollingTurn = () => page.waitForFunction(() => document.getAnimations().some(animation => {
+      return animation.effect?.target?.classList.contains('pw-init-slot')
+        && animation.effect.getKeyframes().some(frame => frame.transform?.startsWith('translateX'));
+    }));
     const rollFamiliar = initiative.getByRole('button', { name: '为灰羽 · 魔宠投掷先攻' });
     await page.goto(url + '&initiative=setup');
     await initiative.waitFor();
     assert.equal(await initiative.locator('.pw-init-round-number').innerText(), '0');
+    assert.equal(await initiative.locator('.pw-init-slot[data-round-start], .pw-init-slot[aria-current="true"]').count(), 0);
     assert(await nextTurn.isDisabled());
     assert(await previousTurn.isDisabled());
     assert.equal(await endCombat.count(), 0);
@@ -1119,7 +1143,8 @@ try {
     }));
     const firstInitiative = initiative.locator('.pw-init-slot').first();
     const mageSlot = initiative.locator('[data-combatant-id="combatant-mage"]');
-    assert.equal(await mageSlot.getAttribute('aria-current'), 'true');
+    await turnCentered('combatant-mage');
+    assert(await roundSeam());
     const portraitBox = await mageSlot.locator('.pw-init-portrait').boundingBox();
     const scoreBox = await mageSlot.locator('.pw-init-score').boundingBox();
     assert(scoreBox.y >= portraitBox.y + portraitBox.height);
@@ -1161,6 +1186,9 @@ try {
     await page.mouse.move(width * .46, 175);
     await page.screenshot({ path: resolve(artifactDir, 'workspace-initiative-' + width + 'x' + height + '.png'),
       animations: 'disabled', scale: 'css' });
+    if (width === 1280) await initiative.screenshot({
+      path: resolve(artifactDir, 'workspace-initiative-carousel.png'), animations: 'disabled'
+    });
     await initiative.getByRole('button', { name: '取消战败标记 · 中庭石卫' }).click();
     await initiative.getByRole('button', { name: '标记战败 · 中庭石卫' }).waitFor();
     assert.equal((await calls('toggleStatusEffect')).at(-1).active, false);
@@ -1169,9 +1197,43 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-focus="end-turn"]')?.disabled);
     assert.equal((await calls('nextTurn')).length, 1);
     await page.evaluate(() => fixture.cancel());
-    await page.waitForFunction(() => document.querySelector('.pw-init-slot.current')?.dataset.combatantId !== 'combatant-mage');
+    await rollingTurn();
+    const secondId = await page.evaluate(() => game.combat.turns[1].id);
+    await turnCentered(secondId);
     await previousTurn.click();
-    await page.waitForFunction(() => document.querySelector('.pw-init-slot.current')?.dataset.combatantId === 'combatant-mage');
+    await rollingTurn();
+    await turnCentered('combatant-mage');
+    const lastId = await page.evaluate(() => game.combat.turns.at(-1).id);
+    await previousTurn.click();
+    await turnCentered(lastId);
+    assert.equal(await initiative.locator('.pw-init-round-number').innerText(), '2');
+    assert(await roundSeam());
+    await nextTurn.click();
+    await rollingTurn();
+    await turnCentered('combatant-mage');
+    assert.equal(await initiative.locator('.pw-init-round-number').innerText(), '3');
+    assert(await roundSeam());
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await nextTurn.click();
+    await turnCentered(secondId);
+    assert.equal(await initiative.locator('.pw-init-slot').evaluateAll(slots =>
+      slots.flatMap(slot => slot.getAnimations()).length), 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    await page.evaluate(() => {
+      const guard = game.combat.turns.find(entry => entry.id === 'combatant-guard');
+      for (let i = 0; i < 13; i++) game.combat.turns.push({ ...guard, id: 'extra-' + i });
+      fixture.emit('updateCombat', game.combat);
+    });
+    await initiative.locator('[data-combatant-id="extra-12"]').waitFor();
+    await page.setViewportSize({ width: 853, height: 480 });
+    await turnCentered(secondId, false);
+    assert(await initiative.locator('.pw-init-track').evaluate(track => track.scrollWidth > track.clientWidth));
+    await nextTurn.click();
+    await turnCentered('combatant-guard', false);
+    await page.setViewportSize({ width, height });
+    await turnCentered('combatant-guard', false);
     page.once('dialog', dialog => dialog.dismiss());
     await endCombat.click();
     await initiative.waitFor();
@@ -1180,7 +1242,7 @@ try {
     await initiative.waitFor({ state: 'detached' });
     assert.equal((await calls('endCombat')).length, 2);
     assert.deepEqual(errors, []);
-    passed(viewport, 'V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认');
+    passed(viewport, '顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作');
 
     const longName = '雨后修道院北翼与旧钟塔地下回廊连通区第四幕WestWatchGalleryUpperWalkway20261130';
     await page.goto(url + '&active-scene-name=' + encodeURIComponent(longName));
@@ -1242,7 +1304,59 @@ try {
 
     await page.goto(url);
     await loaded();
+    const sceneControls = page.locator('#scene-controls');
     const leftMenus = page.locator('#scene-controls > menu');
+    const screenshotLayerIcons = [
+      ['tokens', 'user-large', 'move'], ['tiles', 'cubes', 'layers'], ['drawings', 'pencil', 'pen-tool'],
+      ['walls', 'block-brick', 'brick-wall'], ['lighting', 'lightbulb', 'flame'], ['sounds', 'music', 'volume-2'],
+      ['regions', 'game-board', 'shapes'], ['notes', 'bookmark', 'bookmark']
+    ];
+    const screenshotToolIcons = [
+      ['select', 'expand', 'mouse-pointer'], ['target', 'bullseye', 'crosshair'], ['ruler', 'ruler', 'ruler'],
+      ['unconstrainedMovement', 'ghost', 'hand'], ['das-theater', 'masks-theater', 'drama'],
+      ['das-climb', 'person-running', 'footprints'], ['das-group-roll', 'dice-d20', 'dices'],
+      ['das-gm-queue', 'list-check', 'list-checks'], ['das-combat-launch', 'swords', 'swords']
+    ];
+    await leftMenus.evaluateAll((menus, iconColumns) => {
+      for (const [index, menu] of menus.entries()) {
+        const layer = index === 0;
+        const type = layer ? 'control' : 'tool';
+        menu.innerHTML = iconColumns[index].map(([id, icon], position) => {
+          const pressed = ['tokens', 'select', 'das-climb'].includes(id);
+          const attributes = `type="button" data-action="${type}" data-${type}="${id}" aria-label="${id}" aria-pressed="${pressed}"`;
+          const classes = `ui-control ${layer ? 'layer' : 'tool'}`;
+          const glyph = `fa-solid fa-${icon}`;
+          if (position % 3 === 0) return `<li><button class="${classes} ${glyph}" ${attributes}></button></li>`;
+          const art = position % 3 === 1 ? `<i class="${glyph}" inert></i>`
+            : `<div><svg data-icon="${icon}" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16"/></svg></div>`;
+          return `<li><button class="${classes}" ${attributes}>${art}</button></li>`;
+        }).join('');
+      }
+      Hooks.callAll('renderSceneControls');
+    }, [screenshotLayerIcons, screenshotToolIcons]);
+    for (const [id, , glyph] of [...screenshotLayerIcons, ...screenshotToolIcons]) {
+      await mapIcon(sceneControls.getByRole('button', { name: id, exact: true }), glyph);
+    }
+    if (width === 1280) await sceneControls.screenshot({
+      path: resolve(artifactDir, 'workspace-scene-control-icons.png'), animations: 'disabled'
+    });
+    const queue = sceneControls.getByRole('button', { name: 'das-gm-queue' });
+    await page.addStyleTag({ content: '#scene-controls [data-tool="das-gm-queue"].das-queue-waiting::after { content: attr(data-count); }' });
+    await queue.evaluate(node => {
+      node.classList.add('das-queue-waiting');
+      node.dataset.count = '3';
+    });
+    assert.equal(await queue.evaluate(node => getComputedStyle(node, '::after').content), '"3"');
+    const select = sceneControls.getByRole('button', { name: 'select', exact: true });
+    const authored = sceneControls.getByRole('button', { name: 'tiles', exact: true }).locator('i');
+    await page.keyboard.press('Alt+w');
+    await dock.waitFor({ state: 'detached' });
+    assert(await select.evaluate(node => getComputedStyle(node, '::before').content.length > 2));
+    assert(await authored.evaluate(node => getComputedStyle(node).display !== 'none'));
+    await page.keyboard.press('Alt+w');
+    await loaded();
+    await mapIcon(select, 'mouse-pointer');
+
     await leftMenus.evaluateAll((menus, controls) => {
       for (const menu of menus) {
         for (const [label, icon] of controls) {
@@ -1259,12 +1373,18 @@ try {
           menu.append(item);
         }
       }
+      menus[1].insertAdjacentHTML('beforeend', '<li><button type="button" data-action="tool" data-tool="legacy-combat" aria-label="旧版战斗工具"><div><svg data-icon="swords" aria-hidden="true"></svg></div></button></li>');
+      Hooks.callAll('renderSceneControls');
     }, [
-      ['选择', 'arrow-pointer'], ['目标', 'bullseye'], ['测距', 'ruler'],
-      ['绘图', 'pencil'], ['地砖', 'table-cells'], ['墙壁', 'border-all'],
+      ['地砖', 'table-cells'], ['墙壁', 'border-all'],
       ['放置灯光', 'lightbulb'], ['环境音', 'music'], ['放置笔记', 'book'],
       ['区域', 'shapes'], ['天气', 'cloud'], ['清除标记', 'eraser']
     ]);
+    const legacy = sceneControls.getByRole('button', { name: '旧版战斗工具' });
+    await mapIcon(legacy, 'swords');
+    await legacy.evaluate(node => node.closest('li').remove());
+    const unknown = leftMenus.last().getByRole('button', { name: '天气' });
+    assert(await unknown.locator('i').evaluate(node => getComputedStyle(node).display !== 'none'));
     const measureTools = () => leftMenus.evaluateAll(menus => menus.map(menu => ({
       height: menu.getBoundingClientRect().height,
       bottom: menu.getBoundingClientRect().bottom,
@@ -1297,7 +1417,7 @@ try {
     const restoredTools = await measureTools();
     assert.deepEqual(restoredTools, fullTools);
     assert.deepEqual(errors, []);
-    passed(viewport, '左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD');
+    passed(viewport, '两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让');
 
     await page.goto(url + '&party-resources=1');
     await loaded();

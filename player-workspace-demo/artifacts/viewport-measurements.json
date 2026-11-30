@@ -34,9 +34,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 916,
@@ -82,9 +82,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 916,
@@ -130,9 +130,9 @@
           "x": 12,
           "y": 60,
           "width": 163,
-          "height": 123,
+          "height": 102,
           "right": 175,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 916,
@@ -178,9 +178,9 @@
           "x": 12,
           "y": 60,
           "width": 163,
-          "height": 123,
+          "height": 102,
           "right": 175,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1222,
@@ -226,9 +226,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 916,
@@ -281,9 +281,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 916,
@@ -329,9 +329,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 916,
@@ -408,21 +408,21 @@
       "toolbar": {
         "full": [
           {
-            "height": 495,
-            "bottom": 555,
-            "scrollHeight": 493,
-            "clientHeight": 493,
+            "height": 516.53125,
+            "bottom": 576.53125,
+            "scrollHeight": 515,
+            "clientHeight": 515,
             "scrollTop": 0,
-            "lastBottom": 549,
+            "lastBottom": 570.53125,
             "scrollbarWidth": "thin"
           },
           {
-            "height": 457,
-            "bottom": 517,
-            "scrollHeight": 455,
-            "clientHeight": 455,
+            "height": 547.53125,
+            "bottom": 607.53125,
+            "scrollHeight": 546,
+            "clientHeight": 546,
             "scrollTop": 0,
-            "lastBottom": 511,
+            "lastBottom": 601.53125,
             "scrollbarWidth": "thin"
           }
         ],
@@ -430,19 +430,19 @@
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 493,
+            "scrollHeight": 515,
             "clientHeight": 322,
             "scrollTop": 0,
-            "lastBottom": 549,
+            "lastBottom": 570.53125,
             "scrollbarWidth": "thin"
           },
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 455,
+            "scrollHeight": 546,
             "clientHeight": 322,
             "scrollTop": 0,
-            "lastBottom": 511,
+            "lastBottom": 601.53125,
             "scrollbarWidth": "thin"
           }
         ],
@@ -450,19 +450,19 @@
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 493,
+            "scrollHeight": 515,
             "clientHeight": 322,
             "scrollTop": 0,
-            "lastBottom": 549,
+            "lastBottom": 570.53125,
             "scrollbarWidth": "thin"
           },
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 455,
+            "scrollHeight": 546,
             "clientHeight": 322,
-            "scrollTop": 133,
-            "lastBottom": 378,
+            "scrollTop": 224,
+            "lastBottom": 377.53125,
             "scrollbarWidth": "thin"
           }
         ]
@@ -499,9 +499,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1556,
@@ -547,9 +547,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1556,
@@ -595,9 +595,9 @@
           "x": 12,
           "y": 60,
           "width": 163,
-          "height": 123,
+          "height": 102,
           "right": 175,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1556,
@@ -643,9 +643,9 @@
           "x": 12,
           "y": 60,
           "width": 163,
-          "height": 123,
+          "height": 102,
           "right": 175,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1862,
@@ -691,9 +691,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1556,
@@ -746,9 +746,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1556,
@@ -801,9 +801,9 @@
           "x": 12,
           "y": 60,
           "width": 84,
-          "height": 123,
+          "height": 102,
           "right": 96,
-          "bottom": 183
+          "bottom": 162
         },
         "right": {
           "x": 1556,
@@ -880,21 +880,21 @@
       "toolbar": {
         "full": [
           {
-            "height": 495,
-            "bottom": 555,
-            "scrollHeight": 493,
-            "clientHeight": 493,
+            "height": 516.53125,
+            "bottom": 576.53125,
+            "scrollHeight": 515,
+            "clientHeight": 515,
             "scrollTop": 0,
-            "lastBottom": 549,
+            "lastBottom": 570.53125,
             "scrollbarWidth": "thin"
           },
           {
-            "height": 457,
-            "bottom": 517,
-            "scrollHeight": 455,
-            "clientHeight": 455,
+            "height": 547.53125,
+            "bottom": 607.53125,
+            "scrollHeight": 546,
+            "clientHeight": 546,
             "scrollTop": 0,
-            "lastBottom": 511,
+            "lastBottom": 601.53125,
             "scrollbarWidth": "thin"
           }
         ],
@@ -902,19 +902,19 @@
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 493,
+            "scrollHeight": 515,
             "clientHeight": 322,
             "scrollTop": 0,
-            "lastBottom": 549,
+            "lastBottom": 570.53125,
             "scrollbarWidth": "thin"
           },
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 455,
+            "scrollHeight": 546,
             "clientHeight": 322,
             "scrollTop": 0,
-            "lastBottom": 511,
+            "lastBottom": 601.53125,
             "scrollbarWidth": "thin"
           }
         ],
@@ -922,19 +922,19 @@
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 493,
+            "scrollHeight": 515,
             "clientHeight": 322,
             "scrollTop": 0,
-            "lastBottom": 549,
+            "lastBottom": 570.53125,
             "scrollbarWidth": "thin"
           },
           {
             "height": 324,
             "bottom": 384,
-            "scrollHeight": 455,
+            "scrollHeight": 546,
             "clientHeight": 322,
-            "scrollTop": 133,
-            "lastBottom": 378,
+            "scrollTop": 224,
+            "lastBottom": 377.53125,
             "scrollbarWidth": "thin"
           }
         ]

@@ -1,39 +1,34 @@
 > check
 > for file in scripts/*.js tests/*.js tests/*.mjs tests/fixture/*.js; do node --check "$file" || exit; done
 
-npm notice
-npm notice New major version of npm available! 11.19.1 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
 
 > test
 > node --test tests/*.test.js
 
-✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (1.90079ms)
-✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (2.759158ms)
-✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (1.461067ms)
-✔ DAS content determines workflow without localized name matching, and works for passive entries (2.362026ms)
-✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (1.182867ms)
-✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (6.12614ms)
-✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (9.183969ms)
-✔ the install manifest declares support for both requested dnd5e patch versions (17.980122ms)
-✔ ammunition counters follow the native weapon options and ignore hidden stock (1.97009ms)
-✔ an activity cannot bypass native visibility, ownership or manual eligibility (2.337543ms)
-✔ shared passive resource pool and its consuming activity remain separate rows (3.035687ms)
-✔ recharge uses current native recharge API and refuses a stale cooldown (0.56838ms)
-✔ checks use prepared native values and do not call actors without ownership (1.052528ms)
-✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.213209ms)
-✔ native chat origin links older rolls and preserves independent usage records (0.619494ms)
-✔ old layout data and queued writes keep per-actor favorites and settings (5.109168ms)
-✔ party resources prefer the named native pools and use legacy counters only as a fallback (6.824986ms)
-✔ party placement avoids the toolbar and drawer with the full roster (0.616632ms)
-✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (0.267739ms)
-✔ temporary HP stays separate from normal health (22.551787ms)
-✔ zero HP with temp HP is not shown as healed (0.705911ms)
-✔ large spell library, filters and independent action modes (1.658618ms)
-✔ owned actor item groups use real documents (3.125974ms)
-✔ action cost and attack-linked timing are independent classifications (0.644482ms)
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (2.228264ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (2.184639ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (0.651612ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (2.239688ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.888343ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (3.693763ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (2.249923ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (48.065716ms)
+✔ ammunition counters follow the native weapon options and ignore hidden stock (4.536712ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (3.450638ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (3.192924ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.740185ms)
+✔ checks use prepared native values and do not call actors without ownership (1.38733ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.03482ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.674544ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (1.6585ms)
+✔ party resources prefer the named native pools and use legacy counters only as a fallback (3.43428ms)
+✔ party placement avoids the toolbar and drawer with the full roster (0.597402ms)
+✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (7.777387ms)
+✔ temporary HP stays separate from normal health (1.176093ms)
+✔ zero HP with temp HP is not shown as healed (0.219422ms)
+✔ large spell library, filters and independent action modes (0.727625ms)
+✔ owned actor item groups use real documents (6.57207ms)
+✔ action cost and attack-linked timing are independent classifications (0.320985ms)
 ℹ tests 24
 ℹ suites 0
 ℹ pass 24
@@ -41,23 +36,13 @@ npm notice
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1376.485375
-npm notice
-npm notice New major version of npm available! 11.19.1 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
+ℹ duration_ms 1389.512127
 
 > package
 > python3 tests/package.py
 
-player-workspace-demo-foundry-v0.2.19.zip: 78 files, 2918526 bytes
-player-workspace-demo-v0.2.19.zip: 78 files, 2921958 bytes
-npm notice
-npm notice New major version of npm available! 11.19.1 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
+player-workspace-demo-foundry-v0.2.20.zip: 80 files, 2920661 bytes
+player-workspace-demo-v0.2.20.zip: 80 files, 2924181 bytes
 
 > test:browser
 > node tests/browser.mjs
@@ -72,9 +57,9 @@ PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载�
 PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
-PASS 1280×720 · V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认
+PASS 1280×720 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
 PASS 1280×720 · 右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD
-PASS 1280×720 · 左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD
+PASS 1280×720 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1280×720 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1280×720 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
 PASS 1920×1080 · 八个分类、随内容调整行动栏宽度、动态分页遍历 200 个法术
@@ -86,16 +71,11 @@ PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载�
 PASS 1920×1080 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1920×1080 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1920×1080 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
-PASS 1920×1080 · V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认
+PASS 1920×1080 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
 PASS 1920×1080 · 右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD
-PASS 1920×1080 · 左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD
+PASS 1920×1080 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1920×1080 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1920×1080 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
-npm notice
-npm notice New major version of npm available! 11.19.1 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
 
 > test:browser
 > node tests/browser.mjs
@@ -110,9 +90,9 @@ PASS 1280×720 · 探索和战斗显示、截图、无控制台与资源加载�
 PASS 1280×720 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1280×720 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1280×720 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
-PASS 1280×720 · V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认
+PASS 1280×720 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
 PASS 1280×720 · 右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD
-PASS 1280×720 · 左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD
+PASS 1280×720 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1280×720 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1280×720 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
 PASS 1920×1080 · 八个分类、随内容调整行动栏宽度、动态分页遍历 200 个法术
@@ -124,16 +104,11 @@ PASS 1920×1080 · 探索和战斗显示、截图、无控制台与资源加载�
 PASS 1920×1080 · DAS 预算、真实 API 形状的移动读数、攻击附加、仪式及取消去重
 PASS 1920×1080 · DAS 辅助档限制及 Midi-QOL 共存时降级
 PASS 1920×1080 · Foundry 按钮限制、四条能力库、玩家悬浮提示、详情、行动消耗分组和独立入口
-PASS 1920×1080 · V5 顶部先攻条：准备阶段和可见权限、原生掷骰与定位、编辑重排、战败与战斗确认
+PASS 1920×1080 · 顶部先攻条：当前居中、横移与首尾分隔、窄窗与减少动态效果、原生战斗权限与操作
 PASS 1920×1080 · 右栏无缝展开和完全收起、长场景名与等高楼层、全局渐变和透明 HUD
-PASS 1920×1080 · 左侧工具栏完整展开、短窗口滚动条和末项可点击、调整窗口后恢复并避开组队 HUD
+PASS 1920×1080 · 两列 17 个 Lucide 图标、原生与 DAS 状态、关闭主题还原图标、短窗口滚动与组队 HUD 避让
 PASS 1920×1080 · 设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新
 PASS 1920×1080 · 圆形徽标居中叠在武器图标底边，远近战名称对齐，弹药消耗和移除后刷新
-npm notice
-npm notice New major version of npm available! 11.19.1 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
 
 853×480 V14.371 native CSS · borderless scene trigger and floor selector both 44px
 853×480 V14.371 native CSS · scale 1 · expanded right=853 · collapsed left=853 · rail gap=12px · toolbar bottom=464 · toolbar overflow=95px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=2
@@ -147,6 +122,8 @@ npm notice
 1920×1080 V14.371 native CSS · borderless scene trigger and floor selector both 44px
 1920×1080 V14.371 native CSS · scale 1 · expanded right=1920 · collapsed left=1920 · rail gap=12px · toolbar bottom=559 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
 1920×1080 V14.371 native CSS · scale 0.8 · expanded right=1920 · collapsed left=1920 · rail gap=12px · toolbar bottom=459 · toolbar overflow=0px · solid rail, clipped chat log, solid notification cards, top-left hint, two-row actor directory, floating mode rows=1
+
+Foundry 14.371 core CSS · scene control masks fetch from the installed module path · native action state and DAS queue badge remain intact
 
 1280×720 · D&D5e 6.1.1 / 6.1.2 CONFIG.statusEffects dead · 512×512 source skull rendered over the avatar
 1920×1080 · D&D5e 6.1.1 / 6.1.2 CONFIG.statusEffects dead · 512×512 source skull rendered over the avatar

@@ -324,12 +324,14 @@ const combat = {
   async nextTurn() {
     calls.push({ name: 'nextTurn' });
     if (held) await held.promise;
+    if (this.turn === this.turns.length - 1) this.round++;
     this.turn = (this.turn + 1) % this.turns.length;
     this.combatant = this.turns[this.turn];
     emit('updateCombat', this);
   },
   async previousTurn() {
     calls.push({ name: 'previousTurn' });
+    if (this.turn === 0) this.round = Math.max(1, this.round - 1);
     this.turn = (this.turn + this.turns.length - 1) % this.turns.length;
     this.combatant = this.turns[this.turn];
     emit('updateCombat', this);
@@ -377,7 +379,7 @@ messages.set('attack-example', {
 messages.set('private-example', {
   id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
 });
-globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook };
+globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook, callAll: emit };
 globalThis.canvas = { ready: true, scene: { id: 'fixture' }, async animatePan(position) {
   calls.push({ name: 'animatePan', position });
 }, tokens: {

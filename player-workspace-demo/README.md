@@ -1,4 +1,4 @@
-# 战术工作台 · Demo v0.2.19
+# 战术工作台 · Demo v0.2.20
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,11 +12,11 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v0.2.19 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.19.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v0.2.20 安装包](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/artifacts/player-workspace-demo-v0.2.20.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在已备份的测试世界中启用「战术工作台 · Demo」。若测试世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
-- 有参战者时，地图顶部的透明战斗 HUD 显示先攻顺序与当前轮次。点击骰子投掷先攻，点击可见头像定位地图。有修改权限时可在头像下方编辑先攻，按 Enter 或移开焦点提交，按 Escape 取消。标记战败后，原生骷髅覆盖头像中心，地图同步显示战败覆盖图。有权限的用户可点击头像上的骷髅恢复。GM 的「结束战斗」打开 Foundry 原生确认。
+- 有参战者时，地图顶部的透明战斗 HUD 显示先攻顺序与当前轮次。切换回合时，先攻头像横向循环移动，当前行动者居中。轮末和下一轮首位之间以竖线分隔。点击骰子投掷先攻，点击可见头像定位地图。有修改权限时可在头像下方编辑先攻，按 Enter 或移开焦点提交，按 Escape 取消。标记战败后，原生骷髅覆盖头像中心，地图同步显示战败覆盖图。有权限的用户可点击头像上的骷髅恢复。GM 的「结束战斗」打开 Foundry 原生确认。
 - 点击头像直接打开 Foundry 原生人物卡。人物卡的版式由 dnd5e 系统管理。
 - 无边框行动栏停靠在可用地图区域的左下角。它随当前分类的项目数调整宽度，在地图可用宽度内尽可能展示一排能力，余下项目用箭头或 Page Up／Page Down 翻页。动作、附赠动作和反应用菱形、三角和空心圆区分。分类按钮支持左右方向键和 Home／End。选中分类显示全称与羊皮纸下划线。
 - 组队 HUD 默认位于工具栏下方。拖动底部「GM 主持人」状态行移动位置，或聚焦该行后用方向键微调，按 Home 回到默认位置。右键点击状态行会打开当前用户的 Foundry 原生菜单。位置按世界与玩家保存在本机浏览器。小窗口会自动避让工具栏、侧栏、行动栏和工作台弹窗，队伍过长时在列表内滚动，空间不足时仅保留可拖动的状态行。
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 - 模组随包提供 Cinzel、Inter 和 Noto Serif SC 常用简体字子集，以及 Lucide 线框图标。罕用字由设备的字体补齐，许可文件随包提供。
 - 右侧面板展开时贴右边缘，底边和圆角贯穿所有页签。收起后实色页签栏右侧留出 12 px，浮动消息使用带边框的实色卡片。聊天标题栏提供人物卡、弹出窗口和原生管理按钮，消息在标题下方的独立区域滚动。消息模式、D20 至 D4 快捷骰、格式工具和发送按钮位于底部。空编辑器左上角显示「发言或输入 /r 1d20+7 …」。720p 和 1080p 下输入正文区高 128 px。消息和掷骰由 Foundry 原生聊天处理。
 - 角色目录把原生创建角色和创建文件夹按钮排在第一行。模组在两者之后添加的创建按钮另占一行，位于搜索框上方。
-- 左侧工具栏用 Gemini 的 Lucide 线框图标、实色工具列和羊皮纸选中态呈现 Foundry 的原生工具。窗口高度不足时，超出的工具列独立滚动，组队 HUD 和行动栏按可见区域避让。
+- 左侧两列工具采用设计稿的 14 px Lucide 线框图标和羊皮纸选中态，覆盖场景图层、指示物工具及 DAS 的剧场、攀爬、集体投骰、GM 队列和战斗入口。窗口高度不足时，超出的工具列独立滚动，组队 HUD 和行动栏按可见区域避让。
 - 画布四周有黑色渐变，组队 HUD、行动栏与顶部战斗 HUD 使用透明底。受控且有权限的 Token 优先。Alt+W 可关闭工作台及主题，恢复原生配色、玩家列表和快捷栏。
 - 在「更多操作 → 编辑收藏与攻击附加」标记能力和触发时机。攻击附加面板显示可见的攻击和目标供核对。未启用 DAS 时，可经 GM 确认后调用原生活动。
 - 检定使用原生掷骰窗口，资源池的再充能沿用原生方法。擒抱／推撞优先使用角色持有的 2024 原生徒手打击活动，其余通用动作提供对应的 GM 裁定提示。

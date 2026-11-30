@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.19 测试报告
+# 战术工作台 Demo v0.2.20 测试报告
 
 ## 运行结果
 
@@ -30,8 +30,10 @@
 - 右栏展开贴右边缘。收起时面板完全移出画布，46 px 宽的实色页签栏与视口之间保留 12 px。两档视口验证地图导航标题只显示 FVTT 和版本、长中英文混合场景名省略与完整下拉、44 px 等高楼层分段器及选中状态的羊皮纸笔刷。
 - 验证组队 HUD、行动栏及顶部先攻条的背景透明，地图全局渐变允许交互，按 Alt+W 随主题关闭。当前行动者用边框和箭头区分，头像没有局部投影。战败骷髅居中覆盖头像，尚未掷先攻的战败者显示战败图标。无编辑权限的玩家只能查看标记。
 - 验证聊天正文和标题加载 Noto Serif SC，骰点加载 Cinzel，时间和公式加载 Inter。图标采用 Lucide 线框资产，样式通过 CSS 应用到原生页签和工具。 [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) · [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) · [Inter](https://github.com/google/fonts/tree/main/ofl/inter) · [Lucide](https://github.com/lucide-icons/lucide/tree/0.468.0)
+- 按设计稿的 14 px 规格复现截图中的两列 17 个工具。测试覆盖按钮本身、内嵌图标和嵌套 SVG，工具分组重绘后重新应用，保留 DAS 队列计数。关闭主题时恢复 Foundry 自带图标。
 - 把 V14 场景导航外壳设为与视口等高，旧版会隐藏已有队伍。新版按可见导航条目、楼层控件和展开按钮避让。验证导航展开及收起都不会挤掉队伍。另覆盖没有主队伍、没有分配角色且选中隐藏 Token 的 GM。
 - V5 先攻条测试准备阶段显示轮次 0、进入探索和结束战斗时隐藏、头像定位、原生掷骰、回车与失焦编辑、Escape 取消、当前行动者在重排后保留高亮、骷髅战败标记及其恢复，且调用原生地图覆盖图开关。验证 GM 的结束战斗取消和确认路径，以及顶部切换回合时底部按钮暂停。玩家看不到隐藏参战者或无权限血量，编辑和战败标记遵循 Combatant 修改权限，回退回合和结束战斗由 GM 控制。
+- 验证先攻条前进及后退时的横移动画，跨轮后计数与原生战斗同步。竖线标记原生先攻顺序的首位，窄窗及长名单下当前行动者保持在头像区域中央。开启系统的「减少动态效果」时，切换直接定位到新行动者。
 - 右栏贴顶。验证页签栏与战斗面板紧贴且不互相遮挡。未掷先攻的原生按钮显示骰子，已掷结果保留数值编辑，无权限的条目不生成按钮。用键盘验证原生先攻入口收到点击。
 - 行动栏可用时距画布左侧 16 px。空收藏按分类栏收紧。项目较多时在可用地图范围内扩展，1920×1080 下可以一排显示 11 个通用动作并隐藏分页。模拟工具组移到底部时，行动栏自动右移。浮动聊天编辑器出现时，行动栏与其保留至少 12 px 间距。能力库仍避让左侧工具组。
 - 场景下拉从画布左上打开，支持方向键、回车和 Escape。列表遵循 Foundry 导航可见性。切到只有一个可访问楼层的场景时，楼层分段器隐藏。切回多层场景后可选层，并在最高层循环回第一层。Alt+W 可恢复原生导航。
@@ -68,10 +70,12 @@
 
 - [1280×720 透明先攻条和原生骷髅覆盖](artifacts/workspace-initiative-1280x720.png)
 - [1920×1080 透明先攻条和原生骷髅覆盖](artifacts/workspace-initiative-1920x1080.png)
+- [先攻条居中与轮次分隔线近照](artifacts/workspace-initiative-carousel.png)
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
 - [1280×720 长场景名下拉、等高楼层分段器和展开的聊天框](artifacts/workspace-scene-picker-1280x720.png)
 - [1280×720 右侧面板收起和带底框的浮动消息](artifacts/workspace-sidebar-collapsed-1280x720.png)
 - [1280×720 单层场景和角色目录第二行的模组按钮](artifacts/workspace-actor-directory-1280x720.png)
+- [左上角两列 17 个线框工具近照](artifacts/workspace-scene-control-icons.png)
 - [1280×720 工具栏完整展开](artifacts/workspace-tools-1280x720.png)
 - [1920×1080 工具栏完整展开](artifacts/workspace-tools-1920x1080.png)
 - [1280×400 短窗口工具栏滚动](artifacts/workspace-tools-1280x400.png)
@@ -89,8 +93,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.19.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.19.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.20.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.20.zip)
 
 ## 规则与实机验收边界
 

@@ -12,6 +12,7 @@ import { bindActionPreview, clearActionPreview, playerIssues, previewFacts, visi
 import { PartyHud } from './party-hud.js';
 import { InitiativeBar } from './initiative-bar.js';
 import { SceneBar } from './scene-bar.js';
+import { styleSceneControls } from './scene-control-icons.js';
 import { ChatSidebar } from './chat-sidebar.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
@@ -798,6 +799,7 @@ function openChat(id) {
 
 function render() {
   const enabled = state.active && game.system?.id === 'dnd5e' && !game.modules.get('bg3-video-hud')?.active;
+  if (enabled && !document.body.classList.contains('pw-workspace-theme')) styleSceneControls();
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
   chatSidebar?.render();
@@ -928,7 +930,10 @@ Hooks.on('renderChatInput', () => {
 });
 Hooks.on('renderSceneNavigation', () => { if (store) refresh(); });
 Hooks.on('collapseSceneNavigation', fit);
-Hooks.on('renderSceneControls', fit);
+Hooks.on('renderSceneControls', () => {
+  if (document.body.classList.contains('pw-workspace-theme')) styleSceneControls();
+  fit();
+});
 window.addEventListener('resize', fit);
 window.addEventListener('beforeunload', clear);
 document.addEventListener('transitionend', event => {

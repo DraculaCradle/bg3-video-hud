@@ -116,9 +116,11 @@ export class InitiativeBar {
     const entries = this.isCurrent(combat) && canvas?.ready ? participants(combat, this.game.user) : [];
     if (!entries.length) return this.hide();
     if (!this.visible) document.body.append(this.node);
+    const sameCombat = this.combat === combat;
     this.combat = combat;
     const rows = entries.map(entry => viewEntry(entry, this.game.user, canvas));
-    const current = combat.started ? combat.combatant?.id : null;
+    const currentIndex = combat.started ? rows.findIndex(row => row.id === combat.combatant?.id) : -1;
+    const current = rows[currentIndex]?.id ?? null;
     this.round.textContent = combat.round ?? 0;
     this.previous.disabled = this.busy(combat) || !combat.started || !this.game.user.isGM || typeof combat.previousTurn !== 'function';
     this.next.disabled = this.busy(combat) || !this.canAdvance(combat) || typeof combat.nextTurn !== 'function';
@@ -134,17 +136,30 @@ export class InitiativeBar {
     const signature = JSON.stringify([combat.id, current, this.busy(combat), rows]);
     if (signature === this.signature) return;
     this.signature = signature;
+    const changedTurn = current !== this.activeTurn;
+    if (sameCombat && current && this.activeTurn && !this.node.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const slots = [...this.track.children];
+      if (changedTurn || slots.some(slot => slot.getAnimations().length > 0)) {
+        const left = this.track.getBoundingClientRect().left;
+        this.transitionFrom = new Map(slots.map(slot => [slot.dataset.combatantId, slot.getBoundingClientRect().left - left]));
+      }
+    }
+    if (current && (!sameCombat || changedTurn || rows.length !== this.track.childElementCount)) this.centerTurn = true;
+    this.activeTurn = current;
     const focused = this.track.contains(document.activeElement) && document.activeElement.dataset.initFocus;
     const scroll = this.track.scrollLeft;
-    this.track.replaceChildren(...rows.map(row => this.card(combat, row, current === row.id)));
+    const behind = Math.floor((rows.length - 1) / 2);
+    const start = current === null ? 0 : (currentIndex - behind + rows.length) % rows.length;
+    const order = [...rows.slice(start), ...rows.slice(0, start)];
+    this.track.classList.toggle('pw-init-even', current !== null && rows.length % 2 === 0);
+    this.track.replaceChildren(...order.map(row =>
+      this.card(combat, row, current === row.id, current !== null && rows.length > 1 && row === rows[0])));
     this.track.scrollLeft = scroll;
     if (focused) [...this.track.querySelectorAll('[data-init-focus]')].find(node => node.dataset.initFocus === focused)
       ?.focus({ preventScroll: true });
-    if (this.activeTurn !== current) this.centerTurn = Boolean(current);
-    this.activeTurn = current;
   }
 
-  card(combat, row, current) {
+  card(combat, row, current, roundStart) {
     const score = row.initiative ?? '—';
     const description = [row.name, row.initiative === null ? '尚未投掷先攻' : '先攻 ' + score,
       row.defeated && '已战败', row.hidden && '已隐藏'].filter(Boolean).join(' · ');
@@ -153,6 +168,7 @@ export class InitiativeBar {
     slot.classList.toggle('current', current);
     slot.classList.toggle('defeated', row.defeated);
     slot.classList.toggle('hidden-combatant', row.hidden);
+    slot.toggleAttribute('data-round-start', roundStart);
     if (current) slot.setAttribute('aria-current', 'true');
     const portrait = el('div', 'pw-init-portrait ' + (row.side > 0 ? 'ally' : row.side < 0 ? 'enemy' : 'neutral'));
     const art = row.canPan ? button('定位 ' + row.name, () => this.withEntry(combat, row.id, entry => {
@@ -247,16 +263,38 @@ export class InitiativeBar {
     if (!this.visible) return;
     const width = right - left;
     this.node.hidden = width < 116;
-    if (this.node.hidden) return;
+    if (this.node.hidden) {
+      this.transitionFrom = null;
+      return;
+    }
     this.node.classList.toggle('compact', width < 265);
     this.node.style.maxWidth = width + 'px';
     this.node.style.top = top + 'px';
-    const actual = this.node.getBoundingClientRect().width;
-    this.node.style.left = Math.max(left, Math.min((innerWidth - actual) / 2, right - actual)) + 'px';
-    if (this.centerTurn) {
-      const slot = this.track.querySelector('[aria-current="true"]');
-      if (slot) this.track.scrollLeft = slot.offsetLeft + (slot.offsetWidth - this.track.clientWidth) / 2;
-      this.centerTurn = false;
+    const bar = this.node.getBoundingClientRect();
+    const track = this.track.getBoundingClientRect();
+    const current = this.track.querySelector('[aria-current="true"]');
+    const centered = current ? innerWidth / 2 - (track.left - bar.left + track.width / 2) : (innerWidth - bar.width) / 2;
+    this.node.style.left = Math.max(left, Math.min(centered, right - bar.width)) + 'px';
+    if (current && (this.centerTurn || this.trackWidth !== this.track.clientWidth)) {
+      this.track.scrollLeft = current.offsetLeft + (current.offsetWidth - this.track.clientWidth) / 2;
+    }
+    this.centerTurn = false;
+    this.trackWidth = this.track.clientWidth;
+    if (this.transitionFrom && current) this.animateTurn(current);
+    this.transitionFrom = null;
+  }
+
+  animateTurn(current) {
+    const left = this.track.getBoundingClientRect().left;
+    const direction = Math.sign(this.transitionFrom.get(current.dataset.combatantId) - (current.getBoundingClientRect().left - left));
+    for (const slot of this.track.children) {
+      const offset = this.transitionFrom.get(slot.dataset.combatantId) - (slot.getBoundingClientRect().left - left);
+      if (!Number.isFinite(offset) || Math.abs(offset) < 1) continue;
+      // A card crossing the carousel's outer edge re-enters on the other side.
+      const frames = Math.sign(offset) === direction
+        ? { transform: ['translateX(' + offset + 'px)', 'none'] }
+        : { opacity: [.15, 1] };
+      slot.animate(frames, { duration: 230, easing: 'cubic-bezier(.2,.65,.3,1)' });
     }
   }
 
@@ -264,6 +302,8 @@ export class InitiativeBar {
     this.edit = null;
     this.signature = null;
     this.activeTurn = null;
+    this.centerTurn = false;
+    this.transitionFrom = null;
     this.node.remove();
   }
 }

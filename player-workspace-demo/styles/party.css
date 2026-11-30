@@ -8,9 +8,9 @@ body.pw-party-active #players {
   z-index: 60;
   display: flex;
   flex-direction: column;
-  width: 224px;
+  width: 248px;
   color: var(--pw-text);
-  font: 12px/1.35 var(--pw-sans);
+  font: 13px/1.35 var(--pw-sans);
   box-sizing: border-box;
 }
 .pw-party-hud *, .pw-party-hud *::before { box-sizing: border-box; }
@@ -29,7 +29,7 @@ body.pw-party-active #players {
   border: 0;
   background: transparent;
   color: #a89f8d;
-  font: 10.5px/1.2 var(--pw-display);
+  font: 11.5px/1.2 var(--pw-display);
   box-shadow: none;
   text-shadow: none;
   cursor: grab;
@@ -67,7 +67,7 @@ body.pw-party-active #players {
   height: auto;
   max-height: none;
   min-width: 0;
-  min-height: 52px;
+  min-height: 56px;
   margin: 0;
   padding: 6px 14px 6px 6px;
   border: 0;
@@ -94,9 +94,9 @@ body.pw-party-active #players {
 }
 .pw-party-face {
   position: relative;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
   margin-top: 2px;
 }
 .pw-party-face img {
@@ -133,13 +133,13 @@ body.pw-party-active #players {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 12px/1.35 var(--pw-display);
+  font: 600 13px/1.35 var(--pw-display);
 }
 .pw-party-top-right { display: flex; flex-shrink: 0; align-items: center; gap: 6px; }
 .pw-party-hp-number {
   color: #a89f8d;
   white-space: nowrap;
-  font: 10.5px/1 var(--pw-display);
+  font: 11.5px/1 var(--pw-display);
   font-variant-numeric: tabular-nums;
 }
 .pw-party-hp-number.pw-party-wounded { color: #e07a72; }

@@ -13,6 +13,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 /* Shrink-to-content and chat editor rules are exercised against V14-style host flex boxes. */
 @layer host {
+  .faded-ui { opacity: .4; }
   #scene-navigation {
     position: fixed;
     z-index: 30;
@@ -128,12 +129,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .chat-form { position: relative; display: flex; flex-direction: column; gap: 5px; }
   #chat-controls { display: flex; justify-content: space-between; }
   #message-modes, .control-buttons { display: flex; gap: 4px; }
+  .split-button.vertical { writing-mode: tb; }
   .control-buttons[hidden] { display: none; }
   #chat-message { display: flex; flex-direction: column; gap: 4px; height: 140px; }
   #chat-message menu { margin: 0; padding: 1px; display: flex; list-style: none; background: var(--menu-background, #302842); }
   #chat-message > .editor-container { flex: 1; min-height: 0; border: 2px solid #494765; border-radius: 4px; background: #17162c; }
   .editor-content { min-height: 100%; padding: 8px; }
-  .editor-content:empty::before { content: "输入消息"; opacity: .65; }
+  #chat-message > .editor-container:not(:focus-within):has(.editor-content:empty)::after { content: "输入消息"; }
   #chat-notifications { position: fixed; z-index: 30; right: 302px; bottom: 16px; }
   body:has(#sidebar-content:not(.expanded)) #chat-notifications { right: 66px; width: 290px; display: grid; }
 }

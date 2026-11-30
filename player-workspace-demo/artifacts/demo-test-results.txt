@@ -1,4 +1,3 @@
-
 > check
 > for file in scripts/*.js tests/*.js tests/*.mjs tests/fixture/*.js; do node --check "$file" || exit; done
 
@@ -11,28 +10,28 @@ npm notice
 > test
 > node --test tests/*.test.js
 
-✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (1.806021ms)
-✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (2.398495ms)
-✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (0.875003ms)
-✔ DAS content determines workflow without localized name matching, and works for passive entries (2.334855ms)
-✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.821954ms)
-✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (2.602303ms)
-✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (4.316246ms)
-✔ the install manifest declares support for both requested dnd5e patch versions (12.539163ms)
-✔ an activity cannot bypass native visibility, ownership or manual eligibility (4.090357ms)
-✔ shared passive resource pool and its consuming activity remain separate rows (4.112592ms)
-✔ recharge uses current native recharge API and refuses a stale cooldown (1.117144ms)
-✔ checks use prepared native values and do not call actors without ownership (1.595836ms)
-✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.728963ms)
-✔ native chat origin links older rolls and preserves independent usage records (1.007859ms)
-✔ old layout data and queued writes keep per-actor favorites and settings (5.382405ms)
-✔ party placement avoids the toolbar and drawer with the full roster (1.867424ms)
-✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (0.403899ms)
-✔ temporary HP stays separate from normal health (1.469979ms)
-✔ zero HP with temp HP is not shown as healed (0.332857ms)
-✔ large spell library, filters and independent action modes (1.116171ms)
-✔ owned actor item groups use real documents (2.665647ms)
-✔ action cost and attack-linked timing are independent classifications (0.427759ms)
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (2.705628ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (4.1027ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (1.333256ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (2.043312ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (1.243118ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (2.79479ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (3.460316ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (7.351824ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (2.228341ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (1.990622ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.478806ms)
+✔ checks use prepared native values and do not call actors without ownership (0.735311ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (1.058962ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.446154ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (3.023617ms)
+✔ party placement avoids the toolbar and drawer with the full roster (1.0533ms)
+✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (0.190169ms)
+✔ temporary HP stays separate from normal health (1.223124ms)
+✔ zero HP with temp HP is not shown as healed (0.473631ms)
+✔ large spell library, filters and independent action modes (0.9811ms)
+✔ owned actor item groups use real documents (1.948566ms)
+✔ action cost and attack-linked timing are independent classifications (0.372852ms)
 ℹ tests 22
 ℹ suites 0
 ℹ pass 22
@@ -40,7 +39,7 @@ npm notice
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 757.538894
+ℹ duration_ms 515.35115
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
@@ -50,8 +49,8 @@ npm notice
 > package
 > python3 tests/package.py
 
-player-workspace-demo-foundry-v0.2.14.zip: 58 files, 2907482 bytes
-player-workspace-demo-v0.2.14.zip: 58 files, 2910034 bytes
+player-workspace-demo-foundry-v0.2.15.zip: 61 files, 2908875 bytes
+player-workspace-demo-v0.2.15.zip: 61 files, 2911559 bytes
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
@@ -125,15 +124,19 @@ npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
 npm notice To update run: npm install -g npm@12.2.3
 npm notice
-853×480 V14.371 native CSS · borderless scene trigger and floor selector both 40px
-853×480 V14.371 native CSS · scale 1 · expanded right=853 · collapsed left=853 · rail gap=12px · toolbar bottom=464 · toolbar overflow=91px
-853×480 V14.371 native CSS · scale 0.8 · expanded right=853 · collapsed left=853 · rail gap=12px · toolbar bottom=456 · toolbar overflow=0px
-1280×400 V14.371 native CSS · borderless scene trigger and floor selector both 40px
-1280×400 V14.371 native CSS · scale 1 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=384 · toolbar overflow=171px
-1280×400 V14.371 native CSS · scale 0.8 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=384 · toolbar overflow=90px
-1280×720 V14.371 native CSS · borderless scene trigger and floor selector both 40px
-1280×720 V14.371 native CSS · scale 1 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=555 · toolbar overflow=0px
-1280×720 V14.371 native CSS · scale 0.8 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=456 · toolbar overflow=0px
-1920×1080 V14.371 native CSS · borderless scene trigger and floor selector both 40px
-1920×1080 V14.371 native CSS · scale 1 · expanded right=1920 · collapsed left=1920 · rail gap=12px · toolbar bottom=555 · toolbar overflow=0px
-1920×1080 V14.371 native CSS · scale 0.8 · expanded right=1920 · collapsed left=1920 · rail gap=12px · toolbar bottom=456 · toolbar overflow=0px
+
+853×480 V14.371 native CSS · borderless scene trigger and floor selector both 44px
+853×480 V14.371 native CSS · scale 1 · expanded right=853 · collapsed left=853 · rail gap=12px · toolbar bottom=464 · toolbar overflow=91px · solid rail, clipped chat log, floating mode rows=2
+853×480 V14.371 native CSS · scale 0.8 · expanded right=853 · collapsed left=853 · rail gap=12px · toolbar bottom=456 · toolbar overflow=0px · solid rail, clipped chat log, floating mode rows=2
+1280×400 V14.371 native CSS · borderless scene trigger and floor selector both 44px
+1280×400 V14.371 native CSS · scale 1 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=384 · toolbar overflow=171px · solid rail, clipped chat log, floating mode rows=1
+1280×400 V14.371 native CSS · scale 0.8 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=384 · toolbar overflow=90px · solid rail, clipped chat log, floating mode rows=1
+1280×720 V14.371 native CSS · borderless scene trigger and floor selector both 44px
+1280×720 V14.371 native CSS · scale 1 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=555 · toolbar overflow=0px · solid rail, clipped chat log, floating mode rows=1
+1280×720 V14.371 native CSS · scale 0.8 · expanded right=1280 · collapsed left=1280 · rail gap=12px · toolbar bottom=456 · toolbar overflow=0px · solid rail, clipped chat log, floating mode rows=1
+1920×1080 V14.371 native CSS · borderless scene trigger and floor selector both 44px
+1920×1080 V14.371 native CSS · scale 1 · expanded right=1920 · collapsed left=1920 · rail gap=12px · toolbar bottom=555 · toolbar overflow=0px · solid rail, clipped chat log, floating mode rows=1
+1920×1080 V14.371 native CSS · scale 0.8 · expanded right=1920 · collapsed left=1920 · rail gap=12px · toolbar bottom=456 · toolbar overflow=0px · solid rail, clipped chat log, floating mode rows=1
+
+1280×720 · D&D5e 6.1.1 / 6.1.2 CONFIG.statusEffects dead · 512×512 source skull rendered over the avatar
+1920×1080 · D&D5e 6.1.1 / 6.1.2 CONFIG.statusEffects dead · 512×512 source skull rendered over the avatar

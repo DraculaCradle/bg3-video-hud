@@ -4,7 +4,6 @@ import {
 import { endTurn, canEndTurn, rechargeOwned, useOwnedItem } from './actions.js';
 import { DAS_ID, dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
 import { LayoutStore } from './persistence.js';
-import { portraitConditions } from './conditions.js';
 import { TurnLedger } from './turn-ledger.js';
 import { rollCheck, signed, unarmedActivity } from './checks.js';
 import { actorWorkflows, attackChoices } from './combat-log.js';
@@ -312,28 +311,13 @@ function speedFor(subject) {
   return amounts.length ? amounts.join(' / ') + ' ' + (movement.units || 'ft') : '—';
 }
 
-function renderIdentity(conditions, automation) {
+function renderIdentity(automation) {
   const attrs = actor.system?.attributes ?? {};
   const node = el('div', 'pw-identity');
   const portrait = button('打开人物卡', () => openNative(), { iconOnly: true, className: 'pw-portrait-button', key: 'portrait' });
   portrait.append(image(token?.document?.texture?.src || actor.img, 'pw-portrait'));
   const name = el('strong', 'pw-actor-name', actor.name.split('·')[0].trim() || actor.name);
   name.title = actor.name;
-  const statuses = el('div', 'pw-badges');
-  const inlineStatuses = conditions.length > 2 ? 1 : conditions.length;
-  for (const status of conditions.slice(0, inlineStatuses)) {
-    const badge = el('span', 'pw-badge');
-    if (status.img) badge.append(image(status.img));
-    else badge.append(icon('circle-exclamation'));
-    badge.title = status.name;
-    badge.setAttribute('aria-label', status.name);
-    statuses.append(badge);
-  }
-  if (conditions.length > inlineStatuses) {
-    statuses.append(button('状态 +' + (conditions.length - inlineStatuses), () => openNative(), {
-      iconName: 'ellipsis', iconOnly: true, key: 'more-status'
-    }));
-  }
   const battle = game.combat?.started;
   const status = labelIcon(battle ? 'crosshairs' : 'compass', 'pw-mode-indicator', battle ? '第 ' + game.combat.round + ' 轮' : '探索');
   status.title = battle ? status.textContent + ' · ' + (canEndTurn(actor, token, game.user, game.combat)
@@ -360,7 +344,7 @@ function renderIdentity(conditions, automation) {
     economy.append(mark);
   }
   return append(node, portrait, append(el('div', 'pw-character-text'), health(actor, name),
-    append(el('div', 'pw-summary'), ac, economy, move, status), statuses));
+    append(el('div', 'pw-summary'), ac, economy, move, status)));
 }
 
 function renderTabs(groups) {
@@ -821,14 +805,9 @@ function render() {
   const libraryScroll = root.querySelector('.pw-library-scroll')?.scrollTop ?? 0;
   const automation = dasCombatState(api, actor, token);
   const data = workspaceRows(actor, layout, localize, api);
-  const conditions = portraitConditions(actor, token);
-  if (actor.concentration?.effects?.size && !conditions.some(status => status.key === 'status.concentrating'
-    || status.name === localize('DND5E.Concentrating'))) {
-    conditions.unshift({ key: 'concentration', name: '专注' });
-  }
   const log = actorWorkflows(game.messages, actor, token, canvas.scene?.id);
   clearActionPreview(root);
-  dock.replaceChildren(renderIdentity(conditions, automation), renderDeck(data), renderTools());
+  dock.replaceChildren(renderIdentity(automation), renderDeck(data), renderTools());
   if (state.popup === 'more') float.replaceChildren(renderMore(layout));
   else if (['library', 'spell-library', 'edit', 'global-library'].includes(state.popup)) {
     float.replaceChildren(renderLibrary(data, state.popup));

@@ -100,13 +100,14 @@ try {
     assert(await page.locator('#scene-navigation').isHidden());
     assert.equal((await sceneBar.boundingBox()).x, 16);
     assert(startParty.y >= toolsBox.y + toolsBox.height);
-    assert.equal(startParty.width, 224);
+    assert.equal(startParty.width, 248);
     assert.equal(await partyOverlap(party), false);
     const chatHeader = await page.getByRole('heading', { name: '聊天信息' }).boundingBox();
     const chatAdmin = await page.locator('#chat-controls .control-buttons').boundingBox();
     const chatModes = await page.locator('#message-modes').boundingBox();
     const messages = await page.locator('#chat .chat-scroll').boundingBox();
     const editor = page.locator('#chat-message > .editor-container');
+    const chatHint = () => editor.evaluate(node => getComputedStyle(node, '::after').content);
     const composer = await page.locator('#chat-message').boundingBox();
     const toggle = await page.locator('#right-toggle').boundingBox();
     const sidebar = await page.locator('#sidebar').boundingBox();
@@ -121,6 +122,24 @@ try {
     assert(composer.y > chatModes.y + chatModes.height);
     assert(composer.height >= 164);
     assert.equal((await editor.boundingBox()).height, 128);
+    assert.match(await chatHint(), /发言或输入 \/r 1d20\+7/);
+    const railStyle = await page.locator('#sidebar-tabs').evaluate(node => ({
+      opacity: getComputedStyle(node).opacity, background: getComputedStyle(node).backgroundColor
+    }));
+    assert.deepEqual(railStyle, { opacity: '1', background: 'rgb(18, 17, 14)' });
+    const chatClip = await page.locator('#chat .chat-scroll').evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const message = document.createElement('div');
+      Object.assign(message.style, { position: 'fixed', top: '-24px', left: '0', width: '90px', height: '1200px', zIndex: '9999', pointerEvents: 'auto' });
+      node.append(message);
+      const headerHit = document.elementFromPoint(box.left + 10, box.top - 4);
+      node.scrollTop = node.scrollHeight;
+      const scrolls = node.scrollTop > 0;
+      message.remove();
+      node.scrollTop = 0;
+      return { containsMessages: getComputedStyle(node).contain, titleClear: !node.contains(headerHit), scrolls };
+    });
+    assert.deepEqual(chatClip, { containsMessages: 'paint', titleClear: true, scrolls: true });
     const masked = (target, file) => target.evaluate((node, file) =>
       getComputedStyle(node, '::before').maskImage.includes('/icons/' + file + '.svg'), file);
     assert(await masked(page.locator('#sidebar-tabs [data-tab="chat"]'), 'message-square'));
@@ -154,6 +173,7 @@ try {
       { name: 'chat.processMessage', content: '/r 1d12', mode: 'gm' });
     const input = page.getByRole('textbox', { name: '模拟聊天输入' });
     await input.fill('聊天输入回归');
+    assert.equal(await chatHint(), 'none');
     assert(await format.isVisible());
     await page.getByRole('button', { name: '发送消息' }).click();
     assert.deepEqual((await calls('chat.processMessage')).at(-1),
@@ -172,9 +192,21 @@ try {
         armorLeft: box('.pw-ac').left < box('.pw-economy').left,
         movementRight: box('.pw-move').left >= box('.pw-economy').right };
     });
-    assert.deepEqual(hero, { portrait: 52, inLine: true, armorLeft: true, movementRight: true });
+    assert.deepEqual(hero, { portrait: 48, inLine: true, armorLeft: true, movementRight: true });
+    const frame = await key('portrait').evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.borderTopWidth, style.borderTopStyle, style.borderTopColor, style.boxShadow];
+    });
+    assert.deepEqual(frame.slice(0, 3), ['2px', 'solid', 'rgb(159, 56, 51)']);
+    assert.match(frame[3], /3\.5px/);
+    assert.equal(await dock.locator('.pw-badges, [data-focus="more-status"]').count(), 0);
+    const tileArt = await tile('rapier').locator('.pw-art').boundingBox();
+    assert.deepEqual([tileArt.width, tileArt.height], [40, 40]);
+    assert.equal((await key('short-rest').boundingBox()).height, 26);
+    assert(await masked(key('short-rest'), 'flame'));
     assert.equal(await page.locator('#players').evaluate(node => getComputedStyle(node).visibility), 'hidden');
-    assert.equal(await party.locator('.pw-party-unit').count(), 3);
+    assert.equal(await party.locator('.pw-party-unit').count(), 2);
+    assert.equal(await party.locator('[data-actor="familiar"]').count(), 0);
     assert.equal(await party.locator('[data-actor="ally"]').evaluate(node => node.tagName), 'DIV');
     assert.equal(await party.locator('[data-actor="hidden"]').count(), 0);
     assert.equal(await party.locator('[data-actor="mage"] .pw-party-slot').count(), 10);
@@ -185,13 +217,13 @@ try {
     const face = await caster.locator('.pw-party-face').boundingBox();
     const ac = await caster.locator('.pw-party-ac').boundingBox();
     assert.deepEqual([face.width, face.height, ac.x + ac.width - face.x - face.width,
-      ac.y + ac.height - face.y - face.height, ac.height], [38, 38, 4, 3, 15]);
+      ac.y + ac.height - face.y - face.height, ac.height], [42, 42, 4, 3, 15]);
     assert.equal((await caster.locator('.pw-party-hp').boundingBox()).height, 5);
     assert.equal((await caster.locator('.pw-party-slot').first().boundingBox()).width, 14);
     assert.equal((await caster.locator('.pw-party-effect').first().boundingBox()).width, 17);
     assert.match(await party.locator('.pw-party-effect').first().getAttribute('title'), /防护结界.*2 轮/);
     assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('title'), '中毒 · 1 轮');
-    await party.getByRole('button', { name: '选择 灰羽 · 魔宠' }).click();
+    await page.locator('[data-token="familiar-token"]').click();
     await page.waitForFunction(() => document.querySelector('.pw-actor-name')?.title.includes('魔宠'));
     await party.locator('button[data-actor="mage"]').click();
     await page.waitForFunction(() => document.querySelector('.pw-actor-name')?.title.includes('银梧桐'));
@@ -237,6 +269,7 @@ try {
     await page.locator('#sidebar-tabs [data-tab="chat"]').click();
     assert(await page.locator('#chat #message-modes').isVisible());
     const sceneToggle = sceneBar.getByRole('button', { name: /切换场景/ });
+    assert.equal(await sceneToggle.locator('.pw-scene-caption').textContent(), 'FVTT V14.370');
     const triggerBox = await sceneToggle.boundingBox();
     const titleBox = await sceneToggle.locator('.pw-scene-title').boundingBox();
     assert(titleBox.y + titleBox.height <= triggerBox.y + triggerBox.height);
@@ -331,7 +364,7 @@ try {
       assert.deepEqual(data.viewport, [width, height], subject);
       assert.equal(data.scrollWidth, width, subject);
       assert(data.singleRow && data.tilesFit, subject);
-      assert(data.dock.height === 105 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
+      assert(data.dock.height === 116 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
       assert.equal(data.mapHit, 'board', subject);
       for (const panel of [data.dock, data.library].filter(Boolean)) {
         assert(panel.x >= data.left.right || panel.y >= data.left.bottom, subject);
@@ -395,7 +428,15 @@ try {
     assert(Math.abs(width - closedRail.x - closedRail.width - 12) < .5);
     assert(await masked(page.locator('#right-toggle'), 'chevron-left'));
     assert(await page.locator('#chat-notifications #message-modes').isVisible());
+    const floatingModeRow = await page.locator('#chat-notifications #message-modes').evaluate(node => ({
+      writingMode: getComputedStyle(node).writingMode,
+      rows: new Set([...node.querySelectorAll('button')].map(button => button.getBoundingClientRect().top)).size,
+      opacity: getComputedStyle(node.closest('#chat-notifications')).opacity
+    }));
+    assert.deepEqual(floatingModeRow, { writingMode: 'horizontal-tb', rows: 1, opacity: '1' });
     assert(await page.locator('#chat-notifications #chat-message .menu-container').isVisible());
+    await page.evaluate(() => document.activeElement?.blur());
+    assert.match(await chatHint(), /发言或输入 \/r 1d20\+7/);
     assert.equal((await editor.boundingBox()).height, 128);
     const collapsed = await geometry('右栏收起');
     await page.locator('#right-toggle').click();
@@ -653,6 +694,15 @@ try {
     await party.locator('[data-actor="mage"]').waitFor();
     assert.equal(await party.locator('.pw-party-unit').count(), 1);
     assert.equal(await partyOverlap(party), false);
+    await page.goto(url + '&solo-gm=1&roster=1');
+    await loaded();
+    const rosterKeys = () => party.locator('.pw-party-unit').evaluateAll(nodes => nodes.map(node => node.dataset.actor));
+    assert.deepEqual(await rosterKeys(), ['ally', 'mage']);
+    for (const [tokenId, name] of [['ally-token', '巡林盟友'], ['guard-token', '中庭石卫'], ['mage-token', '璃安娜']]) {
+      await page.locator('[data-token="' + tokenId + '"]').click();
+      await page.waitForFunction(name => document.querySelector('.pw-actor-name')?.textContent === name, name);
+      assert.deepEqual(await rosterKeys(), ['ally', 'mage']);
+    }
     await tab('Utility').click();
     await key('search').click();
     await key('quick-search').fill('只筛行动栏');
@@ -1047,6 +1097,7 @@ try {
     assert.equal(sceneLayout.trigger.x, 16);
     assert.equal(sceneLayout.trigger.top, sceneLayout.levels.top);
     assert.equal(sceneLayout.trigger.height, sceneLayout.levels.height);
+    assert.equal(sceneLayout.trigger.height, 44);
     assert(sceneLayout.trigger.right < sceneLayout.levels.left);
     assert(sceneLayout.borderlessTrigger && sceneLayout.nameEllipsized && sceneLayout.caretFits);
     assert(await page.evaluate(() => ['PW Cinzel', 'PW Noto Serif SC', 'PW Inter'].every(family =>

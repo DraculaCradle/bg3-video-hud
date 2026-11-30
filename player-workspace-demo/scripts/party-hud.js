@@ -4,7 +4,8 @@ import { hpView } from './view-model.js';
 import { append, button, el, icon, image } from './ui.js';
 import { dasCombatState } from './das.js';
 
-const panelWidth = 224;
+const panelWidth = 248;
+const minPanelWidth = 224;
 const handleHeight = 28;
 const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -41,7 +42,7 @@ export function partyPlacement(bounds, obstacles, preferred, wantedHeight) {
       distance: Math.hypot(left - preferred.x, top - preferred.y) + (compact ? 0 : (wantedHeight - height) * .18)
     };
   }).sort((a, b) => a.distance - b.distance);
-  return candidates(false, panelWidth, Math.min(104, wantedHeight))[0]
+  return candidates(false, minPanelWidth, Math.min(104, wantedHeight))[0]
     || candidates(true, 100, handleHeight)[0] || null;
 }
 
@@ -49,26 +50,33 @@ function canRead(actor, user) {
   return Boolean(actor && (user?.isGM || canUseActor(actor, user) || actor.testUserPermission?.(user, 'OBSERVER')));
 }
 
-export function partyActors(game, canvas, selected, selectedToken) {
-  const users = values(game.users);
-  const members = values(game.actors?.party?.system?.members).map(member => member?.actor)
-    .filter(actor => canRead(actor, game.user));
+const actorKey = actor => actor.token?.actorId ?? actor.id ?? actor.uuid;
+
+export function partyActors(game, canvas, selectedToken) {
+  const { user } = game;
+  const readablePC = actor => actor?.type === 'character' && canRead(actor, user);
+  const members = values(game.actors?.party?.system?.members).map(member => member?.actor).filter(readablePC);
   const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
-    token.actor && ((game.user.isGM && token === selectedToken)
-      || (token.visible !== false && !token.document?.hidden))) : [];
-  const fallback = members.length ? members : [
-    ...users.map(user => user.character), game.user?.character,
-    !selectedToken || tokens.includes(selectedToken) ? selected : null,
-    ...tokens.filter(token => token.actor.type === 'character' && canUseActor(token.actor, game.user)).map(token => token.actor)
-  ].filter(actor => canRead(actor, game.user));
-  return [...new Map(fallback.map(actor => [actor.token?.actorId ?? actor.id ?? actor.uuid, actor])).values()].map(actor => {
-    const matching = tokens.filter(token => (token.document?.actorId ?? token.actor.id) === actor.id);
+    readablePC(token.actor) && (user.isGM || (token.visible !== false && !token.document?.hidden))) : [];
+  // Scene tokens supply fallback PCs in actor order regardless of token selection or canvas stacking.
+  const candidates = members.length ? members : [
+    ...values(game.users).map(entry => entry.character), user?.character,
+    ...tokens.filter(token => canUseActor(token.actor, user)).map(token => token.actor)
+      .sort((a, b) => String(actorKey(a)).localeCompare(String(actorKey(b))))
+  ].filter(readablePC);
+  const roster = new Map();
+  for (const actor of candidates) {
+    const key = actorKey(actor);
+    if (!roster.has(key)) roster.set(key, actor);
+  }
+  return [...roster].map(([key, actor]) => {
+    const matching = tokens.filter(token => (token.document?.actorId ?? actorKey(token.actor)) === key);
     const token = matching.find(entry => entry === selectedToken || entry.controlled)
       ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);
     return {
-      actor: token && canRead(token.actor, game.user) ? token.actor : actor,
-      token: token && canUseActor(token.actor, game.user) ? token : null
+      actor: token?.actor ?? actor,
+      token: token && canUseActor(token.actor, user) ? token : null
     };
   });
 }
@@ -279,7 +287,7 @@ export class PartyHud {
   get visible() { return this.node.isConnected; }
 
   render(canvas, selected, selectedToken, api, ledger) {
-    const members = partyActors(this.game, canvas, selected, selectedToken);
+    const members = partyActors(this.game, canvas, selectedToken);
     if (!canvas?.ready || !members.length) return this.hide();
     if (!this.visible) document.body.append(this.node);
     const gmOnline = values(this.game.users).some(user => user.isGM && user.active);

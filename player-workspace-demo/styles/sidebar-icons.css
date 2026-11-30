@@ -61,9 +61,9 @@
 body.pw-workspace-theme #sidebar-tabs :is([data-tab], [data-action="toggleState"]) {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 29px;
-  min-height: 29px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
   border-color: transparent;
   box-shadow: none;

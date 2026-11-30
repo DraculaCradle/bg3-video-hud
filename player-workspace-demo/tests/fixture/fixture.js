@@ -144,7 +144,8 @@ const guard = actor('guard', '中庭石卫', false, guardArt);
 const missing = actor('hidden', '不可见石卫', false, guardArt);
 // The player can inspect the allied actor, but cannot control it.
 const ally = actor('ally', '巡林盟友', false, summonArt);
-ally.testUserPermission = (_user, level) => level === 'OBSERVER';
+ally.type = 'character';
+ally.testUserPermission = (user, level) => user.isGM || level === 'OBSERVER';
 ally.system.attributes.hp = { value: 5, max: 24, temp: 3 };
 ally.system.spells = {};
 ally.temporaryEffects = [{ id: 'poison', name: '中毒', statuses: new Set(['poisoned']), duration: { label: '1 轮' } }];
@@ -257,6 +258,7 @@ const familiarToken = token(familiar, 'familiar-token', 41, 52);
 const guardToken = token(guard, 'guard-token', 57, 42);
 const hiddenToken = token(missing, 'hidden-token', 62, 45, true);
 const tokens = [mageToken, familiarToken, guardToken, hiddenToken];
+if (params.has('roster')) tokens.push(token(ally, 'ally-token', 47, 65));
 function combatant(subject, token, initiative, disposition, isOwner) {
   token.center = { x: 410, y: 280 };
   return {
@@ -386,7 +388,7 @@ canvas.scene = scenes.get('fixture');
 canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
   user, modules: new Map([['player-workspace-demo', {}]]), combat: params.get('exploration') === '1' ? null : combat,
-  messages, system: { id: 'dnd5e', version: systemVersion },
+  messages, version: '14.370', system: { id: 'dnd5e', version: systemVersion },
   world: { id: 'fixture' }, users: [user, { id: 'fixture-gm', isGM: true, active: true }],
   actors: { party: { system: { members: [mage, familiar, ally, missing].map(actor => ({ actor })) } } },
   scenes: params.get('native-scene-nav') === '1' ? undefined : scenes,
@@ -523,12 +525,12 @@ if (dasMode) {
 globalThis.fixture = {
   calls, warnings, dialogs, mage, familiar, guard, tokens, combat, emit,
   setPartySize(size) {
-    const members = [mage, familiar, ally, missing];
-    while (members.length < size + 1) {
+    const members = [mage, ally];
+    while (members.length < size) {
       const index = members.length;
       members.push({ ...ally, id: 'ally-' + index, uuid: 'Actor.ally-' + index, name: '队员 ' + index });
     }
-    game.actors.party.system.members = members.map(actor => ({ actor }));
+    game.actors.party.system.members = [...members, familiar, missing].map(actor => ({ actor }));
     emit('updateActor', mage);
   },
   setDasAwaiting(entries) {

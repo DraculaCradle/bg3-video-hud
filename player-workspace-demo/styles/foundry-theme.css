@@ -206,6 +206,7 @@ body.pw-workspace-theme #sidebar #scenes .scene:is(.active, .context)::after {
 }
 
 body.pw-workspace-theme #ui-right #sidebar {
+  --sidebar-scroll-gutter: 0px;
   margin-inline-end: calc(12px / var(--ui-scale, 1));
   height: calc(100% - 16px / var(--ui-scale, 1));
 }
@@ -383,6 +384,50 @@ body.pw-workspace-theme #sidebar #combat .combatant.active {
   color: var(--pw-text);
   background: var(--pw-selected);
   border-color: var(--pw-line-strong);
+}
+
+body.pw-workspace-theme #sidebar #combat .token-initiative button[data-action="rollInitiative"] {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 1px solid var(--pw-line);
+  border-radius: 5px;
+  background: var(--pw-surface-raised);
+  color: var(--pw-parchment);
+  filter: none;
+  box-shadow: none;
+}
+
+body.pw-workspace-theme #sidebar #combat .token-initiative button[data-action="rollInitiative"]::before {
+  content: "\f6cf";
+  font: 900 15px/1 var(--font-awesome, "Font Awesome 6 Free");
+}
+
+body.pw-workspace-theme #sidebar #combat .token-initiative button[data-action="rollInitiative"]:hover:not(:disabled) {
+  background: var(--pw-hover);
+  border-color: var(--pw-line-strong);
+  color: var(--pw-accent);
+}
+
+body.pw-workspace-theme #sidebar #combat .token-initiative input {
+  --input-background-color: var(--pw-field);
+  --input-border-color: var(--pw-line);
+  --input-text-color: var(--pw-text);
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 28px;
+  padding: 0 2px;
+  border: 1px solid var(--pw-line);
+  border-radius: 5px;
+  text-align: center;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+body.pw-workspace-theme #sidebar #combat .token-initiative input::-webkit-inner-spin-button {
+  appearance: none;
 }
 
 body.pw-workspace-theme :is(#scene-navigation, #scene-controls, #controls, #sidebar)

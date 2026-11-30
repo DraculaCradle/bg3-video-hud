@@ -40,7 +40,7 @@
   <nav id="sidebar-tabs">
     <menu>
       <li><button class="ui-control active" type="button" aria-label="聊天" data-tab="chat"><i class="fa-solid fa-comment"></i></button></li>
-      <li><button class="ui-control" type="button" aria-label="战斗"><i class="fa-solid fa-crosshairs"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="战斗" data-tab="combat"><i class="fa-solid fa-crosshairs"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="场景目录" data-tab="scenes"><i class="fa-solid fa-map"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button></li>
@@ -82,6 +82,26 @@
           <div class="editor-container"><div class="editor-content" role="textbox" aria-label="模拟聊天输入" contenteditable="true"></div></div>
         </prose-mirror>
       </form>
+    </section>
+    <section id="combat" class="tab sidebar-tab combat-sidebar" hidden>
+      <header class="combat-tracker-header">战斗遭遇</header>
+      <ol class="combat-tracker">
+        <li class="combatant" data-combatant-id="pending">
+          <img class="token-image" src="./portrait.webp" alt="">
+          <div class="token-name"><strong class="name">璃安娜</strong></div>
+          <div class="token-initiative"><button type="button" data-action="rollInitiative" aria-label="为璃安娜掷先攻"></button></div>
+        </li>
+        <li class="combatant active" data-combatant-id="rolled">
+          <img class="token-image" src="./portrait.webp" alt="">
+          <div class="token-name"><strong class="name">中庭石卫</strong></div>
+          <div class="token-initiative"><input type="number" value="17" aria-label="中庭石卫先攻"></div>
+        </li>
+        <li class="combatant" data-combatant-id="observer">
+          <img class="token-image" src="./portrait.webp" alt="">
+          <div class="token-name"><strong class="name">巡林盟友</strong></div>
+          <div class="token-initiative"></div>
+        </li>
+      </ol>
     </section>
     <section id="settings" class="tab sidebar-tab" hidden>
       <h2>游戏设置</h2>

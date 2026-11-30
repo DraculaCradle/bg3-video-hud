@@ -82,7 +82,7 @@ try {
     const partyDrag = party.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
     const partyOverlap = target => target.evaluate(node => {
       const a = node.getBoundingClientRect();
-      return [...document.querySelectorAll('#scene-controls, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup')].some(chrome => {
+      return [...document.querySelectorAll('#scene-controls, .pw-scene-bar button, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup')].some(chrome => {
         if (!chrome.getClientRects().length || getComputedStyle(chrome).visibility === 'hidden') return false;
         const b = chrome.getBoundingClientRect();
         return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -91,8 +91,9 @@ try {
     await party.waitFor();
     const startParty = await party.boundingBox();
     const toolsBox = await page.locator('#scene-controls').boundingBox();
-    const navRoot = await page.locator('#scene-navigation').boundingBox();
-    assert(navRoot.height > height * .9, 'V14 regression requires a viewport-height wrapper');
+    const sceneBar = page.getByRole('navigation', { name: '场景导航' });
+    assert(await page.locator('#scene-navigation').isHidden());
+    assert.equal((await sceneBar.boundingBox()).x, 16);
     assert(startParty.y >= toolsBox.y + toolsBox.height);
     assert.equal(startParty.width, 224);
     assert.equal(await partyOverlap(party), false);
@@ -184,16 +185,36 @@ try {
     assert.deepEqual((await hostChrome()).slice(-2), activeHostChrome.slice(-2));
     await page.locator('#sidebar-tabs [data-tab="chat"]').click();
     assert(await page.locator('#chat #chat-controls').isVisible());
-    const viewedScene = page.locator('#scene-navigation-viewed .scene');
-    assert.equal(await viewedScene.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(48, 40, 30)');
-    const sceneToggle = page.getByRole('button', { name: '展开场景列表' });
-    const sceneOption = page.locator('#scene-navigation-inactive .scene');
-    assert(await sceneOption.isHidden());
+    const sceneToggle = sceneBar.getByRole('button', { name: /切换场景/ });
+    const triggerBox = await sceneToggle.boundingBox();
+    const titleBox = await sceneToggle.locator('.pw-scene-title').boundingBox();
+    assert(titleBox.y + titleBox.height <= triggerBox.y + triggerBox.height);
+    const sceneMenu = sceneBar.locator('.pw-scene-menu');
+    const levelRail = sceneBar.getByRole('group', { name: '场景楼层' });
+    const selectedLevel = () => levelRail.locator('[aria-pressed="true"]').innerText();
+    assert.equal(await selectedLevel(), '1F 中庭');
+    assert(await sceneMenu.isHidden());
     await sceneToggle.click();
-    await sceneOption.click();
-    assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
+    await sceneMenu.waitFor();
+    assert.equal(await sceneMenu.getByRole('button', { name: '隐藏场景' }).count(), 0);
+    await sceneMenu.getByRole('button', { name: /雨后修道院/ }).press('ArrowDown');
+    assert.equal(await sceneMenu.getByRole('button', { name: '地下圣骸厅' }).evaluate(node => document.activeElement === node), true);
+    await sceneMenu.getByRole('button', { name: '地下圣骸厅' }).press('Enter');
+    await sceneBar.getByRole('button', { name: '切换场景 · 地下圣骸厅' }).waitFor();
+    assert.equal((await calls('scene.nativeView')).at(-1).scene, 'undercrypt');
+    assert.equal(await selectedLevel(), '下层石廊');
+    assert(await sceneMenu.isHidden());
+    await sceneToggle.click();
+    await sceneMenu.getByRole('button', { name: /雨后修道院/ }).click();
+    await sceneBar.getByRole('button', { name: '切换场景 · 雨后修道院' }).waitFor();
+    await levelRail.getByRole('button', { name: '2F 钟廊' }).click();
+    await levelRail.getByRole('button', { name: '2F 钟廊', pressed: true }).waitFor();
+    assert.equal((await calls('scene.nativeView')).at(-1).level, '2f');
+    await levelRail.getByRole('button', { name: '切换下一层' }).click();
+    await levelRail.getByRole('button', { name: 'B1 墓室', pressed: true }).waitFor();
+    await levelRail.getByRole('button', { name: '1F 中庭' }).click();
+    await levelRail.getByRole('button', { name: '1F 中庭', pressed: true }).waitFor();
     assert.equal(await partyOverlap(party), false);
-    await sceneToggle.click();
     await page.getByRole('button', { name: '场景目录' }).click();
     const sceneEntry = page.locator('#scenes .scene:not(.active)');
     await sceneEntry.waitFor();
@@ -202,6 +223,28 @@ try {
     await sceneEntry.locator('.entry-name').click();
     assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
     assert.equal((await page.locator('#sidebar').boundingBox()).y, 0);
+    if (width === 1280) {
+      await sceneToggle.click();
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-scene-picker-1280x720.png'), animations: 'disabled' });
+      await sceneMenu.locator('[aria-current="true"]').press('Escape');
+    }
+    await page.getByRole('button', { name: '战斗' }).click();
+    const rail = await page.locator('#sidebar-tabs').boundingBox();
+    const sidebarContent = await page.locator('#sidebar-content').boundingBox();
+    assert.equal(sidebarContent.x, rail.x + rail.width);
+    assert.equal((await dock.boundingBox()).x, 16);
+    const roll = page.getByRole('button', { name: '为璃安娜掷先攻' });
+    const iconContent = await roll.evaluate(button => getComputedStyle(button, '::before').content);
+    assert(iconContent.includes('\uf6cf'));
+    assert.equal((await roll.boundingBox()).height, 28);
+    assert.equal(await page.getByRole('spinbutton', { name: '中庭石卫先攻' }).inputValue(), '17');
+    assert.equal(await page.locator('[data-combatant-id="observer"] .token-initiative button').count(), 0);
+    await roll.press('Enter');
+    assert.equal((await calls('tracker.initiative')).at(-1).id, 'pending');
+    if (width === 1280) {
+      await page.evaluate(() => document.activeElement.blur());
+      await page.screenshot({ path: resolve(artifactDir, 'workspace-combat-tracker-1280x720.png'), animations: 'disabled' });
+    }
     await page.locator('#sidebar-tabs [data-tab="chat"]').click();
 
     async function geometry(subject) {
@@ -240,7 +283,8 @@ try {
       assert(data.dock.height === 105 && data.dock.y > height * .7 && data.identitySummaryFits, subject);
       assert.equal(data.mapHit, 'board', subject);
       for (const panel of [data.dock, data.library].filter(Boolean)) {
-        assert(panel.x >= data.left.right && panel.right <= data.right.x, subject);
+        assert(panel.x >= data.left.right || panel.y >= data.left.bottom, subject);
+        assert(panel.right <= data.right.x, subject);
         assert(panel.y >= 0 && panel.bottom <= height, subject);
         if (panel !== data.dock) assert(panel.bottom < data.dock.y, subject);
       }
@@ -288,15 +332,29 @@ try {
     passed(viewport, '八个分类、动态数量、键盘和单排分页遍历 ' + spells + ' 个法术');
 
     await page.locator('#left-toggle').click();
-    await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-left')) > 150);
+    await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-popup-left')) > 150);
     const expanded = await geometry('左栏与右栏展开');
+    assert.equal(expanded.dock.x, 16);
     await page.locator('#right-toggle').click();
     await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-right')) < 75);
     const collapsed = await geometry('右栏收起');
     await page.locator('#right-toggle').click();
     await page.locator('#left-toggle').click();
     await page.waitForFunction(edge =>
-      parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-left')) < edge, expanded.left.right - 20);
+      parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-popup-left')) < edge, expanded.left.right - 20);
+    await page.evaluate(() => {
+      const tools = document.querySelector('#scene-controls-tools');
+      Object.assign(tools.style, { position: 'fixed', left: '16px', bottom: '18px' });
+      window.dispatchEvent(new Event('resize'));
+    });
+    const shiftedDock = await dock.boundingBox();
+    const lowTools = await page.locator('#scene-controls-tools').boundingBox();
+    assert(shiftedDock.x >= lowTools.x + lowTools.width + 12);
+    await page.evaluate(() => {
+      document.querySelector('#scene-controls-tools').removeAttribute('style');
+      window.dispatchEvent(new Event('resize'));
+    });
+    assert.equal((await dock.boundingBox()).x, 16);
 
     await key('portrait').click();
     assert.deepEqual((await calls('actor.sheet')).at(-1), { name: 'actor.sheet', actor: 'mage', options: { force: true } });
@@ -305,6 +363,7 @@ try {
     await library.waitFor();
     assert.equal(await library.getByRole('heading').first().innerText(), '法术库');
     const libraryView = await geometry('法术库与原生侧栏避让');
+    assert(libraryView.library.x >= libraryView.left.right);
     assert.equal(await library.locator('.pw-list-row').count(), spells);
     await key('level:9').click();
     await libraryCount(spells / 10);
@@ -503,6 +562,8 @@ try {
     assert.equal((await calls('nextTurn')).length, 1);
     await page.keyboard.press('Alt+w');
     await hud.waitFor({ state: 'detached' });
+    await page.locator('#scene-navigation').waitFor();
+    await page.locator('.pw-scene-bar').waitFor({ state: 'detached' });
     const inactiveHostChrome = await hostChrome();
     for (const [i, style] of inactiveHostChrome.entries()) assert.notDeepEqual(style, activeHostChrome[i]);
     await party.waitFor({ state: 'detached' });
@@ -515,8 +576,11 @@ try {
     assert.deepEqual(await hostChrome(), activeHostChrome);
     passed(viewport, '攻击附加、擒抱、收藏拖拽持久化、法术原因、取消、双击与结束回合');
 
-    await page.goto(url + '&exploration=1');
+    await page.goto(url + '&exploration=1&native-scene-nav=1');
     await loaded();
+    const nativeNav = await page.locator('#scene-navigation').boundingBox();
+    assert(nativeNav.height > height * .9);
+    await party.waitFor();
     assert.equal(await key('end-turn').count(), 0);
     assert.match(await hud.locator('.pw-mode-indicator').textContent(), /探索/);
     await page.goto(url + '&solo-gm=1&hidden-pc=1');
@@ -535,7 +599,7 @@ try {
     assert.equal(await key('library-search').inputValue(), '');
     await key('close-library').click();
     assert.equal(await key('group-mode').getAttribute('aria-pressed'), 'true');
-    passed(viewport, 'V14 全高导航避让、场景入口、右栏贴顶、GM 选中隐藏单人角色及独立法术库');
+    passed(viewport, '场景下拉与原生楼层切换、贴边行动栏、贴合侧栏与先攻入口、独立法术库');
     await page.goto(url);
     await loaded();
     await tab('Spells').click();

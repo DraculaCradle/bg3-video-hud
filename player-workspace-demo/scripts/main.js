@@ -11,6 +11,7 @@ import { actorWorkflows, attackChoices } from './combat-log.js';
 import { actionLabel, categories, economyTabs, filterRows, tabs, workspaceRows } from './view-model.js';
 import { bindActionPreview, clearActionPreview, playerIssues, previewFacts, visibleDescription } from './action-preview.js';
 import { PartyHud } from './party-hud.js';
+import { SceneBar } from './scene-bar.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
@@ -36,7 +37,7 @@ const state = {
   byEconomy: false, economyTab: 'action', advancedFilters: false,
   query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
-let root, dock, float, actor, token, store, party, currentKey, dockPage, sidebarObserver, watching = [];
+let root, dock, float, actor, token, store, party, sceneBar, currentKey, dockPage, sidebarObserver, watching = [];
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -73,12 +74,17 @@ function clearDock() {
   document.body.classList.remove('pw-workspace-active');
 }
 
-function clear() {
+function clearCanvasUi() {
   clearDock();
   party?.hide();
   sidebarObserver?.disconnect();
   sidebarObserver = null;
   watching = [];
+}
+
+function clear() {
+  sceneBar?.hide();
+  clearCanvasUi();
 }
 
 function visibleRect(node) {
@@ -109,16 +115,18 @@ function visibleSceneControls(menus, toggle) {
 }
 
 function fit() {
-  if (!root && !party?.visible) return;
+  if (!root && !party?.visible && !sceneBar?.visible) return;
   sidebarObserver ??= new ResizeObserver(fit);
   const toolMenus = [...document.querySelectorAll('#scene-controls > menu, #ui-left .main-controls, #ui-left .sub-controls')];
   const leftNodes = [document.querySelector('#scene-controls, #controls'), ...toolMenus].filter(Boolean);
   const rightNodes = [...document.querySelectorAll('#sidebar-tabs, #sidebar-content')];
   const rightRail = document.getElementById('sidebar-tabs');
   const rightContent = document.getElementById('sidebar-content');
-  const sceneMenus = [...document.querySelectorAll('#scene-navigation :is(.scene-navigation-menu, .scene-levels)')];
-  const sceneToggle = document.getElementById('scene-navigation-expand');
-  const nextWatched = [...leftNodes, ...rightNodes, ...sceneMenus, ...[sceneToggle].filter(Boolean)];
+  const sceneMenus = sceneBar?.visible ? [sceneBar.head, sceneBar.menu]
+    : [...document.querySelectorAll('#scene-navigation :is(.scene-navigation-menu, .scene-levels)')];
+  const sceneToggle = sceneBar?.visible ? null : document.getElementById('scene-navigation-expand');
+  const playersNode = document.getElementById('players');
+  const nextWatched = [...leftNodes, ...rightNodes, ...sceneMenus, ...[sceneToggle, playersNode].filter(Boolean)];
   if (watching.length !== nextWatched.length || watching.some((node, i) => node !== nextWatched[i])) {
     sidebarObserver.disconnect();
     nextWatched.forEach(node => sidebarObserver.observe(node));
@@ -126,29 +134,37 @@ function fit() {
   }
   // The V14 wrapper is normally full-height. Only its actual menus compete for map space.
   const tools = (toolMenus.length ? toolMenus : leftNodes).map(visibleRect).filter(r => r && r.width > 0 && r.height > 0);
-  const left = Math.max(16, ...tools.map(r => r.right + 12));
+  const popupLeft = Math.max(16, ...tools.map(rect => rect.right + 12));
   const right = Math.max(16, ...[rightRail, rightContent?.classList.contains('expanded') && rightContent]
     .map(visibleRect).filter(r => r && r.width > 0
     && r.right > 0 && r.left < innerWidth)
     .map(r => innerWidth - Math.max(0, r.left) + 12));
-  root?.style.setProperty('--pw-left', Math.ceil(left) + 'px');
+  root?.style.setProperty('--pw-popup-left', Math.ceil(popupLeft) + 'px');
   root?.style.setProperty('--pw-right', Math.ceil(right) + 'px');
-  const activeTab = dock?.querySelector('.pw-tab[aria-pressed="true"]');
-  if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth) {
-    activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-  layoutDeck();
+  sceneBar?.node.style.setProperty('--pw-nav-right', Math.ceil(right) + 'px');
+  const dockRect = visibleRect(dock);
   if (party?.visible) {
     const sceneControls = visibleSceneControls(sceneMenus, sceneToggle);
     const bounds = {
       left: 12, top: 12, right: innerWidth - right,
-      bottom: (visibleRect(dock)?.top ?? innerHeight) - 8
+      bottom: (dockRect?.top ?? innerHeight) - 8
     };
     const obstacles = [...tools, ...sceneControls, visibleRect(float?.firstElementChild)]
       .filter(Boolean).map(r => ({ left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 }));
     const preferred = { x: bounds.left, y: Math.max(bounds.top, ...tools.map(r => r.bottom + 8)) };
     party.fit(bounds, obstacles, preferred);
   }
+  if (!dockRect) return;
+  const players = visibleRect(playersNode);
+  const left = Math.max(16, ...[...tools, players].filter(rect =>
+    rect && rect.top < dockRect.bottom && rect.bottom > dockRect.top
+  ).map(rect => rect.right + 12));
+  root.style.setProperty('--pw-left', Math.ceil(left) + 'px');
+  const activeTab = dock.querySelector('.pw-tab[aria-pressed="true"]');
+  if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth) {
+    activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  layoutDeck();
 }
 
 function create() {
@@ -767,6 +783,7 @@ function render() {
   const enabled = state.active && game.system?.id === 'dnd5e' && !game.modules.get('bg3-video-hud')?.active;
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
+  sceneBar?.render(globalThis.canvas);
   const { selected, selectedToken } = selectedSubject();
   const { api } = dasStatus();
   party?.render(globalThis.canvas, selected, selectedToken, api, ledger);
@@ -861,6 +878,7 @@ Hooks.once('init', () => game.keybindings.register(MODULE_ID, 'toggle', {
 Hooks.once('ready', () => {
   store = new LayoutStore(game.user);
   party = new PartyHud(game, fit);
+  sceneBar = new SceneBar(game, fit, refresh, warn);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
@@ -868,10 +886,11 @@ Hooks.once('ready', () => {
   }
 });
 Hooks.on('canvasReady', () => { if (store) { autoSelect(); refresh(); } });
-Hooks.on('canvasTearDown', clear);
+Hooks.on('canvasTearDown', clearCanvasUi);
 for (const event of [
   'controlToken', 'createToken', 'updateToken', 'deleteToken', 'createActor', 'updateActor', 'deleteActor',
-  'createItem', 'updateItem', 'deleteItem',
+  'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene',
+  'createLevel', 'updateLevel', 'deleteLevel',
   'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect', 'updateCombat', 'createCombat', 'deleteCombat',
   'createUser', 'updateUser', 'deleteUser', 'userConnected', 'updateCombatant', 'createCombatant', 'deleteCombatant',
   'createChatMessage', 'updateChatMessage',
@@ -883,7 +902,7 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
 });
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
-Hooks.on('renderSceneNavigation', fit);
+Hooks.on('renderSceneNavigation', () => { if (store) refresh(); });
 Hooks.on('collapseSceneNavigation', fit);
 Hooks.on('renderSceneControls', fit);
 window.addEventListener('resize', fit);

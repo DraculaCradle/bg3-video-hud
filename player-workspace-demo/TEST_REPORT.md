@@ -1,4 +1,4 @@
-# 战术工作台 Demo v0.2.9 测试报告
+# 战术工作台 Demo v0.2.10 测试报告
 
 ## 运行结果
 
@@ -18,16 +18,18 @@
 
 ## UI 与视口
 
-交付截图及视口测量来自 dnd5e 6.1.2 的 Chromium 夹具。截图中的场景导航、工具和聊天使用模拟的 Foundry 元素，加载安装包同源的 `foundry-theme.css`。底部行动栏及弹窗使用安装包同源的运行代码。两个版本的回归输出均见模组测试日志。
+交付截图及视口测量来自 dnd5e 6.1.2 的 Chromium 夹具。场景下拉、楼层分段器、底部行动栏及弹窗运行安装包同源的代码。地图工具、战斗追踪和聊天使用模拟的 Foundry 元素，加载同源的 `foundry-theme.css`。两个版本的回归输出均见模组测试日志。
 
 | CSS 视口 | 合成数据 | 常态行动栏 | 左右栏均展开 | 默认法术分页 |
 | --- | --- | --- | --- | --- |
-| 1280×720 | 法师，120 个法术 | 872×105 | 793×105 | 每页 9 个，共 14 页 |
+| 1280×720 | 法师，120 个法术 | 878×105 | 878×105 | 每页 9 个，共 14 页 |
 | 1920×1080 | 牧师，200 个法术 | 878×105 | 878×105 | 每页 9 个，共 23 页 |
 
 - 两档视口验证手持武器、法术、特性、资源、通用动作、检定，以及物品、常用和攻击附加。模拟侧栏位置变化后，行动栏和能力库留在地图区域。Alt+W 可恢复顶部场景、左侧工具、聊天列表和输入框的原生样式，再次开启时重新应用主题。选中无权限 Token 时，行动栏退出，场景界面主题保留。
 - 把 V14 场景导航外壳设为与视口等高，旧版会隐藏已有队伍。新版按可见导航条目、楼层控件和展开按钮避让。验证导航展开及收起都不会挤掉队伍。另覆盖没有主队伍、没有分配角色且选中隐藏 Token 的 GM。
-- 右栏贴顶，聊天工具条从顶部开始。验证左上场景选择与右侧场景目录样式、点击事件及场景目录缩略图。
+- 右栏贴顶。验证页签栏与战斗面板紧贴且不互相遮挡。未掷先攻的原生按钮显示骰子，已掷结果保留数值编辑，无权限的条目不生成按钮。用键盘验证原生先攻入口收到点击。
+- 行动栏可用时距画布左侧 16 px。模拟工具组移到底部时，行动栏自动右移。能力库仍避让左侧工具组。
+- 场景下拉从画布左上打开，支持方向键、回车和 Escape。列表遵循 Foundry 导航可见性，楼层分段器只列出原生可访问楼层。测试点击选层、在最高层循环回第一层、切换场景后更新楼层及 Alt+W 恢复原生导航。
 - 复现 V14 左侧原生菜单高度拉满，以及 GM 未分配角色、未建立主队伍的单 Token 场景。验证地图工具组收紧到顶部、队伍 HUD 正常显示，保持拖拽与权限校验。
 - 复现 V14 使用 class 的聊天消息列表、消息模式和管理控件、ProseMirror 编辑器和设置页的浮动聊天。验证工具行在消息列表上方，撰写框在列表下方，格式工具在编辑时出现，切换设置与聊天时控件可恢复。
 - 验证「法术库」从通用动作、按行动消耗分组及行动栏已有搜索时打开，仍只显示角色法术，原行动栏状态保持。检定等条目通过「更多操作 → 当前分类能力库」访问。
@@ -53,7 +55,8 @@
 ## 交付文件
 
 - [1280×720 行动栏 Chromium 截图](artifacts/workspace-1280x720.png)
-- [1280×720 场景选择、场景目录与单角色组队 HUD](artifacts/workspace-scene-picker-1280x720.png)
+- [1280×720 场景下拉、楼层分段器和场景目录](artifacts/workspace-scene-picker-1280x720.png)
+- [1280×720 战斗面板与先攻控件](artifacts/workspace-combat-tracker-1280x720.png)
 - [853×480 拖动后组队 HUD](artifacts/workspace-party-853x480.png)
 - [1920×1080 行动栏和法术库 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
@@ -65,8 +68,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.9.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.9.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.10.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.10.zip)
 
 ## 规则与实机验收边界
 
@@ -79,7 +82,7 @@
 
 核对 dnd5e 6.1.1 与 6.1.2 的主队伍成员访问路径 `game.actors.party.system.members` 与 `Actor5e.shortRest()`、`Actor5e.longRest()`。角色休息和资源恢复由原生系统处理。
 
-按 Foundry V14 文档和公开演示样式核对原生入口。实测官方 14.371 CSS 与本模组 CSS 的叠加效果。1280×720 的模拟原生页面中，场景导航外壳从 688 px 收到 32 px，左侧工具菜单从 657 px 收到 248 px，侧栏顶部 y=0，聊天工具行 y=4。布局复现使用原生样式和模拟页面，Foundry 14.370 的备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
+按 Foundry V14 文档和公开演示样式核对原生入口。实测官方 14.371 CSS 与本模组 CSS 的叠加效果。1280×720 的模拟原生页面中，场景导航外壳从 688 px 收到 32 px，左侧工具菜单从 657 px 收到 248 px，侧栏顶部 y=0，聊天工具行 y=4。原生 12 px 负边距归零后，页签栏和面板的边界相接。先攻按钮为 28×28 px，沿用原生 Font Awesome 字体。布局复现使用原生样式和模拟页面，Foundry 14.370 的备份世界仍待验收。 [公开演示样式](https://demo.foundryvtt.com/css/foundry2.css) [SceneNavigation](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneNavigation.html) · [SceneControls](https://foundryvtt.com/api/classes/foundry.applications.ui.SceneControls.html) · [ChatLog](https://foundryvtt.com/api/classes/foundry.applications.sidebar.tabs.ChatLog.html)
 
 对照 dnd5e 6.1.1 与 6.1.2 的 `Item5e.use`、`Activity.use`、施法数据和 `Actor5e` 掷骰方法。两版保留相同的原生活动发起签名与 `dnd5e.postUseActivity` 参数。6.1.2 将系统内部的 `_finalizeMessageConfig` 改为异步，工作台与 DAS 均未覆写该方法。使用两个版本源码中的实际 `getOriginatingMessage()` 验证普通攻击来源与旧聊天标记都可关联。 [dnd5e 6.1.1 源码](https://github.com/foundryvtt/dnd5e/tree/bc1b2c921e2f306dc5079f8de883ad64607118a6) · [dnd5e 6.1.2 发版说明](https://github.com/foundryvtt/dnd5e/releases/tag/release-6.1.2) · [Foundry 14.370 发版说明](https://foundryvtt.com/releases/14.370)
 

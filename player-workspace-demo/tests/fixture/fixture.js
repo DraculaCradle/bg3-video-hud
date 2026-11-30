@@ -303,10 +303,31 @@ const user = {
     emit('updateUser', user);
   }
 };
+const scenes = new Map([
+  { id: 'fixture', name: '雨后修道院', active: true, availableLevels: new Set([
+    { id: 'b1', name: 'B1 墓室' }, { id: '1f', name: '1F 中庭' }, { id: '2f', name: '2F 钟廊' }
+  ]) },
+  { id: 'undercrypt', name: '地下圣骸厅', navigation: true, visible: true, availableLevels: new Set([
+    { id: 'lower', name: '下层石廊' }
+  ]) },
+  { id: 'private', name: '隐藏场景', navigation: true, visible: false, availableLevels: new Set() }
+].map(scene => {
+  scene.view = async ({ level } = {}) => {
+    calls.push({ name: 'scene.nativeView', scene: scene.id, level });
+    emit('canvasTearDown', canvas);
+    canvas.scene = scene;
+    canvas.level = [...scene.availableLevels].find(entry => entry.id === level) ?? [...scene.availableLevels][0];
+    emit('canvasReady', canvas);
+  };
+  return [scene.id, scene];
+}));
+canvas.scene = scenes.get('fixture');
+canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
   user, modules: new Map([['player-workspace-demo', {}]]), combat, messages, system: { id: 'dnd5e', version: systemVersion },
   world: { id: 'fixture' }, users: [user, { id: 'fixture-gm', isGM: true, active: true }],
   actors: { party: { system: { members: [mage, familiar, ally, missing].map(actor => ({ actor })) } } },
+  scenes: params.get('native-scene-nav') === '1' ? undefined : scenes,
   i18n: { localize: key => key }, keybindings: { register(scope, key, config) {
     window.addEventListener('keydown', event => {
       if (event.altKey && event.code === 'KeyW') { event.preventDefault(); config.onDown(); }
@@ -363,6 +384,11 @@ document.querySelector('#chat-controls').onclick = event => {
   for (const button of document.querySelectorAll('#chat-controls [data-action="messageMode"]')) {
     button.setAttribute('aria-pressed', String(button === action));
   }
+};
+document.querySelector('#combat').onclick = event => {
+  const button = event.target.closest('[data-action="rollInitiative"]');
+  if (!button) return;
+  calls.push({ name: 'tracker.initiative', id: button.closest('[data-combatant-id]').dataset.combatantId });
 };
 if (dasMode) {
   const rules = {

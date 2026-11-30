@@ -82,6 +82,29 @@ try {
     await page.goto(url);
     await loaded();
     const activeHostChrome = await hostChrome();
+    const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
+      const style = getComputedStyle(panel);
+      return [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor,
+        style.borderBottomRightRadius, panel.getBoundingClientRect().bottom];
+    });
+    const chatBorder = await panelBorder();
+    assert.deepEqual(chatBorder.slice(0, 4), ['1px', 'solid', 'rgba(229, 217, 191, 0.12)', '12px']);
+    const mapIcon = async (button, svg) => assert(await button.locator('i').evaluate((glyph, file) => {
+      const style = getComputedStyle(glyph);
+      return style.maskImage.includes('/icons/' + file + '.svg') && style.width === '14px' && style.height === '14px';
+    }, svg));
+    await mapIcon(page.locator('#scene-controls [data-control="tokens"]'), 'move');
+    await mapIcon(page.locator('#scene-controls [data-control="tiles"]'), 'layers');
+    await mapIcon(page.locator('#scene-controls [data-tool="ruler"]'), 'ruler');
+    const targetTool = page.locator('#scene-controls [data-tool="target"]');
+    await mapIcon(targetTool, 'crosshair');
+    assert.equal(await targetTool.evaluate(node => getComputedStyle(node).borderTopColor), 'rgba(0, 0, 0, 0)');
+    await targetTool.click();
+    assert.equal(await targetTool.getAttribute('aria-pressed'), 'true');
+    assert.match(await targetTool.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
+    assert.equal((await calls('scene.tool')).at(-1).tool, 'target');
+    assert.equal(await page.locator('#scene-controls').evaluate(node => getComputedStyle(node).opacity), '1');
+    await mapIcon(page.locator('#left-toggle'), 'panel-left-open');
     assert.equal(await page.evaluate(() => game.system.version), systemVersion);
     await count(2);
     assert.equal(await tile('rapier').getAttribute('title'), null);
@@ -304,6 +327,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.pw-party-unit').length === 3);
     await page.locator('#sidebar-tabs [data-tab="settings"]').click();
     await page.locator('#fixture-settings').waitFor();
+    assert.deepEqual(await panelBorder(), chatBorder);
     assert(await page.locator('#chat-notifications #chat-controls').isHidden());
     assert(await page.locator('#chat-notifications #chat-message').isHidden());
     assert.deepEqual((await hostChrome()).slice(-2), activeHostChrome.slice(-2));
@@ -363,6 +387,7 @@ try {
     await levelRail.getByRole('button', { name: '1F 中庭', pressed: true }).waitFor();
     assert.equal(await partyOverlap(party), false);
     await page.getByRole('button', { name: '场景目录' }).click();
+    assert.deepEqual(await panelBorder(), chatBorder);
     const sceneEntry = page.locator('#scenes .scene:not(.active)');
     await sceneEntry.waitFor();
     assert((await sceneEntry.boundingBox()).height < 60);
@@ -371,6 +396,7 @@ try {
     assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
     assert.equal((await page.locator('#sidebar').boundingBox()).y, 0);
     await page.getByRole('button', { name: '战斗' }).click();
+    assert.deepEqual(await panelBorder(), chatBorder);
     const rail = await page.locator('#sidebar-tabs').boundingBox();
     const sidebarContent = await page.locator('#sidebar-content').boundingBox();
     assert.equal(sidebarContent.x, rail.x + rail.width);
@@ -401,7 +427,7 @@ try {
         const lane = document.querySelector('.pw-lane');
         const tiles = [...lane.querySelectorAll('.pw-tile')].map(node => {
           const { top, bottom, right } = node.getBoundingClientRect();
-          const partsFit = [...node.querySelectorAll('.pw-art, .pw-tile-name, .pw-tile-fact')].every(part => {
+          const partsFit = [...node.querySelectorAll('.pw-art, .pw-tile-name, .pw-tile-fact, .pw-tile-ammo')].every(part => {
             const box = part.getBoundingClientRect();
             return box.height > 0 && box.width > 0 && box.top >= top && box.bottom <= bottom;
           });
@@ -485,6 +511,7 @@ try {
     passed(viewport, '八个分类、随内容调整行动栏宽度、动态分页遍历 ' + spells + ' 个法术');
 
     await page.locator('#left-toggle').click();
+    await mapIcon(page.locator('#left-toggle'), 'panel-left-close');
     await page.waitForFunction(() => parseFloat(document.querySelector('.pw-root').style.getPropertyValue('--pw-popup-left')) > 150);
     const expanded = await geometry('左栏与右栏展开');
     assert.equal(expanded.dock.x, 16);
@@ -1315,6 +1342,43 @@ try {
     assert.equal(await fighter.locator('.pw-party-resource-spent').count(), 2);
     assert.deepEqual(errors, []);
     passed(viewport, '设计稿的九环法术位、卓越骰和引导神力同屏，消耗后刷新');
+
+    await page.goto(url + '&weapon-ammo=1');
+    await loaded();
+    await tab('Weapons').click();
+    await count(5);
+    for (const [weapon, value] of [['musket', '20'], ['hand-crossbow', '0'], ['longbow', '16']]) {
+      const cell = tile(weapon);
+      const counter = cell.locator('.pw-tile-ammo');
+      assert.equal(await counter.innerText(), value);
+      assert.match(await cell.getAttribute('aria-label'), new RegExp('弹药 ' + value + '$'));
+      const [art, ammo, name, bounds] = await Promise.all([
+        cell.locator('.pw-art').boundingBox(), counter.boundingBox(), cell.locator('.pw-tile-name').boundingBox(), cell.boundingBox()
+      ]);
+      assert(Math.abs((ammo.x + ammo.width / 2) - (art.x + art.width / 2)) < .5);
+      assert(art.y + art.height <= ammo.y && ammo.y + ammo.height <= name.y && name.y + name.height <= bounds.y + bounds.height);
+    }
+    assert.equal(await tile('rapier').locator('.pw-tile-ammo').count(), 0);
+    assert.equal(await tile('unarmed').locator('.pw-tile-ammo').count(), 0);
+    assert.notEqual(await tile('hand-crossbow').locator('.pw-tile-ammo').getAttribute('data-empty'), null);
+    if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'workspace-weapon-ammo-1280x720.png'), animations: 'disabled' });
+    await tile('musket').click();
+    assert.equal((await calls('item.use')).at(-1).item, 'musket');
+    await page.evaluate(() => {
+      const bullet = fixture.mage.items.get('bullet');
+      bullet.system.quantity -= 1;
+      fixture.emit('updateItem', bullet);
+    });
+    await page.waitForFunction(() => document.querySelector('[data-focus="tile:musket"] .pw-tile-ammo')?.textContent === '19');
+    await page.evaluate(() => {
+      const arrow = fixture.mage.items.get('arrow-magical');
+      fixture.mage.items.delete(arrow.id);
+      fixture.emit('deleteItem', arrow);
+    });
+    await page.waitForFunction(() => document.querySelector('[data-focus="tile:longbow"] .pw-tile-ammo')?.textContent === '13');
+    assert.equal(await tile('hand-crossbow').locator('.pw-tile-ammo').innerText(), '0');
+    assert.deepEqual(errors, []);
+    passed(viewport, '图标正下方显示兼容弹药总数，发射沿用原生使用，更新或移除弹药堆后刷新');
 
     results.push({ viewport, spells, categoryCounts, ordinary, empty, expanded, collapsed, libraryView, capture, dasView, compactLibrary, scaledLayout,
       sidebarEdges: { expanded: sidebarContent.x + sidebarContent.width, collapsedPanel: closedPanel.x,

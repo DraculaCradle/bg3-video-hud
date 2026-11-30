@@ -207,6 +207,29 @@ unarmed.system.activities.set('Z288a0QXgaNbdZmP', {
   id: 'Z288a0QXgaNbdZmP', name: '擒抱 / 推撞', type: 'save', activation: { type: 'action' },
   use() { return record('activity.use', mage, unarmed, this); }
 });
+if (params.has('weapon-ammo')) {
+  for (const [id, name, subtype, quantity] of [
+    ['bullet', '火器弹丸', 'firearmBullet', 20], ['bolt', '弩矢', 'crossbowBolt', 0],
+    ['arrow', '箭矢', 'arrow', 13], ['arrow-magical', '魔法箭矢', 'arrow', 3]
+  ]) {
+    mage.items.set(id, item(mage, id, name, 'consumable', { type: { value: 'ammo', subtype }, quantity }));
+  }
+  for (const [id, name, ammoType, glyph] of [
+    ['musket', '火枪 Musket', 'firearmBullet', 0xf6de], ['hand-crossbow', '手弩 Hand Crossbow', 'crossbowBolt', 0xf061],
+    ['longbow', '长弓 Longbow', 'arrow', 0xf124]
+  ]) {
+    const gun = item(mage, id, name, 'weapon', {
+      equipped: true, type: { value: 'martialR' }, properties: new Set(['amm']), ammunition: { type: ammoType }
+    }, 'action', art(glyph, 29), { activityType: 'attack' });
+    Object.defineProperty(gun.system, 'ammunitionOptions', {
+      get() {
+        return [...mage.items.values()].filter(entry => entry.type === 'consumable' && entry.system.type?.value === 'ammo'
+          && entry.system.type.subtype === ammoType).map(entry => ({ value: entry.id, item: entry, disabled: !entry.system.quantity }));
+      }
+    });
+    mage.items.set(id, gun);
+  }
+}
 mage.items.set('focus', item(mage, 'focus', '优势骰', 'feat', { uses: { value: 3, max: 5 } }, '', featureArt, { passive: true }));
 if (reportedUI) {
   const pool = item(mage, 'divinity', 'Channel Divinity', 'feat', { uses: { value: 2, max: 3 } }, '', featureArt, { passive: true });
@@ -443,8 +466,17 @@ document.querySelector('#players').oncontextmenu = event => {
 };
 document.querySelector('#left-toggle').onclick = event => {
   const expanded = event.currentTarget.closest('#scene-controls').classList.toggle('expanded');
+  event.currentTarget.setAttribute('aria-expanded', String(expanded));
   event.currentTarget.setAttribute('aria-label', expanded ? '折叠左栏' : '展开左栏');
 };
+for (const control of document.querySelectorAll('#scene-controls [data-action="tool"]')) {
+  control.onclick = () => {
+    for (const tool of document.querySelectorAll('#scene-controls [data-action="tool"]')) {
+      tool.setAttribute('aria-pressed', String(tool === control));
+    }
+    calls.push({ name: 'scene.tool', tool: control.dataset.tool });
+  };
+}
 document.querySelector('#scene-navigation-expand').onclick = event => {
   const expanded = event.currentTarget.closest('#scene-navigation').classList.toggle('expanded');
   event.currentTarget.setAttribute('aria-expanded', String(expanded));

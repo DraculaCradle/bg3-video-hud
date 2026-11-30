@@ -384,6 +384,10 @@ function renderTabs(groups) {
   return nav;
 }
 
+function visibleAmmunition(row) {
+  return (game.user.isGM || row.item?.system?.identified !== false) ? row.ammunition ?? null : null;
+}
+
 function tile(row, displayed) {
   const key = 'tile:' + row.id;
   const api = dasStatus().api;
@@ -417,7 +421,14 @@ function tile(row, displayed) {
     fact.setAttribute('aria-hidden', 'true');
     face.append(fact);
   }
-  append(node, face, el('span', 'pw-tile-name', row.name));
+  const ammunition = visibleAmmunition(row);
+  const counter = ammunition !== null && el('small', 'pw-tile-ammo', ammunition);
+  if (counter) {
+    counter.toggleAttribute('data-empty', ammunition === 0);
+    counter.setAttribute('aria-hidden', 'true');
+    node.setAttribute('aria-label', node.getAttribute('aria-label') + ' · 弹药 ' + ammunition);
+  }
+  append(node, face, counter, el('span', 'pw-tile-name', row.name));
   if (!state.byEconomy && state.tab === 'Favorites') {
     node.draggable = true;
     node.ondragstart = event => event.dataTransfer.setData('application/x-player-workspace-row', row.id);
@@ -490,6 +501,7 @@ function renderDeck(data) {
   const category = state.byEconomy ? state.economyTab : state.tab;
   const rows = filterRows(groups[category], { query: state.query, ...(category === 'Spells' ? state.filters : { prepared: 'all' }) });
   lane.style.setProperty('--pw-lane-count', String(Math.max(1, rows.length)));
+  lane.toggleAttribute('data-ammunition', rows.some(row => visibleAmmunition(row) !== null));
   dockPage = { lane, previous, next, counter, paginator, rows };
   lane.onkeydown = event => {
     if (!['PageUp', 'PageDown'].includes(event.key)) return;

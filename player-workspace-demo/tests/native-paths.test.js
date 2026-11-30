@@ -5,7 +5,22 @@ import { attackChoices, actorWorkflows, logSummary } from '../scripts/combat-log
 import { checkRows, rollCheck } from '../scripts/checks.js';
 import { normalizeLayout, reorder } from '../scripts/model.js';
 import { LayoutStore, actorKey } from '../scripts/persistence.js';
-import { makeRows, resourceRows } from '../scripts/view-model.js';
+import { ammunitionCount, makeRows, resourceRows } from '../scripts/view-model.js';
+
+test('ammunition counters follow the native weapon options and ignore hidden stock', () => {
+  const ammo = (id, quantity) => ({ id, type: 'consumable', system: { quantity } });
+  const weapon = {
+    type: 'weapon', system: { properties: new Set(['amm']), ammunitionOptions: [
+      { item: ammo('standard', 13) }, { item: ammo('magic', '3') }, { item: ammo('empty', 0), disabled: true },
+      { item: { ...ammo('hidden', 20), isHidden: true } }, { item: ammo('invalid', Infinity) },
+      { value: '' }
+    ] }
+  };
+  assert.equal(ammunitionCount(weapon, {}), 16);
+  assert.equal(ammunitionCount({ ...weapon, system: { ...weapon.system, ammunitionOptions: [] } }, {}), 0);
+  assert.equal(ammunitionCount({ ...weapon, system: { properties: new Set(['thr']) } }, {}), null);
+  assert.equal(ammunitionCount({ ...weapon, type: 'feat' }, {}), null);
+});
 
 test('an activity cannot bypass native visibility, ownership or manual eligibility', async () => {
   const user = {}, actor = { isOwner: true, items: new Map() };

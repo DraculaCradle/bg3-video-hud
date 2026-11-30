@@ -25,15 +25,15 @@
     <li class="scene" data-action="viewScene" data-scene-id="undercrypt" tabindex="0"><span class="scene-name">地下圣骸厅</span></li>
   </ul>
 </nav>
-<nav id="scene-controls" aria-label="模拟地图工具">
+<nav id="scene-controls" class="faded-ui" aria-label="模拟地图工具">
   <menu id="scene-controls-controls">
-    <li><button id="left-toggle" type="button" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button></li>
-    <li><button class="ui-control" type="button" aria-pressed="true"><i class="fa-solid fa-arrow-pointer"></i><span>选择</span></button></li>
-    <li><button class="ui-control" type="button"><i class="fa-solid fa-layer-group"></i><span>图层</span></button></li>
+    <li><button id="left-toggle" type="button" data-action="toggleControls" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button></li>
+    <li><button class="ui-control layer" type="button" data-action="control" data-control="tokens" aria-pressed="true"><i class="fa-solid fa-user"></i><span>指示物</span></button></li>
+    <li><button class="ui-control layer" type="button" data-action="control" data-control="tiles" aria-pressed="false"><i class="fa-solid fa-layer-group"></i><span>图层</span></button></li>
   </menu>
   <menu id="scene-controls-tools">
-    <li><button class="ui-control" type="button"><i class="fa-solid fa-ruler"></i><span>测距</span></button></li>
-    <li><button class="ui-control" type="button"><i class="fa-solid fa-bullseye"></i><span>目标</span></button></li>
+    <li><button class="ui-control tool" type="button" data-action="tool" data-tool="ruler" aria-pressed="false"><i class="fa-solid fa-ruler"></i><span>测距</span></button></li>
+    <li><button class="ui-control tool" type="button" data-action="tool" data-tool="target" aria-pressed="false"><i class="fa-solid fa-bullseye"></i><span>目标</span></button></li>
   </menu>
 </nav>
 <div id="ui-right">

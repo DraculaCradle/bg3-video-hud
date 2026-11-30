@@ -1,12 +1,12 @@
-# 战术工作台 Demo v0.2.17 测试报告
+# 战术工作台 Demo v0.2.18 测试报告
 
 ## 运行结果
 
 | 范围 | 环境 | 结果 |
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
-| 独立模组单元测试 | `npm test` | 23 通过 |
-| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 13 组，共 52 组通过 |
+| 独立模组单元测试 | `npm test` | 24 通过 |
+| 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 14 组，共 56 组通过 |
 | Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×400、1280×720、1920×1080 各测 100% 与 80% UI 缩放，均通过 |
 | Foundry 原生玩家右键菜单 | 14.371 公开客户端的 `ContextMenu` 与模拟玩家目录 | 在指针处打开菜单，回调使用当前用户的原生列表项 |
 | 仓库离线回归 | Node、Python、Chromium 及 WebGL2 启动检查 | 153 项 Node、77 项 Python、140 项浏览器回归通过 |
@@ -42,11 +42,13 @@
 - 对照 Gemini HTML 检查 40×40 px 能力图标、26 px 工具按钮和 48 px 双环角色头像。角色名与 HP 同行，护甲、行动状态和移动距离在血条下方。人物摘要底部移除两个额外按钮。分组与搜索相邻。默认分类、当前分类能力库、收藏管理和战斗记录由「搜索 → 更多操作」进入，测试保存后重载及各面板的原生委派。
 - 验证「法术库」从通用动作、按行动消耗分组及行动栏已有搜索时打开，仍只显示角色法术，原行动栏状态保持。检定等条目通过「更多操作 → 当前分类能力库」访问。
 - 对照 v3 交接包检查左下行动栏、左侧工具、右侧设置页与纵排组队 HUD。验证组队 HUD 替代原生玩家列表，关闭主题后恢复原生位置和样式。短休、长休分别验证一次原生方法调用。
+- 依 Gemini 源码将左上角移动、选取、目标、测距等图标改为 Lucide 线框。浏览器验证图标 14×14 px、目标工具仍调用原生入口、选中后显示羊皮纸底。切换聊天、场景、战斗和设置页签时，右栏公共外框保持同色、同高的 1 px 底边与 12 px 右下圆角。
 - 组队栏默认宽 248 px，窄空位可缩至 224 px。头像 42 px，AC 徽标位于头像右下角。验证两处头像边框取玩家颜色，队友受伤时血条仍显示受伤样式。右键状态行会把点击位置交给当前用户的原生玩家列表项。切换两个 PC 与一个 NPC Token 时，已显示的 PC 顺序固定。显式队伍和场景回退均过滤 NPC。验证 10 人时局部滚动和屏幕避让，以及状态行指针拖动、刷新保留、方向键移动、Home 复位、视口缩放和弹窗避让。另在 853×480 和 540×420 CSS 视口检查侧栏避让。单元测试覆盖狭小区域折为状态行和地图区域完全覆盖。
 - 契约位在九环同时存在且宽度不足时移到资源区下一行。组队数据验证九环和契约位、临时生命、状态剩余时间及观察者权限。可观察的队员可查看，控制角色需要所有权和当前可见的场景 Token。
 - 对照 Gemini 组队源码与三张队员卡。法师的九环余量为 4／3／2／3／2／2／1／0／1，六环前有分隔，零位变暗。战士的卓越骰为 3/4，对应三亮一暗。牧师的四环余量为 3／2／1／0，旁边显示「神力 1/2」。测试在同一页保留一个排在前面的普通资源，用角色和物品更新事件将一环、卓越骰与引导神力分别更新为 3、2/4 和 0/2。
 - 组队 HUD 优先使用已拥有且可读的资源物品。识别 `combat-superiority`、`superiority-dice` 及通用、牧师、圣武士的引导神力标识。旧角色资源表以键或名称兜底，同一类原生资源有值时过滤旧表镜像。资源消耗与恢复仍由系统处理。 [战技消耗的资源标识](https://github.com/Darshyne/dnd5e-combat/blob/v0.296.0/module/scripts/content/fighter.mjs) · [D&D5e 6.1.2 牧师引导神力](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/packs/_source/classes24/cleric/class-features/channel-divinity.yml) · [D&D5e 6.1.2 圣武士引导神力](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/packs/_source/classes24/paladin/class-features/channel-divinity.yml)
 - 夹具模拟宿主将按钮高度限制为 28 CSS px 的规则。两档视口验证能力图标和名称均在按钮内，行动栏保持单排。短休、长休、法术库与结束回合采用原稿的 11.5 px Noto Serif SC，两行贴近能力栏下沿。验证「结束回合」等文本位于按钮点击区内，包含 853 px 的窄视口。逐页遍历 120／200 个条目，方向键、Home／End、Page Up／Page Down 生效。长名称在悬浮与列表中完整显示。
+- 用火枪、手弩和长弓分别验证图标正下方的 20、0 和 16。长弓计数包含两叠兼容箭矢，空库存高亮。点击火枪检查原生使用委派，再通过模拟物品更新和删除验证火枪从 20 变为 19、长弓从 16 变为 13。核对 6.1.1 和 6.1.2 均提供 `WeaponData.ammunitionOptions`，其匹配依据为弹药子类。 [D&D5e 6.1.2 武器数据](https://github.com/foundryvtt/dnd5e/blob/release-6.1.2/module/data/item/weapon.mjs)
 - 用贴近反馈的四法术夹具检查能力库。四行全部可见，长列表仅滚动列表区域。另在相当于 150% 缩放的 853×480 和 1280×720 CSS 视口验证主要控件仍可见。两档截图无控制台或资源加载错误。
 - 人物摘要为两行，单排能力使用小形状区分行动类型，常用工具竖排。用 `Innate Sorcery` 复现受限时的中文提示。右键和 Shift+F10 打开详情。断言提示与详情过滤 DAS 诊断文本和仅 GM 可见的段落。
 - 按交接包采用黑曜半透明底色、羊皮纸高亮、双环头像、单色能力图标、法术环位角标和专注标记。保留 D&D5e 原生图标素材，标题采用系统衬线字体。
@@ -76,6 +78,7 @@
 - [1280×720 战斗面板与先攻控件](artifacts/workspace-combat-tracker-1280x720.png)
 - [853×480 拖动后组队 HUD](artifacts/workspace-party-853x480.png)
 - [1280×720 组队 HUD 的三组资源](artifacts/workspace-party-resources-1280x720.png)
+- [1280×720 武器图标下的弹药余量](artifacts/workspace-weapon-ammo-1280x720.png)
 - [1920×1080 行动栏和法术库 Chromium 截图](artifacts/workspace-1920x1080.png)
 - [1280×720 的 Innate Sorcery 玩家悬浮卡](artifacts/workspace-hover-1280x720.png)
 - [1280×720 法术悬浮卡与筛选胶囊](artifacts/workspace-spell-preview-1280x720.png)
@@ -86,8 +89,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.17.zip)
-- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.17.zip)
+- [Foundry 清单专用 ZIP](artifacts/player-workspace-demo-foundry-v0.2.18.zip)
+- [独立模组 ZIP](artifacts/player-workspace-demo-v0.2.18.zip)
 
 ## 规则与实机验收边界
 

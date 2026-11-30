@@ -77,6 +77,10 @@ body.pw-workspace-theme::before {
 }
 
 #player-workspace-demo * { box-sizing: border-box; }
+#player-workspace-demo:has(.pw-lane[data-ammunition]) {
+  --pw-dock-height: 128px;
+  --pw-tile-height: 86px;
+}
 #player-workspace-demo [class] { text-shadow: none; }
 #player-workspace-demo button, #player-workspace-demo select, #player-workspace-demo input { font: inherit; }
 #player-workspace-demo img { display: block; border: 0; box-shadow: none; object-fit: cover; }
@@ -387,6 +391,21 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+#player-workspace-demo .pw-tile:has(.pw-tile-ammo) {
+  grid-template-rows: var(--pw-art-size) 12px minmax(0, 1fr);
+  row-gap: 3px;
+}
+#player-workspace-demo .pw-tile-ammo {
+  justify-self: center;
+  min-width: 18px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--pw-field);
+  color: var(--pw-parchment);
+  font: 600 10px/12px var(--pw-sans);
+  font-variant-numeric: tabular-nums;
+}
+#player-workspace-demo .pw-tile-ammo[data-empty] { color: #e07a72; }
 #player-workspace-demo .pw-mark {
   display: inline-block;
   flex: 0 0 7px;

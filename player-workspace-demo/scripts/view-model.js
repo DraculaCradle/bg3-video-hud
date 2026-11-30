@@ -41,6 +41,17 @@ export function spellFlags(item) {
   return { ritual: Boolean(has('ritual')), concentration: Boolean(has('concentration')) };
 }
 
+export function ammunitionCount(weapon, actor) {
+  const properties = weapon.system?.properties;
+  if (weapon.type !== 'weapon' || !(properties?.has?.('amm') || properties?.includes?.('amm'))) return null;
+  // The native attack dialog supplies the compatible stacks. Read their current quantities directly.
+  return (weapon.system.ammunitionOptions ?? []).reduce((total, { item }) => {
+    if (!nativeItemVisible(item, actor)) return total;
+    const quantity = Number(item.system?.quantity);
+    return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+  }, 0);
+}
+
 function spellDetails(item, actor, activities, level) {
   const system = item.system ?? {};
   const method = system.method ?? system.preparation?.mode;
@@ -97,7 +108,8 @@ export function makeRows(actor, layout = {}, das) {
     const activationValue = activities.find(a => a.activation?.type === rawKind)?.activation?.value;
     return {
       item, id: item.id, name: String(item.name ?? ''), group, spell, level, types, rawKind, kind, triggers,
-      activationValue, multipleCosts: distinct.length > 1, uses: usesLabel(item), ...spellFlags(item),
+      activationValue, multipleCosts: distinct.length > 1, uses: usesLabel(item),
+      ammunition: ammunitionCount(item, actor), ...spellFlags(item),
       prepared: !spell || spellPreparedForHUD(item, actor),
       ...(spell ? spellDetails(item, actor, activities, level) : {}),
       pinned: pinned.has(item.id), linked: Boolean(managed) || linked.has(item.id), managed,

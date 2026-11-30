@@ -62,6 +62,8 @@ body.pw-workspace-theme #scene-controls {
   overflow: visible;
 }
 
+body.pw-workspace-theme #scene-controls.faded-ui { opacity: 1; }
+
 body.pw-workspace-theme #scene-controls > menu {
   box-sizing: border-box;
   height: auto;
@@ -72,12 +74,12 @@ body.pw-workspace-theme #scene-controls > menu {
   justify-content: flex-start;
   align-items: stretch;
   gap: 3px;
-  padding: 3px;
+  padding: 5px;
   overflow: hidden auto;
   pointer-events: auto;
-  background: var(--pw-surface);
+  background: var(--pw-field);
   border: 1px solid var(--pw-line);
-  border-radius: 10px;
+  border-radius: 12px;
   scrollbar-width: thin;
   scrollbar-color: var(--pw-line-strong) transparent;
 }
@@ -233,6 +235,12 @@ body.pw-workspace-theme #sidebar-content {
   transition: margin-right 250ms ease, margin-left 250ms ease, visibility 0s;
 }
 
+body.pw-workspace-theme #sidebar-content.expanded {
+  overflow: hidden;
+  border-block: 1px solid var(--pw-line);
+  border-radius: 0 12px 12px 0;
+}
+
 body.pw-workspace-theme #sidebar-content:not(.expanded) {
   visibility: hidden;
   pointer-events: none;
@@ -305,6 +313,14 @@ body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs) :is(butto
   border-color: var(--pw-line);
 }
 
+body.pw-workspace-theme #scene-controls > menu :is(button, .control) {
+  min-height: 28px;
+  border-radius: 7px;
+  box-shadow: none;
+  color: var(--pw-muted);
+  border-color: transparent;
+}
+
 body.pw-workspace-theme :is(#scene-controls, #controls, #sidebar-tabs) :is(button, .control):hover {
   background-color: var(--pw-hover);
 }
@@ -336,8 +352,6 @@ body.pw-workspace-theme #sidebar-content.active-chat.expanded #chat.chat-sidebar
   min-height: 0;
   overflow: hidden;
   gap: 0;
-  border-block: 1px solid var(--pw-line);
-  border-radius: 0 12px 12px 0;
   background: #100f0d;
   color: var(--pw-text);
   padding-block: 0;

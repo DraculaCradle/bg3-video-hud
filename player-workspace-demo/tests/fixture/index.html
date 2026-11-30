@@ -13,11 +13,17 @@
 </head>
 <body class="foundry-host">
 <div id="board" aria-label="雨后修道院测试地图"></div>
-<header id="scene-navigation">
-  <i class="fa-solid fa-map" aria-hidden="true"></i>
-  <strong class="scene active" data-action="viewScene">雨后修道院</strong>
-  <span>Chromium 测试场景</span>
-</header>
+<nav id="scene-navigation" aria-label="场景导航">
+  <button id="scene-navigation-expand" type="button" data-action="toggleExpand" aria-label="展开场景列表" aria-expanded="false"><i class="fa-solid fa-chevron-down"></i></button>
+  <ul id="scene-navigation-viewed" class="scene-navigation-menu">
+    <li class="scene active view" data-action="viewScene" data-scene-id="fixture" tabindex="0">
+      <span class="scene-name">雨后修道院</span><i class="fa-solid fa-eye" aria-hidden="true"></i>
+    </li>
+  </ul>
+  <ul id="scene-navigation-inactive" class="scene-navigation-menu">
+    <li class="scene" data-action="viewScene" data-scene-id="undercrypt" tabindex="0"><span class="scene-name">地下圣骸厅</span></li>
+  </ul>
+</nav>
 <nav id="scene-controls" aria-label="模拟地图工具">
   <menu id="scene-controls-controls">
     <li><button id="left-toggle" type="button" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button></li>
@@ -29,11 +35,13 @@
     <li><button class="ui-control" type="button"><i class="fa-solid fa-bullseye"></i><span>目标</span></button></li>
   </menu>
 </nav>
+<div id="ui-right">
 <aside id="sidebar" aria-label="模拟 Foundry 侧边栏">
   <nav id="sidebar-tabs">
     <menu>
       <li><button class="ui-control active" type="button" aria-label="聊天" data-tab="chat"><i class="fa-solid fa-comment"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="战斗"><i class="fa-solid fa-crosshairs"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="场景目录" data-tab="scenes"><i class="fa-solid fa-map"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="角色目录"><i class="fa-solid fa-users"></i></button></li>
       <li><button class="ui-control" type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button></li>
       <li><button id="right-toggle" class="ui-control" type="button" data-action="toggleState" aria-label="折叠右栏"><i class="fa-solid fa-angles-right"></i></button></li>
@@ -79,8 +87,18 @@
       <h2>游戏设置</h2>
       <button type="button" id="fixture-settings">配置设置</button>
     </section>
+    <section id="scenes" class="tab sidebar-tab directory scenes-sidebar" hidden>
+      <header class="directory-header"><button type="button">创建场景</button><input type="search" placeholder="搜索场景"></header>
+      <ol class="directory-list">
+        <li class="directory-item entry scene active" data-entry-id="fixture">
+          <img src="./abbey.webp" alt=""><a class="entry-name" href="#">雨后修道院</a>
+        </li>
+        <li class="directory-item entry scene" data-entry-id="undercrypt"><a class="entry-name" href="#">地下圣骸厅</a></li>
+      </ol>
+    </section>
   </div>
 </aside>
+</div>
 <aside id="chat-notifications" aria-label="模拟浮动聊天"></aside>
 <div id="players" aria-label="模拟原生玩家列表">主持人 · 灯火</div>
 <div id="hotbar" aria-label="模拟原生快捷栏">1　2　3　4　5　6　7　8　9　0</div>

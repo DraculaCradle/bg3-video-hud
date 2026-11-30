@@ -12,11 +12,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
     repeating-linear-gradient(90deg, #e1dfb91a 0 1px, transparent 1px 55px);
   pointer-events: none;
 }
-#scene-navigation { position: fixed; left: 16px; top: 15px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #53634d; border-radius: 6px; background: #1c251ff5; box-shadow: 0 4px 15px #0006; }
-#scene-navigation i { color: #e2c891; }
-#scene-navigation span { padding-left: 10px; border-left: 1px solid #576554; color: #bfc8b8; font-size: 11px; }
 /* Shrink-to-content and chat editor rules are exercised against V14-style host flex boxes. */
 @layer host {
+  #scene-navigation {
+    position: fixed;
+    left: 114px;
+    top: 12px;
+    width: 214px;
+    height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 28px;
+    pointer-events: none;
+  }
+  #scene-navigation-expand { position: absolute; top: 0; right: 0; pointer-events: auto; }
+  .scene-navigation-menu { list-style: none; margin: 0; padding: 0; }
+  .scene-navigation-menu .scene {
+    min-height: 30px;
+    padding: 4px 8px;
+    background: #29263d;
+    color: #dfd4e7;
+    pointer-events: auto;
+  }
+  #scene-navigation-inactive { flex: 1; visibility: hidden; }
+  #scene-navigation.expanded #scene-navigation-inactive { visibility: visible; }
   #scene-controls {
     position: fixed;
     left: 12px;
@@ -52,11 +72,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #scene-controls.expanded button { justify-content: start; padding-left: 8px; min-width: 55px; }
   #scene-controls.expanded #scene-controls-controls button { width: 80px; }
   #scene-controls:not(.expanded) span { display: none; }
+  #ui-right { position: fixed; inset: 0 0 0 auto; width: 0; }
   #sidebar {
     position: fixed;
     display: flex;
-    top: 60px;
-    right: 16px;
+    top: 0;
+    right: 0;
     bottom: 16px;
     width: 284px;
   }
@@ -67,6 +88,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #sidebar-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   #sidebar-content section:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   #sidebar.collapsed #sidebar-content { display: none; }
+  .scenes-sidebar .directory-list { list-style: none; padding: 0; margin: 0; }
+  .scenes-sidebar .scene { display: flex; position: relative; height: 100px; background: #1c1931; }
+  .scenes-sidebar .scene > img { width: 100%; height: 100%; object-fit: cover; }
+  .scenes-sidebar .scene .entry-name { position: absolute; inset: 0; text-align: center; place-content: center; }
   #settings { background: #233056; padding: 10px; }
   #settings button { color: #daf1ff; background: #304465; border: 1px solid #7f9fc4; }
   #settings h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }

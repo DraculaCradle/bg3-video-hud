@@ -318,6 +318,7 @@ if (unassignedGM) {
   user.character = null;
   game.actors.party = null;
   canvas.tokens.controlled = [mageToken];
+  if (params.get('hidden-pc') === '1') mageToken.document.hidden = true;
 }
 document.querySelector('#board').onclick = () => {
   calls.push({ name: 'map.click' });
@@ -326,6 +327,17 @@ document.querySelector('#left-toggle').onclick = event => {
   const expanded = event.currentTarget.closest('#scene-controls').classList.toggle('expanded');
   event.currentTarget.setAttribute('aria-label', expanded ? '折叠左栏' : '展开左栏');
 };
+document.querySelector('#scene-navigation-expand').onclick = event => {
+  const expanded = event.currentTarget.closest('#scene-navigation').classList.toggle('expanded');
+  event.currentTarget.setAttribute('aria-expanded', String(expanded));
+  emit('collapseSceneNavigation', null, !expanded);
+};
+for (const entry of document.querySelectorAll('#scene-navigation [data-scene-id], #scenes [data-entry-id] .entry-name')) {
+  entry.onclick = event => {
+    event.preventDefault();
+    calls.push({ name: 'scene.view', scene: entry.dataset.sceneId ?? entry.closest('[data-entry-id]').dataset.entryId });
+  };
+}
 for (const tab of document.querySelectorAll('#sidebar-tabs [data-tab]')) {
   tab.onclick = () => {
     for (const other of document.querySelectorAll('#sidebar-tabs [data-tab]')) {

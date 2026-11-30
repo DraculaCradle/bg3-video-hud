@@ -54,10 +54,11 @@ export function partyActors(game, canvas, selected, selectedToken) {
   const members = values(game.actors?.party?.system?.members).map(member => member?.actor)
     .filter(actor => canRead(actor, game.user));
   const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
-    token.actor && token.visible !== false && !token.document?.hidden) : [];
+    token.actor && ((game.user.isGM && token === selectedToken)
+      || (token.visible !== false && !token.document?.hidden))) : [];
   const fallback = members.length ? members : [
     ...users.map(user => user.character), game.user?.character,
-    !selectedToken?.document?.hidden && selectedToken?.visible !== false ? selected : null,
+    !selectedToken || tokens.includes(selectedToken) ? selected : null,
     ...tokens.filter(token => token.actor.type === 'character' && canUseActor(token.actor, game.user)).map(token => token.actor)
   ].filter(actor => canRead(actor, game.user));
   return [...new Map(fallback.map(actor => [actor.token?.actorId ?? actor.id ?? actor.uuid, actor])).values()].map(actor => {

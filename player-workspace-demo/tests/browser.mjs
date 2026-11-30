@@ -82,9 +82,8 @@ try {
     const partyDrag = party.getByRole('button', { name: '移动组队 HUD（方向键移动，Home 复位）' });
     const partyOverlap = target => target.evaluate(node => {
       const a = node.getBoundingClientRect();
-      return ['#scene-controls', '#scene-navigation', '#sidebar', '.pw-dock', '.pw-popup'].some(selector => {
-        const chrome = document.querySelector(selector);
-        if (!chrome?.getClientRects().length) return false;
+      return [...document.querySelectorAll('#scene-controls, #scene-navigation .scene, #scene-navigation-expand, #sidebar, .pw-dock, .pw-popup')].some(chrome => {
+        if (!chrome.getClientRects().length || getComputedStyle(chrome).visibility === 'hidden') return false;
         const b = chrome.getBoundingClientRect();
         return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       });
@@ -92,15 +91,21 @@ try {
     await party.waitFor();
     const startParty = await party.boundingBox();
     const toolsBox = await page.locator('#scene-controls').boundingBox();
+    const navRoot = await page.locator('#scene-navigation').boundingBox();
+    assert(navRoot.height > height * .9, 'V14 regression requires a viewport-height wrapper');
     assert(startParty.y >= toolsBox.y + toolsBox.height);
     assert.equal(startParty.width, 224);
+    assert.equal(await partyOverlap(party), false);
     const chatControls = await page.locator('#chat-controls').boundingBox();
     const messages = await page.locator('#chat .chat-scroll').boundingBox();
     const editor = page.locator('#chat-message > .editor-container');
     const composer = await page.locator('#chat-message').boundingBox();
     const toggle = await page.locator('#right-toggle').boundingBox();
+    const sidebar = await page.locator('#sidebar').boundingBox();
     assert(toolsBox.height < 248);
     assert(toggle.y + toggle.height < 220);
+    assert.equal(sidebar.y, 0);
+    assert(chatControls.y - sidebar.y <= 8);
     assert(chatControls.y + chatControls.height <= messages.y);
     assert(composer.y >= messages.y + messages.height);
     assert(composer.height < 80);
@@ -179,6 +184,25 @@ try {
     assert.deepEqual((await hostChrome()).slice(-2), activeHostChrome.slice(-2));
     await page.locator('#sidebar-tabs [data-tab="chat"]').click();
     assert(await page.locator('#chat #chat-controls').isVisible());
+    const viewedScene = page.locator('#scene-navigation-viewed .scene');
+    assert.equal(await viewedScene.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(48, 40, 30)');
+    const sceneToggle = page.getByRole('button', { name: '展开场景列表' });
+    const sceneOption = page.locator('#scene-navigation-inactive .scene');
+    assert(await sceneOption.isHidden());
+    await sceneToggle.click();
+    await sceneOption.click();
+    assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
+    assert.equal(await partyOverlap(party), false);
+    await sceneToggle.click();
+    await page.getByRole('button', { name: '场景目录' }).click();
+    const sceneEntry = page.locator('#scenes .scene:not(.active)');
+    await sceneEntry.waitFor();
+    assert((await sceneEntry.boundingBox()).height < 60);
+    assert.equal(await sceneEntry.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(24, 22, 19)');
+    await sceneEntry.locator('.entry-name').click();
+    assert.equal((await calls('scene.view')).at(-1).scene, 'undercrypt');
+    assert.equal((await page.locator('#sidebar').boundingBox()).y, 0);
+    await page.locator('#sidebar-tabs [data-tab="chat"]').click();
 
     async function geometry(subject) {
       const data = await page.evaluate(() => {
@@ -495,7 +519,7 @@ try {
     await loaded();
     assert.equal(await key('end-turn').count(), 0);
     assert.match(await hud.locator('.pw-mode-indicator').textContent(), /探索/);
-    await page.goto(url + '&solo-gm=1');
+    await page.goto(url + '&solo-gm=1&hidden-pc=1');
     await loaded();
     await party.locator('[data-actor="mage"]').waitFor();
     assert.equal(await party.locator('.pw-party-unit').count(), 1);
@@ -511,7 +535,7 @@ try {
     assert.equal(await key('library-search').inputValue(), '');
     await key('close-library').click();
     assert.equal(await key('group-mode').getAttribute('aria-pressed'), 'true');
-    passed(viewport, 'V14 菜单收高、聊天按钮置顶与编辑器主题、无分配角色的 GM 单人队伍及独立法术库');
+    passed(viewport, 'V14 全高导航避让、场景入口、右栏贴顶、GM 选中隐藏单人角色及独立法术库');
     await page.goto(url);
     await loaded();
     await tab('Spells').click();

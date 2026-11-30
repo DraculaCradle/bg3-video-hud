@@ -88,6 +88,26 @@ function visibleRect(node) {
   return node.getBoundingClientRect();
 }
 
+function visibleSceneControls(menus, toggle) {
+  const rectangles = menus.flatMap(menu => {
+    const outer = visibleRect(menu);
+    if (!outer) return [];
+    // The native navigation stretches vertically. Measure the rendered entries within each menu.
+    const entries = [...menu.querySelectorAll('.scene, .scene-level, button')].map(visibleRect).filter(Boolean);
+    if (!entries.length) return [];
+    const rect = {
+      left: Math.max(outer.left, Math.min(...entries.map(entry => entry.left))),
+      top: Math.max(outer.top, Math.min(...entries.map(entry => entry.top))),
+      right: Math.min(outer.right, Math.max(...entries.map(entry => entry.right))),
+      bottom: Math.min(outer.bottom, Math.max(...entries.map(entry => entry.bottom)))
+    };
+    return rect.right > rect.left && rect.bottom > rect.top ? [rect] : [];
+  });
+  const button = visibleRect(toggle);
+  if (button) rectangles.push(button);
+  return rectangles;
+}
+
 function fit() {
   if (!root && !party?.visible) return;
   sidebarObserver ??= new ResizeObserver(fit);
@@ -96,8 +116,9 @@ function fit() {
   const rightNodes = [...document.querySelectorAll('#sidebar-tabs, #sidebar-content')];
   const rightRail = document.getElementById('sidebar-tabs');
   const rightContent = document.getElementById('sidebar-content');
-  const sceneNav = document.getElementById('scene-navigation');
-  const nextWatched = [...leftNodes, ...rightNodes, ...[sceneNav].filter(Boolean)];
+  const sceneMenus = [...document.querySelectorAll('#scene-navigation :is(.scene-navigation-menu, .scene-levels)')];
+  const sceneToggle = document.getElementById('scene-navigation-expand');
+  const nextWatched = [...leftNodes, ...rightNodes, ...sceneMenus, ...[sceneToggle].filter(Boolean)];
   if (watching.length !== nextWatched.length || watching.some((node, i) => node !== nextWatched[i])) {
     sidebarObserver.disconnect();
     nextWatched.forEach(node => sidebarObserver.observe(node));
@@ -118,12 +139,12 @@ function fit() {
   }
   layoutDeck();
   if (party?.visible) {
-    const nav = visibleRect(sceneNav);
+    const sceneControls = visibleSceneControls(sceneMenus, sceneToggle);
     const bounds = {
-      left: 12, top: Math.max(12, (nav?.bottom ?? 4) + 8), right: innerWidth - right,
+      left: 12, top: 12, right: innerWidth - right,
       bottom: (visibleRect(dock)?.top ?? innerHeight) - 8
     };
-    const obstacles = [...tools, visibleRect(float?.firstElementChild)]
+    const obstacles = [...tools, ...sceneControls, visibleRect(float?.firstElementChild)]
       .filter(Boolean).map(r => ({ left: r.left - 8, top: r.top - 8, right: r.right + 8, bottom: r.bottom + 8 }));
     const preferred = { x: bounds.left, y: Math.max(bounds.top, ...tools.map(r => r.bottom + 8)) };
     party.fit(bounds, obstacles, preferred);
@@ -863,6 +884,7 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
 Hooks.on('renderSceneNavigation', fit);
+Hooks.on('collapseSceneNavigation', fit);
 Hooks.on('renderSceneControls', fit);
 window.addEventListener('resize', fit);
 window.addEventListener('beforeunload', clear);

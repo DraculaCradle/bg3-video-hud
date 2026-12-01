@@ -813,6 +813,14 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
 
       & > header { display: flex; gap: 7px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
       & .pw-sheet-action-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+      & .pw-sheet-action-search {
+        width: 100%;
+        min-width: 0;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 4px;
+        font: 12px var(--pw-display);
+      }
       & :is(.pw-sheet-action-filters > button, .pw-sheet-action-use) {
         min-height: 22px;
         width: auto;

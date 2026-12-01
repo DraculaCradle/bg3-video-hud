@@ -1,4 +1,4 @@
-# 战术工作台 v1.0.2
+# 战术工作台 v1.0.3
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v1.0.2 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.2/player-workspace-demo-v1.0.2.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.0.3 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.3/player-workspace-demo-v1.0.3.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
@@ -20,7 +20,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 - 点击头像打开角色当前选用的人物卡。在角色卡右上角菜单打开卡片配置，可以给当前角色选择「D&D 5e 角色卡」或「D&D 5e · 战术工作台人物卡」。GM 也可以在「默认卡」中设置角色类型默认方案。首次安装沿用已有的卡片选择。
 - 战术工作台人物卡上方汇总生命值、消耗资源、法术位、状态和力竭，横向羊皮纸页签用于切换内容。「详情」右侧的「豁免检定」按原生顺序列出六项属性豁免，出现专注时排在属性豁免下方。点击豁免按原生流程掷骰。法术位、负重、容器和搜索筛选也由原生控件处理。关闭主题或启用 dnd5e 高对比度可恢复原生布局与配色。
 - Actor Studio 和 Originate 的升级入口由相应模组添加。
-- 人物卡的「消耗资源」展示角色和职业能力的次数。消耗品、魔杖、法杖和奇物等物品的次数可在物品或行动中查看。行动列表随人物卡窗口滚动，可按动作、附赠动作和反应筛选角色的武器、法术和能力，并发起原生使用流程。通用动作集中在底部行动栏。左侧技能上方以无外框的信息行显示种族、背景与体形，感官等特质排在工具下方。
+- 人物卡的「消耗资源」展示角色和职业能力的次数。消耗品、魔杖、法杖和奇物等物品的次数可在物品或行动中查看。「行动与施法」支持按中英文名称片段搜索，可与动作、附赠、反应筛选组合使用，并发起原生流程。通用动作集中在底部行动栏。左侧技能上方以无外框的信息行显示种族、背景与体形，感官等特质排在工具下方。
 - 「技能」上方显示 dnd5e 计算的熟练加值与被动察觉。角色数据刷新时同步更新。
 - 「所持物」中的货币输入框平分可用宽度，卡片较窄时自动换行。
 - 鼠标悬停在地图 Token 上时，提示显示其名称、当前和最大生命值及护甲等级（AC）。提示随画布移动。主持人及拥有角色查看权限的玩家可以查看这些数值。

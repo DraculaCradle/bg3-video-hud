@@ -1,0 +1,32 @@
+name: Verify workspace character sheet
+on:
+  push:
+    branches: ["checks/player-workspace-sheet-opening"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        dnd5e: ["6.1.1", "6.1.2"]
+    defaults:
+      run:
+        working-directory: player-workspace-demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Run Chromium fixture
+        env:
+          PW_DND5E_VERSION: ${{ matrix.dnd5e }}
+          PW_ARTIFACT_DIR: ${{ runner.temp }}/workspace-browser
+        run: PW_CHROMIUM="$(command -v google-chrome || command -v chromium)" npm run test:browser
+      - run: npm run package

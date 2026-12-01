@@ -1,6 +1,7 @@
 import { previewFacts } from './action-preview.js';
 import { useOwnedItem } from './actions.js';
 import { portraitConditions } from './conditions.js';
+import { signed } from './checks.js';
 import { DAS_ID, dasStatus } from './das.js';
 import { MODULE_ID, slotPools } from './model.js';
 import { el } from './ui.js';
@@ -77,6 +78,18 @@ function renderResourcePools(pools) {
 function renderDetails(app, details, rows, resources) {
   const right = details?.querySelector(':scope > .right');
   if (!right) return;
+
+  const { attributes, skills } = app.document.system;
+  const stats = el('dl', 'pw-sheet-skill-stats');
+  for (const [label, value, format] of [
+    ['熟练加值', attributes?.prof, signed], ['被动察觉', skills?.prc?.passive, String]
+  ]) {
+    if (!Number.isFinite(value)) continue;
+    const entry = el('div');
+    entry.append(el('dt', '', label), el('dd', '', format(value)));
+    stats.append(entry);
+  }
+  if (stats.childElementCount) details.querySelector('.skills')?.prepend(stats);
 
   const traitGroups = right.querySelectorAll(':scope > .pills-group');
   if (traitGroups.length) {
@@ -168,6 +181,7 @@ export function renderActorSheetOverview(app, html) {
   const canObserve = !html.classList.contains('limited') && actor?.testUserPermission(game.user, 'OBSERVER');
   const details = content.querySelector('.tab[data-tab="details"]');
   details?.querySelector('.pw-sheet-detail-column > .pw-sheet-actions')?.remove();
+  details?.querySelector('.pw-sheet-skill-stats')?.remove();
   if (!canObserve) return;
   const rows = makeRows(actor, {}, dasStatus().api);
   const resources = resourceRows(actor, rows, { includeAllItems: true });

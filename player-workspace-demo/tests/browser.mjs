@@ -149,6 +149,7 @@ try {
       const reaction = { id: 'ward', name: '防护结界', type: 'feat', system: { activities: [{ activation: { type: 'reaction' },
         consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, async use() {
         uses.value--;
+        app.document.system.skills.prc.passive = 17;
         await app.renderFixture();
       } };
       const basicActions = [['dash', '冲刺'], ['disengage', '撤离'], ['hide', '躲藏'], ['ready', 'Ready'], ['search', 'Search']]
@@ -158,7 +159,8 @@ try {
       const extraFeatures = Array.from({ length: 24 }, (_, index) => ({ id: 'feature-' + index,
         name: index === 0 ? '灵巧动作' : `额外能力 ${index}`, type: 'feat',
         system: { activities: [{ activation: { type: 'bonus' } }] }, use() {} }));
-      const actor = { system: { resources: { focus: { label: '角色资源', value: 1, max: 2 } }, spells: { spell1: { value: 2, max: 4 } } },
+      const actor = { system: { attributes: { prof: 2 }, skills: { prc: { passive: 16 } },
+        resources: { focus: { label: '角色资源', value: 1, max: 2 } }, spells: { spell1: { value: 2, max: 4 } } },
         items: [pool, sword, reaction, wand, staff, potion, wonder, ...basicActions, ...extraFeatures], testUserPermission: () => true };
       const options = { document: actor, isEditable: true, element: sheet };
       const native = new dnd5e.applications.actor.CharacterActorSheet(options);
@@ -197,6 +199,14 @@ try {
       ['player-workspace-demo.WorkspaceCharacterSheet', false, ['character'], true]
     ]);
     const sheet = page.locator('#pw-test-sheet');
+    const skillStats = sheet.locator('.pw-sheet-skill-stats');
+    assert.equal(await skillStats.count(), 1);
+    assert.deepEqual(await skillStats.locator('div').evaluateAll(entries => entries.map(entry => [
+      entry.querySelector('dt').textContent, entry.querySelector('dd').textContent
+    ])), [['熟练加值', '+2'], ['被动察觉', '16']]);
+    const skillStatsBounds = await skillStats.boundingBox();
+    const skillsHeading = await sheet.getByRole('heading', { name: '技能', exact: true }).boundingBox();
+    assert(skillStatsBounds.y + skillStatsBounds.height <= skillsHeading.y);
     assert.equal(await sheet.getAttribute('data-native-styled'), 'false');
     assert.equal(await sheet.getAttribute('data-native-panels'), '0');
     assert.equal((await calls('character-sheet.render')).length, 1);
@@ -304,6 +314,8 @@ try {
     assert(await actionPane.getByRole('button', { name: '攻击 长剑' }).isHidden());
     await actionPane.getByRole('button', { name: '使用 防护结界' }).click();
     await resources.getByText('1/3', { exact: true }).waitFor();
+    assert.equal(await skillStats.count(), 1);
+    assert.equal(await skillStats.locator('dd').last().textContent(), '17');
     assert.equal(await concentrationSave.count(), 1);
     assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
     await sheet.evaluate(async () => {
@@ -314,6 +326,7 @@ try {
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
     assert.equal(await actionPane.count(), 0);
     assert.equal(await resources.count(), 0);
+    assert.equal(await skillStats.count(), 0);
     assert.equal(await nativeLevelUp.count(), 0);
     await sheet.evaluate(async node => {
       node.querySelector('.sheet-header-buttons').remove();

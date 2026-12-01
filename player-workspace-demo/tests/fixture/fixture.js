@@ -468,6 +468,16 @@ canvas.scene = scenes.get('fixture');
 canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
   user, modules: new Map([['player-workspace-demo', {}]]), combat: params.get('exploration') === '1' ? null : combat,
+  settings: {
+    entries: new Map(),
+    register(scope, key, options) { this.entries.set(`${scope}.${key}`, { ...options, value: options.default }); },
+    get(scope, key) { return this.entries.get(`${scope}.${key}`)?.value; },
+    set(scope, key, value) {
+      const entry = this.entries.get(`${scope}.${key}`);
+      entry.value = value;
+      entry.onChange?.(value);
+    }
+  },
   messages, version: '14.370', system: { id: 'dnd5e', version: systemVersion },
   world: { id: 'fixture' }, users: [
     user, { id: 'fixture-gm', isGM: true, active: true, color: '#9567c6' },

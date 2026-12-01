@@ -15,6 +15,7 @@ import { SceneBar } from './scene-bar.js';
 import { styleSceneControls } from './scene-control-icons.js';
 import { ChatSidebar } from './chat-sidebar.js';
 import { TokenHover } from './token-hover.js';
+import { CIRCULAR_TOKENS_SETTING, CircularTokens } from './circular-tokens.js';
 import { registerWorkspaceActorSheet } from './actor-sheet.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
@@ -42,6 +43,7 @@ const state = {
   query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
 let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, chatSidebar, tokenHover, currentKey, dockPage, sidebarObserver, watching = [];
+let circularTokens;
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -83,12 +85,14 @@ function clearCanvasUi() {
   party?.hide();
   initiativeBar?.hide();
   tokenHover?.hide();
+  circularTokens?.clear();
   sidebarObserver?.disconnect();
   sidebarObserver = null;
   watching = [];
 }
 
 function clear() {
+  circularTokens?.setActive(false);
   sceneBar?.hide();
   chatSidebar?.hide();
   clearCanvasUi();
@@ -805,6 +809,7 @@ function render() {
   if (enabled && !document.body.classList.contains('pw-workspace-theme')) styleSceneControls();
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
+  circularTokens?.setActive(game.settings.get(MODULE_ID, CIRCULAR_TOKENS_SETTING), globalThis.canvas);
   tokenHover?.render();
   chatSidebar?.render();
   sceneBar?.render(globalThis.canvas);
@@ -894,6 +899,11 @@ function autoSelect() {
 
 Hooks.once('init', () => {
   registerWorkspaceActorSheet();
+  game.settings.register(MODULE_ID, CIRCULAR_TOKENS_SETTING, {
+    name: 'Token 强制圆形',
+    hint: '将地图 Token 裁切成圆形，边框采用所属用户的颜色。',
+    scope: 'world', config: true, type: Boolean, default: true, onChange: refresh
+  });
   game.keybindings.register(MODULE_ID, 'toggle', {
     name: '战术工作台 · 显示/隐藏', editable: [{ key: 'KeyW', modifiers: ['Alt'] }],
     onDown: () => { toggle(); return true; }
@@ -906,14 +916,23 @@ Hooks.once('ready', () => {
   initiativeBar = new InitiativeBar(game, refresh, warn);
   chatSidebar = new ChatSidebar(() => selectedSubject().selected, warn);
   tokenHover = new TokenHover(game);
+  circularTokens = new CircularTokens(game);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
     refresh();
   }
 });
-Hooks.on('canvasReady', () => { if (store) { autoSelect(); refresh(); } });
+Hooks.on('canvasReady', canvas => {
+  circularTokens?.sync(canvas);
+  if (store) { autoSelect(); refresh(); }
+});
 Hooks.on('canvasTearDown', clearCanvasUi);
+for (const event of ['drawToken', 'refreshToken']) Hooks.on(event, token => circularTokens?.refresh(token));
+Hooks.on('destroyToken', token => circularTokens?.remove(token));
+for (const event of ['updateActor', 'updateUser', 'createUser', 'deleteUser', 'userConnected']) {
+  Hooks.on(event, () => circularTokens?.sync(globalThis.canvas));
+}
 Hooks.on('hoverToken', (token, hovered) => {
   if (document.body.classList.contains('pw-workspace-theme')) tokenHover?.hover(token, hovered);
 });

@@ -9,6 +9,7 @@ import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js
 
 const sheetState = new WeakMap();
 const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']];
+const pendingLevelFocus = new WeakSet();
 
 export function registerWorkspaceActorSheet() {
   const NativeCharacterSheet = globalThis.dnd5e?.applications?.actor?.CharacterActorSheet;
@@ -24,6 +25,7 @@ export function registerWorkspaceActorSheet() {
     async _onRender(context, options) {
       await super._onRender(context, options);
       this.element.classList.add('pw-character-sheet');
+      renderLevelShortcut(this);
       renderActorSheetOverview(this, this.element);
     }
   }
@@ -33,6 +35,60 @@ export function registerWorkspaceActorSheet() {
   });
   // Foundry captures the sheet ID on registration. Add-ons such as Actor Studio check the runtime name.
   Object.defineProperty(WorkspaceCharacterSheet, 'name', { value: NativeCharacterSheet.name });
+}
+
+function focusLevelSelector(app) {
+  const features = app.element.querySelector('.tab[data-tab="features"].active');
+  const selector = [...(features?.querySelectorAll('.classes select.level-selector:enabled') ?? [])]
+    .find(select => [...select.options].some(option => !option.disabled && Number(option.value) > 0));
+  if (selector) {
+    selector.scrollIntoView({ block: 'nearest' });
+    selector.focus({ preventScroll: true });
+    return true;
+  }
+  const addClass = features?.querySelector('.classes [data-action="findItem"][data-item-type="class"]');
+  addClass?.click();
+  return Boolean(addClass);
+}
+
+function renderLevelShortcut(app) {
+  const header = app.element.querySelector(':scope > .window-content > .sheet-header > .right');
+  const existing = header?.querySelector('.pw-sheet-level-up');
+  if (pendingLevelFocus.has(app) && (!app.isEditable || (app.isEditMode && focusLevelSelector(app)))) {
+    pendingLevelFocus.delete(app);
+  }
+  const level = app.document.system.details?.level ?? 0;
+  if (!header || !app.isEditable || level >= (CONFIG.DND5E?.maxLevel ?? 20)) {
+    existing?.remove();
+    return;
+  }
+  if (existing) return;
+
+  const button = el('button', 'pw-sheet-level-up', '升级');
+  const icon = el('i', 'fa-solid fa-arrow-up');
+  icon.setAttribute('aria-hidden', 'true');
+  button.prepend(icon);
+  button.type = 'button';
+  button.dataset.tooltip = '前往特性页调整职业等级';
+  button.onclick = async () => {
+    if (!app.isEditable) return;
+    app.changeTab('features', 'primary');
+    if (app.isEditMode) return focusLevelSelector(app);
+    pendingLevelFocus.add(app);
+    try { await app.changeMode(app.constructor.MODES.EDIT); }
+    catch (error) {
+      pendingLevelFocus.delete(app);
+      globalThis.ui?.notifications?.warn?.(error.message);
+    }
+  };
+  // D&D5e omits the rest group when players are forbidden to rest. Keep its add-on mount available.
+  let buttons = header.querySelector('.sheet-header-buttons');
+  if (!buttons) {
+    const nativeGroup = header.querySelector(':scope > div:not([class])');
+    buttons = el('div', 'sheet-header-buttons');
+    (nativeGroup ?? header).prepend(buttons);
+  }
+  buttons.append(button);
 }
 
 function isGeneratedBasicAction(item) {
@@ -96,6 +152,10 @@ function renderDetails(app, details, rows, resources) {
     actions.append(panel);
   }
   const header = el('header');
+  const title = el('h3');
+  const actionIcon = el('i', 'fa-solid fa-wand-sparkles');
+  actionIcon.setAttribute('aria-hidden', 'true');
+  title.append(actionIcon, el('span', '', '行动与施法'));
   const filters = el('div', 'pw-sheet-action-filters');
   const list = el('ul', 'pw-sheet-action-list');
   const renderRows = () => {
@@ -138,7 +198,7 @@ function renderDetails(app, details, rows, resources) {
     };
     filters.append(filter);
   }
-  header.append(el('h3', '', '行动与施法'), filters);
+  header.append(title, filters);
   actions.append(header, list);
   renderRows();
   details.append(actions);

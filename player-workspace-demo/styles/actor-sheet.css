@@ -677,6 +677,25 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
       border-image: linear-gradient(90deg, var(--pw-line-strong), transparent) 1;
     }
   }
+  & .item-row > .pw-sheet-item-favorite {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    flex: 0 0 22px;
+    inline-size: 22px;
+    block-size: 24px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 4px;
+    color: var(--pw-muted);
+    background: transparent;
+    font-size: 11px;
+    box-shadow: none;
+
+    &[aria-pressed="true"], &:is(:hover, :focus-visible) { color: var(--pw-accent); }
+    &:focus-visible { outline: 1px solid var(--pw-line-strong); outline-offset: -2px; }
+  }
   & .sheet-body .tab-body filigree-box {
     --filigree-border-color: transparent;
     --filigree-background-color: transparent;
@@ -878,5 +897,5 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
   }
 }
 
-.pw-sheet-glance, .pw-sheet-resources, .pw-sheet-actions, .pw-sheet-skill-stats { display: none; }
+.pw-sheet-glance, .pw-sheet-resources, .pw-sheet-actions, .pw-sheet-skill-stats, .pw-sheet-item-favorite { display: none; }
 .pw-sheet-traits, .pw-sheet-detail-column { display: contents; }

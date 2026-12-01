@@ -1,4 +1,4 @@
-# 战术工作台 v1.0.6 测试报告
+# 战术工作台 v1.0.7 测试报告
 
 ## 运行结果
 
@@ -19,6 +19,7 @@
 
 ## V7 人物卡与法术排序
 
+- 浏览器夹具在特性、法术、所持物逐项切换原生收藏，核对连续点击、收藏取消、原有活动收藏、权限变化和重绘。验证动作类型多选、收藏组合、全部互斥及名称搜索。用 dnd5e 原生样式检查 800 和 980 px 卡片宽度的行内位置。
 - 用 Foundry 14.371 和 dnd5e 6.1.2 的发布样式复现 46 px 角色名向 16 px 工作台标题的过渡。在 1280×720 和 1920×1080 确认第一帧的标题已是 16 px，卡内没有启动中的 CSS 过渡。打开与重开的 Chromium 夹具也核对窗口宽度、标题字号和显示后恢复的原生过渡设置。
 - 首次打开与关闭后重开使用不同的初始和最终窗口宽度，检查原生渲染与定位完成前卡片未显示。用 Foundry 14.371 和 dnd5e 6.1.2 的原生样式复现死亡豁免收起时资源栏上移，复核修复后在 1280×720 和 1920×1080 下反复展开与收起时，按钮、资源栏和页签的位置一致。
 - 人物卡夹具覆盖首次显示、关闭后重开和行动搜索放大镜的定位，并复核原生卡片实例和模组按钮。[Chromium 验证](https://github.com/DraculaCradle/bg3-video-hud/actions/runs/46589882749)
@@ -121,8 +122,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.6/player-workspace-demo-foundry-v1.0.6.zip)
-- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.6/player-workspace-demo-v1.0.6.zip)
+- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.7/player-workspace-demo-foundry-v1.0.7.zip)
+- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.7/player-workspace-demo-v1.0.7.zip)
 
 ## 规则与实机验收边界
 

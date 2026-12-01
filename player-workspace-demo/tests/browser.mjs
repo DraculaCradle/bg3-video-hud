@@ -91,6 +91,10 @@ try {
     await page.evaluate(async () => {
       const abilitySaves = [['str', '力量', '+3'], ['dex', '敏捷', '+2'], ['con', '体质', '+1'],
         ['int', '智力', '−1'], ['wis', '感知', '+0'], ['cha', '魅力', '−1']];
+      const itemTab = (tab, items) => `<section class="tab" data-tab="${tab}" hidden><dnd5e-inventory class="inventory-element">
+        <ol class="item-list">${items.map(([id, name]) => `<li class="item" data-item-id="${id}">
+          <div class="item-row" style="display:flex"><div class="item-name" style="flex:1">${name}</div>
+          <div class="item-detail">原生控件</div></div></li>`).join('')}</ol></dnd5e-inventory></section>`;
       document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="position:fixed;top:40px;left:240px;z-index:1000;width:800px;height:calc(100vh - 80px);display:flex;flex-direction:column">
         <section class="window-content" style="flex:1;min-height:0">
           <header class="sheet-header"><div class="left"><div class="document-name">测试人物</div></div><div class="right">
@@ -129,7 +133,11 @@ try {
                 <div class="pills-lg"><div class="pill-lg texture race" data-action="showDocument"><div class="name"><span class="title">龙裔</span><span class="subtitle">中型</span></div></div>
                   <div class="pill-lg texture background" data-action="showDocument"><div class="name"><span class="title">侍僧</span></div></div></div>
                 </div><div class="pills-group">黑暗视觉 60</div></div>
-            </section></div>
+            </section>
+            ${itemTab('features', [['ward', '防护结界']])}
+            ${itemTab('spells', [['arcane-spark', '奥术火花']])}
+            ${itemTab('inventory', [['wand', '魔杖充能'], ['potion', '治疗药剂']])}
+            </div>
           </div></div>
           <section class="ability-scores"><div class="rows"><div class="bottom"><div class="ability-score" data-ability="str">
             <a class="label rollable" data-action="roll">力量</a><div class="mod">+1</div><div class="score">12</div>
@@ -177,9 +185,30 @@ try {
       const extraFeatures = Array.from({ length: 24 }, (_, index) => ({ id: 'feature-' + index,
         name: index === 0 ? '灵巧动作' : `额外能力 ${index}`, type: 'feat',
         system: { activities: [{ activation: { type: 'bonus' } }] }, use() {} }));
-      const actor = { system: { attributes: { prof: 2 }, skills: { prc: { passive: 16 } },
-        resources: { focus: { label: '角色资源', value: 1, max: 2 } }, spells: { spell1: { value: 2, max: 4 } } },
-        items: [pool, sword, reaction, wand, staff, potion, wonder, ...basicActions, ...extraFeatures], testUserPermission: () => true };
+      const actorUuid = 'Actor.sheet-actor';
+      const spellActivityId = `${actorUuid}.Item.arcane-spark.Activity.spark`;
+      const spell = { id: 'arcane-spark', name: '奥术火花', type: 'spell', system: {
+        level: 0, activities: [{ id: 'spark', uuid: spellActivityId, activation: { type: 'bonus' } }]
+      }, use() {} };
+      const items = new Map([pool, sword, reaction, wand, staff, potion, wonder, spell, ...basicActions, ...extraFeatures]
+        .map(item => [item.id, Object.assign(item, { uuid: `${actorUuid}.Item.${item.id}`, isOwner: true })]));
+      const actor = { uuid: actorUuid, items, testUserPermission: () => true, system: {
+        attributes: { prof: 2 }, skills: { prc: { passive: 16 } },
+        resources: { focus: { label: '角色资源', value: 1, max: 2 } }, spells: { spell1: { value: 2, max: 4 } },
+        favorites: [{ type: 'activity', id: spellActivityId }],
+        async addFavorite(favorite) {
+          const favorites = [...this.favorites, favorite];
+          await new Promise(resolve => setTimeout(resolve, 15));
+          this.favorites = favorites;
+          fixture.calls.push({ name: 'favorite.add', favorite });
+          await app.render();
+        },
+        async removeFavorite(id) {
+          this.favorites = this.favorites.filter(favorite => favorite.id !== id);
+          fixture.calls.push({ name: 'favorite.remove', id });
+          await app.render();
+        }
+      } };
       const options = { document: actor, isEditable: true, element: sheet };
       const native = new dnd5e.applications.actor.CharacterActorSheet(options);
       await native.render();
@@ -307,6 +336,64 @@ try {
     await actionSearch.clear();
     assert.deepEqual(await actionNames.allTextContents(), ['防护结界']);
     await actionPane.getByRole('button', { name: '全部', exact: true }).click();
+    const sheetFilter = name => actionPane.getByRole('button', { name, exact: true });
+    const selectedFilters = () => actionPane.locator('.pw-sheet-action-filters button[aria-pressed="true"]').allTextContents();
+    const selectSheetTab = tab => sheet.evaluate((node, selected) => {
+      for (const panel of node.querySelectorAll('.tab-body > .tab')) {
+        panel.hidden = panel.dataset.tab !== selected;
+        panel.classList.toggle('active', !panel.hidden);
+      }
+    }, tab);
+    const bookmark = id => sheet.locator(`.item[data-item-id="${id}"] .pw-sheet-item-favorite`);
+    const bookmarkState = (id, pressed) => wait(`#pw-test-sheet .item[data-item-id="${id}"] .pw-sheet-item-favorite`, 'aria-pressed', pressed);
+    assert.deepEqual(await selectedFilters(), ['全部']);
+    await sheetFilter('收藏').click();
+    assert.deepEqual(await actionNames.allTextContents(), ['奥术火花']);
+    await sheetFilter('反应').click();
+    assert.equal(await actionNames.count(), 0);
+    await sheetFilter('反应').click();
+    await sheetFilter('收藏').click();
+    assert.deepEqual(await selectedFilters(), ['全部']);
+    await sheetFilter('收藏').click();
+
+    for (const [tab, id] of [['features', 'ward'], ['spells', 'arcane-spark']]) {
+      await selectSheetTab(tab);
+      assert.equal(await bookmark(id).getAttribute('aria-pressed'), 'false');
+      assert(await bookmark(id).evaluate(node => node.previousElementSibling.matches('.item-name')));
+      await bookmark(id).click();
+      await bookmarkState(id, true);
+    }
+    await selectSheetTab('inventory');
+    await sheet.evaluate(node => {
+      for (const id of ['wand', 'potion']) node.querySelector(`[data-item-id="${id}"] .pw-sheet-item-favorite`).click();
+    });
+    await bookmarkState('wand', true);
+    await bookmarkState('potion', true);
+    assert.deepEqual((await calls('favorite.add')).map(call => call.favorite), ['ward', 'arcane-spark', 'wand', 'potion']
+      .map(id => ({ type: 'item', id: `.Item.${id}` })));
+    assert.equal(await sheet.locator('.pw-sheet-item-favorite').count(), 4);
+
+    await selectSheetTab('details');
+    assert.deepEqual(await selectedFilters(), ['收藏']);
+    assert.deepEqual(await actionNames.allTextContents(), ['奥术火花', '防护结界', '魔杖充能']);
+    await sheetFilter('动作').click();
+    assert.deepEqual(await actionNames.allTextContents(), ['魔杖充能']);
+    await sheetFilter('附赠').click();
+    assert.deepEqual(await actionNames.allTextContents(), ['奥术火花', '魔杖充能']);
+    await sheetFilter('反应').click();
+    assert.deepEqual(await selectedFilters(), ['动作', '附赠', '反应', '收藏']);
+    await actionSearch.fill('结界');
+    assert.deepEqual(await actionNames.allTextContents(), ['防护结界']);
+    await selectSheetTab('features');
+    await bookmark('ward').click();
+    await bookmarkState('ward', false);
+    assert.deepEqual((await calls('favorite.remove')).map(call => call.id), ['.Item.ward']);
+    await selectSheetTab('details');
+    assert.equal(await actionNames.count(), 0);
+    await sheetFilter('全部').click();
+    assert.deepEqual(await selectedFilters(), ['全部']);
+    assert.deepEqual(await actionNames.allTextContents(), ['防护结界']);
+    await actionSearch.clear();
     const concentrationPanel = sheet.locator('.pw-sheet-detail-column > filigree-box.saves');
     const saveRows = concentrationPanel.locator('li[data-ability]');
     assert.deepEqual(await saveRows.evaluateAll(nodes => nodes.map(node => node.dataset.ability)),
@@ -429,6 +516,7 @@ try {
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
     assert.equal(await actionPane.count(), 0);
     assert.equal(await resources.count(), 0);
+    assert.equal(await sheet.locator('.pw-sheet-item-favorite').count(), 0);
     assert.equal(await skillStats.count(), 0);
     assert.equal(await nativeLevelUp.count(), 0);
     await sheet.evaluate(async node => {

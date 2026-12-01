@@ -3,12 +3,13 @@ import { useOwnedItem } from './actions.js';
 import { portraitConditions } from './conditions.js';
 import { signed } from './checks.js';
 import { DAS_ID, dasStatus } from './das.js';
-import { MODULE_ID, slotPools } from './model.js';
+import { MODULE_ID, nativeItemVisible, slotPools, values } from './model.js';
 import { el, icon } from './ui.js';
-import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js';
+import { actionLabel, makeRows, resourceRows } from './view-model.js';
 
 const sheetState = new WeakMap();
-const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']];
+const favoriteWrites = new WeakMap();
+const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应'], ['favorites', '收藏']];
 
 export function registerWorkspaceActorSheet() {
   const NativeCharacterSheet = globalThis.dnd5e?.applications?.actor?.CharacterActorSheet;
@@ -84,6 +85,72 @@ function isGeneratedBasicAction(item) {
   return Boolean(kind || item.system?.identifier?.startsWith(`${DAS_ID}-`));
 }
 
+function favoriteId(favorites, document, actor, type) {
+  if (!favorites.size || !document.uuid) return null;
+  const relative = foundry.utils.buildRelativeUuid(document.uuid, actor.uuid);
+  if (favorites.get(relative) === type) return relative;
+  return favorites.get(document.uuid) === type ? document.uuid : null;
+}
+
+function favoriteIndex(actor) {
+  return new Map(values(actor?.system?.favorites).map(({ id, type }) => [id, type]));
+}
+
+function renderItemFavorites(app, content, favorites, canObserve) {
+  const names = content.querySelectorAll(
+    '.tab:is([data-tab="features"], [data-tab="spells"], [data-tab="inventory"]) .item[data-item-id] > .item-row > .item-name'
+  );
+  if (!names.length) return;
+  const actor = app.document;
+  const canEdit = item => canObserve && app.isEditable && actor.system?.addFavorite && actor.system.removeFavorite
+    && item?.uuid && item.isOwner !== false && nativeItemVisible(item, actor);
+  for (const name of names) {
+    const row = name.parentElement;
+    const existing = row.querySelector(':scope > .pw-sheet-item-favorite');
+    const itemId = row.parentElement.dataset.itemId;
+    const item = actor?.items?.get?.(itemId);
+    if (!canEdit(item)) {
+      existing?.remove();
+      continue;
+    }
+    const button = existing ?? el('button', 'unbutton pw-sheet-item-favorite');
+    const bookmark = button.firstElementChild ?? icon('bookmark');
+    button.type = 'button';
+    button.setAttribute('aria-label', `收藏 ${item.name}`);
+    const updateButton = index => {
+      const selected = Boolean(favoriteId(index, item, actor, 'item'));
+      button.setAttribute('aria-pressed', String(selected));
+      button.title = selected ? '取消收藏' : '收藏';
+      bookmark.classList.toggle('fa-solid', selected);
+      bookmark.classList.toggle('fa-regular', !selected);
+    };
+    updateButton(favorites);
+    if (!existing) {
+      button.append(bookmark);
+      name.after(button);
+    }
+    button.onclick = async () => {
+      button.disabled = true;
+      let queue = favoriteWrites.get(actor);
+      if (!queue) favoriteWrites.set(actor, queue = new foundry.utils.Semaphore());
+      try {
+        await queue.add(async () => {
+          const currentItem = actor.items.get(itemId);
+          if (!canEdit(currentItem)) return;
+          const id = favoriteId(favoriteIndex(actor), currentItem, actor, 'item');
+          if (id) await actor.system.removeFavorite(id);
+          else await actor.system.addFavorite({ type: 'item', id: foundry.utils.buildRelativeUuid(currentItem.uuid, actor.uuid) });
+        });
+      } catch (error) {
+        globalThis.ui?.notifications?.warn?.(error.message);
+      } finally {
+        updateButton(favoriteIndex(actor));
+        button.disabled = false;
+      }
+    };
+  }
+}
+
 function renderResourcePools(pools) {
   const section = el('section', 'pw-sheet-resources');
   section.append(el('h3', '', '消耗资源'));
@@ -106,7 +173,7 @@ function renderResourcePools(pools) {
   return section;
 }
 
-function renderDetails(app, details, rows, resources) {
+function renderDetails(app, details, rows, resources, favorites) {
   const right = details?.querySelector(':scope > .right');
   if (!right) return;
 
@@ -129,17 +196,24 @@ function renderDetails(app, details, rows, resources) {
     if (!traits.parentElement) right.append(traits);
   }
 
-  const state = sheetState.get(app) ?? { filter: 'all', query: '', busy: false };
+  const state = sheetState.get(app) ?? { filters: new Set(), query: '', busy: false };
   sheetState.set(app, state);
+  const actor = app.document;
   const resourceActions = new Map(resources.actions.map(row => [row.id, row]));
   const order = { Weapons: 0, Spells: 1, Features: 2, Items: 3 };
   const entries = rows.filter(row => row.active && !row.linked && !isGeneratedBasicAction(row.item) && (!row.spell || row.prepared))
     .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0))
-    .map(row => ({ ...row, searchName: row.name.normalize('NFKC').toLowerCase() }));
+    .map(row => ({
+      ...row, searchName: row.name.normalize('NFKC').toLowerCase(),
+      favorite: Boolean(favoriteId(favorites, row.item, actor, 'item')),
+      favoriteActivities: row.activities.filter(activity => favoriteId(favorites, activity, actor, 'activity'))
+    }));
   const actions = el('section', 'pw-sheet-actions');
   const header = el('header');
   const title = el('h3', '', '行动与施法');
   const filters = el('div', 'pw-sheet-action-filters');
+  filters.setAttribute('role', 'group');
+  filters.setAttribute('aria-label', '行动与施法筛选');
   const searchField = el('label', 'pw-sheet-action-search-field');
   const search = el('input', 'pw-sheet-action-search');
   search.type = 'search';
@@ -149,8 +223,16 @@ function renderDetails(app, details, rows, resources) {
   const list = el('ul', 'pw-sheet-action-list');
   const renderRows = () => {
     const terms = state.query.normalize('NFKC').toLowerCase().match(/\S+/gu) ?? [];
-    const visible = filterRows(entries, { tab: state.filter, mode: 'economy' })
-      .filter(row => terms.every(term => row.searchName.includes(term)));
+    const types = [...state.filters].filter(filter => filter !== 'favorites');
+    const favoritesOnly = state.filters.has('favorites');
+    const visible = entries.filter(row => {
+      if (!terms.every(term => row.searchName.includes(term))) return false;
+      if (favoritesOnly && !row.favorite) return row.favoriteActivities.some(activity => {
+        const type = activity.activation?.type;
+        return !types.length || types.includes(type?.startsWith('reaction') ? 'reaction' : type);
+      });
+      return !types.length || types.some(type => row.types.includes(type));
+    });
     list.replaceChildren();
     for (const row of visible) {
       const entry = el('li');
@@ -187,13 +269,21 @@ function renderDetails(app, details, rows, resources) {
   search.onkeydown = event => {
     if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
   };
+  const renderFilters = () => {
+    for (const button of filters.children) {
+      const { filter } = button.dataset;
+      const selected = filter === 'all' ? state.filters.size === 0 : state.filters.has(filter);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+  };
   for (const [value, label] of actionFilters) {
     const filter = el('button', '', label);
     filter.type = 'button';
-    filter.setAttribute('aria-pressed', String(value === state.filter));
+    filter.dataset.filter = value;
     filter.onclick = () => {
-      state.filter = value;
-      for (const button of filters.children) button.setAttribute('aria-pressed', String(button === filter));
+      if (value === 'all') state.filters.clear();
+      else if (!state.filters.delete(value)) state.filters.add(value);
+      renderFilters();
       renderRows();
     };
     filters.append(filter);
@@ -201,6 +291,7 @@ function renderDetails(app, details, rows, resources) {
   header.append(title, filters);
   searchField.append(icon('magnifying-glass'), search);
   actions.append(header, searchField, list);
+  renderFilters();
   renderRows();
   let column = right.querySelector('.pw-sheet-detail-column');
   if (!column) {
@@ -229,6 +320,8 @@ export function renderActorSheetOverview(app, html) {
   sidebar.querySelector(':scope > .pw-sheet-resources')?.remove();
   const actor = app.document;
   const canObserve = !html.classList.contains('limited') && actor?.testUserPermission(game.user, 'OBSERVER');
+  const favorites = favoriteIndex(actor);
+  renderItemFavorites(app, content, favorites, canObserve);
   const details = content.querySelector('.tab[data-tab="details"]');
   details?.querySelector('.pw-sheet-detail-column > .pw-sheet-actions')?.remove();
   details?.querySelector('.pw-sheet-skill-stats')?.remove();
@@ -237,7 +330,7 @@ export function renderActorSheetOverview(app, html) {
   const resources = resourceRows(actor, rows, { includeAllItems: true });
   const abilityPools = resources.pools.filter(pool => !['Items', 'Weapons'].includes(pool.sourceGroup));
   if (abilityPools.length) sidebar.append(renderResourcePools(abilityPools));
-  renderDetails(app, details, rows, resources);
+  renderDetails(app, details, rows, resources, favorites);
 
   const glance = el('div', 'pw-sheet-glance');
   const slots = slotPools(actor);

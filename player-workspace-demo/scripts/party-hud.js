@@ -52,13 +52,14 @@ function canRead(actor, user) {
 
 export function partyActors(game, canvas, selectedToken) {
   const { user } = game;
+  const users = values(game.users);
   const readablePC = actor => actor?.type === 'character' && canRead(actor, user);
   const members = values(game.actors?.party?.system?.members).map(member => member?.actor).filter(readablePC);
   const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
     readablePC(token.actor) && (user.isGM || (token.visible !== false && !token.document?.hidden))) : [];
   // Scene tokens supply fallback PCs in actor order regardless of token selection or canvas stacking.
   const candidates = members.length ? members : [
-    ...values(game.users).map(entry => entry.character), user?.character,
+    ...users.map(entry => entry.character), user?.character,
     ...tokens.filter(token => canUseActor(token.actor, user)).map(token => token.actor)
       .sort((a, b) => String(baseActorId(a)).localeCompare(String(baseActorId(b))))
   ].filter(readablePC);
@@ -72,9 +73,14 @@ export function partyActors(game, canvas, selectedToken) {
     const token = matching.find(entry => entry === selectedToken || entry.controlled)
       ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);
+    const displayActor = token?.actor ?? actor;
+    const assigned = users.filter(entry => baseActorId(entry.character) === key);
+    const players = assigned.length ? assigned : users.filter(entry =>
+      !entry.isGM && displayActor.testUserPermission?.(entry, 'OWNER'));
     return {
-      actor: token?.actor ?? actor,
-      token: token && canUseActor(token.actor, user) ? token : null
+      actor: displayActor,
+      token: token && canUseActor(token.actor, user) ? token : null,
+      offline: players.length > 0 && players.every(entry => !entry.active)
     };
   });
 }
@@ -177,9 +183,10 @@ function resourceRow(actor) {
 }
 
 function unit(member, selected, selectedToken, api, game, canvas, ledger) {
-  const { actor, token } = member;
+  const { actor, token, offline } = member;
   const dom = el(token ? 'button' : 'div', 'pw-party-unit');
   dom.dataset.actor = actor.id;
+  if (offline) dom.classList.add('pw-party-offline');
   if (token) {
     dom.type = 'button';
     dom.setAttribute('aria-label', '选择 ' + actor.name);
@@ -204,7 +211,8 @@ function unit(member, selected, selectedToken, api, game, canvas, ledger) {
   if (color) face.style.setProperty('--pw-portrait-color', color);
 
   const name = el('strong', '', actor.name);
-  name.title = actor.name;
+  name.title = offline ? actor.name + ' · 玩家离线' : actor.name;
+  if (offline && token) dom.setAttribute('aria-description', '玩家离线');
   const count = el('span', 'pw-party-hp-number' + (wounded ? ' pw-party-wounded' : ''), hp ? hp.current + '/' + hp.max : '—');
   const budget = dasCombatState(api, actor, token, game).budget;
   const economy = el('span', 'pw-party-economy');
@@ -235,6 +243,18 @@ function unit(member, selected, selectedToken, api, game, canvas, ledger) {
   return append(dom, face, append(el('div', 'pw-party-unit-body'),
     append(el('div', 'pw-party-name-row'), name, append(el('span', 'pw-party-top-right'), count, economy)),
     partyHealth(hp, wounded), resourceRow(actor), flags.children.length && flags));
+}
+
+function unassignedUnit(user) {
+  const dom = el('div', 'pw-party-unit pw-party-user');
+  dom.dataset.user = user.id;
+  const name = el('strong', '', user.name);
+  name.title = user.name;
+  const status = el('span', 'pw-party-presence pw-party-online');
+  status.setAttribute('role', 'img');
+  status.setAttribute('aria-label', '在线，未分配角色');
+  return append(dom, append(el('span', 'pw-party-user-icon'), icon('user')),
+    append(el('div', 'pw-party-unit-body'), append(el('div', 'pw-party-name-row'), name, status)));
 }
 
 export class PartyHud {
@@ -319,15 +339,21 @@ export class PartyHud {
   get visible() { return this.node.isConnected; }
 
   render(canvas, selected, selectedToken, api, ledger) {
+    if (!canvas?.ready) return this.hide();
     const members = partyActors(this.game, canvas, selectedToken);
-    if (!canvas?.ready || !members.length) return this.hide();
+    const users = values(this.game.users);
+    const unassigned = users.filter(user => !user.isGM && user.active && !user.character && user.name);
+    const rosterSize = members.length + unassigned.length;
+    if (!rosterSize) return this.hide();
     if (!this.visible) document.body.append(this.node);
-    const gmOnline = values(this.game.users).some(user => user.isGM && user.active);
+    const gmOnline = users.some(user => user.isGM && user.active);
     this.presence.classList.toggle('pw-party-online', gmOnline);
-    this.label.textContent = (gmOnline ? 'GM 主持人在线' : 'GM 主持人离线') + ' · ' + members.length + ' 名队员';
+    this.handle.classList.toggle('pw-party-gm-offline', !gmOnline);
+    this.label.textContent = (gmOnline ? 'GM 主持人在线' : 'GM 主持人离线') + ' · ' + rosterSize + ' 名队员';
     const focused = this.list.contains(document.activeElement) ? document.activeElement.dataset.actor : null;
     const scroll = this.list.scrollTop;
-    this.list.replaceChildren(...members.map(member => unit(member, selected, selectedToken, api, this.game, canvas, ledger)));
+    this.list.replaceChildren(...members.map(member => unit(member, selected, selectedToken, api, this.game, canvas, ledger)),
+      ...unassigned.map(unassignedUnit));
     if (scroll) this.list.scrollTop = scroll;
     if (focused) [...this.list.children].find(node => node.dataset.actor === focused)?.focus({ preventScroll: true });
   }

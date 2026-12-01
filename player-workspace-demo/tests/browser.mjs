@@ -100,7 +100,10 @@ try {
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="1">1</button></div>
               <div class="ac-badge">10</div>
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="2">2</button></div>
-            </div></div><div class="death-tray open"><div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div></div></div></div>
+            </div></div><div class="death-tray open">
+              <div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div>
+              <button type="button" class="death-tab card-tab horizontal" data-action="toggleDeathTray" aria-label="切换死亡豁免"></button>
+            </div></div></div>
             <div class="tab-body"><section class="tab active" data-tab="details">
               <div class="left">
                 <filigree-box class="skills"><h3><i></i><span>技能</span></h3><ul>
@@ -133,6 +136,8 @@ try {
         fixture.calls.push({ name: 'sheet.submit' });
       });
       sheet.addEventListener('change', () => fixture.calls.push({ name: 'sheet.change' }));
+      sheet.querySelector('[data-action="toggleDeathTray"]').onclick = event =>
+        event.currentTarget.closest('.death-tray').classList.toggle('open');
       sheet.addEventListener('click', event => {
         if (event.target.matches('.saving-throw.full[data-action="roll"]')) {
           sheet.dataset.lastSave = event.target.closest('[data-ability]').dataset.ability;
@@ -156,7 +161,7 @@ try {
         consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, async use() {
         uses.value--;
         app.document.system.skills.prc.passive = 17;
-        await app.renderFixture();
+        await app.render();
       } };
       const basicActions = [['dash', '冲刺'], ['disengage', '撤离'], ['hide', '躲藏'], ['ready', 'Ready'], ['search', 'Search']]
         .map(([key, name], index) => ({ id: 'basic-' + key, name, type: 'feat',
@@ -170,10 +175,10 @@ try {
         items: [pool, sword, reaction, wand, staff, potion, wonder, ...basicActions, ...extraFeatures], testUserPermission: () => true };
       const options = { document: actor, isEditable: true, element: sheet };
       const native = new dnd5e.applications.actor.CharacterActorSheet(options);
-      await native.renderFixture();
+      await native.render();
       sheet.dataset.nativeStyled = String(getComputedStyle(sheet.querySelector('.favorites')).display === 'none');
       sheet.dataset.nativePanels = String(sheet.querySelectorAll('.pw-sheet-actions').length);
-      sheet.dataset.nativeFrameVisibility = native.initialFrameVisibility;
+      sheet.dataset.nativeFrameVisible = String(native.initialFrameVisible);
       sheet.querySelector('.saves li[data-ability="str"] .saving-throw').addEventListener('click', () =>
         fixture.calls.push({ name: 'save.native-listener' }));
       // Simulate an add-on that checks the exact constructor name (Actor Studio).
@@ -197,7 +202,8 @@ try {
       const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
       const app = new registeredSheet(options);
       fixture.workspaceSheet = app;
-      await app.renderFixture();
+      sheet.style.width = '640px';
+      await app.render({ position: { width: 800 } });
     });
     const choices = await page.evaluate(() => [...fixture.actorSheetChoices].map(([id, option]) => [id, option.makeDefault,
       option.types ?? [], option.cls.prototype instanceof dnd5e.applications.actor.CharacterActorSheet]));
@@ -216,9 +222,11 @@ try {
     assert(skillStatsBounds.y + skillStatsBounds.height <= skillsHeading.y);
     assert.equal(await sheet.getAttribute('data-native-styled'), 'false');
     assert.equal(await sheet.getAttribute('data-native-panels'), '0');
-    assert.equal(await sheet.getAttribute('data-native-frame-visibility'), 'visible');
-    assert.equal(await page.evaluate(() => fixture.workspaceSheet.initialFrameVisibility), 'hidden');
-    assert.equal(await sheet.evaluate(node => getComputedStyle(node).visibility), 'visible');
+    assert.equal(await sheet.getAttribute('data-native-frame-visible'), 'true');
+    assert.equal(await page.evaluate(() => fixture.workspaceSheet.initialFrameVisible), false);
+    assert.deepEqual(await page.evaluate(() => fixture.workspaceSheet.frameBeforePosition), { width: 640, visible: false });
+    assert.equal((await sheet.boundingBox()).width, 800);
+    assert.equal(await sheet.evaluate(node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true })), true);
     assert.equal((await calls('character-sheet.render')).length, 1);
     const sheetHeader = sheet.locator('.sheet-header');
     const xp = await sheetHeader.locator('.xp-bar').boundingBox();
@@ -345,7 +353,22 @@ try {
         bounds('.skills').right <= bounds('.pw-sheet-actions').left];
     });
     assert.deepEqual(columns, [true, true, true]);
-    assert.equal(await sheet.locator('.death-saves .death-save').getAttribute('data-type'), 'deathSave');
+    const deathSave = sheet.locator('.death-saves .death-save');
+    assert.equal(await deathSave.getAttribute('data-type'), 'deathSave');
+    const deathToggle = sheet.getByRole('button', { name: '切换死亡豁免' });
+    const deathLayout = () => sheet.evaluate(node => ['.death-tab', '.pw-sheet-resources', 'nav.tabs'].map(selector => {
+      const { x, y, width, height } = node.querySelector(selector).getBoundingClientRect();
+      return [x, y, width, height];
+    }));
+    await deathToggle.scrollIntoViewIfNeeded();
+    const openDeathLayout = await deathLayout();
+    await deathToggle.click();
+    assert(await deathSave.isHidden());
+    assert.deepEqual(await deathLayout(), openDeathLayout, 'Closing death saves must not move the toggle or nearby content');
+    await deathToggle.click();
+    assert(await deathSave.isVisible());
+    assert.deepEqual(await deathLayout(), openDeathLayout, 'Opening death saves must not move the toggle or nearby content');
+    assert.equal(await sheet.locator('.death-tray').evaluate(node => getComputedStyle(node).transitionProperty), 'none');
     await actionPane.getByRole('button', { name: '反应', exact: true }).click();
     assert(await actionPane.getByRole('button', { name: '攻击 长剑' }).isHidden());
     await actionSearch.fill('护结');
@@ -361,22 +384,24 @@ try {
       const app = fixture.workspaceSheet;
       await app.close({ animate: true, closeKey: true });
       const detached = !node.isConnected;
-      await app.renderFixture();
+      node.style.width = '640px';
+      await app.render({ position: { width: 800 } });
       return {
-        detached, closeOptions: app.lastCloseOptions, initialVisibility: app.initialFrameVisibility,
-        reopenedVisibility: getComputedStyle(node).visibility
+        detached, closeOptions: app.lastCloseOptions, beforePosition: app.frameBeforePosition,
+        reopenedWidth: node.getBoundingClientRect().width,
+        reopenedVisible: node.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       };
     });
     assert.deepEqual(sheetLifecycle, {
       detached: true, closeOptions: { animate: false, closeKey: true },
-      initialVisibility: 'hidden', reopenedVisibility: 'visible'
+      beforePosition: { width: 640, visible: false }, reopenedWidth: 800, reopenedVisible: true
     });
     assert(await actionSearchIcon.isVisible());
     assert.equal(await actionSearch.inputValue(), '护结');
     await sheet.evaluate(async () => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
       Object.assign(fixture.workspaceSheet, { document: actor, isEditable: false });
-      await fixture.workspaceSheet.renderFixture();
+      await fixture.workspaceSheet.render();
     });
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
     assert.equal(await actionPane.count(), 0);
@@ -386,13 +411,13 @@ try {
     await sheet.evaluate(async node => {
       node.querySelector('.sheet-header-buttons').remove();
       fixture.workspaceSheet.isEditable = true;
-      await fixture.workspaceSheet.renderFixture();
+      await fixture.workspaceSheet.render();
     });
     assert.equal(await nativeLevelUp.count(), 0);
     assert(await studioLevelUp.isVisible());
     assert(await originateLevelUp.isVisible());
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡开关、行动名称搜索、资源、原生豁免、模组升级入口及权限');
+    passed(viewport, '人物卡开关与死亡豁免面板稳定性、行动名称搜索、资源、原生豁免、模组升级入口及权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

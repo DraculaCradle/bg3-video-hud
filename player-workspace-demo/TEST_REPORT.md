@@ -1,4 +1,4 @@
-# 战术工作台 v1.0.4 测试报告
+# 战术工作台 v1.0.5 测试报告
 
 ## 运行结果
 
@@ -19,8 +19,8 @@
 
 ## V7 人物卡与法术排序
 
+- 首次打开与关闭后重开使用不同的初始和最终窗口宽度，检查原生渲染与定位完成前卡片未显示。用 Foundry 14.371 和 dnd5e 6.1.2 的原生样式复现死亡豁免收起时资源栏上移，复核修复后在 1280×720 和 1920×1080 下反复展开与收起时，按钮、资源栏和页签的位置一致。
 - 人物卡夹具覆盖首次显示、关闭后重开和行动搜索放大镜的定位，并复核原生卡片实例和模组按钮。[Chromium 验证](https://github.com/DraculaCradle/bg3-video-hud/actions/runs/46589882749)
-
 - 采用 Foundry 14.371 的公开核心 CSS 和 dnd5e 6.0.6、6.1.1、6.1.2 发布源码中的原生人物卡样式、代表性模板，在 1280×720 和 1920×1080 下复现人物卡。核对上方总览、淡化立绘、七个横向羊皮纸页签、红色细生命条与蓝色临时生命输入。确认负重、力量／体型／乘数、容器和搜索可见，并点击检查原生死亡豁免托盘、收起总览和法术页圆珠。启停主题或开启高对比度时恢复原生外观。 [所持物截图](artifacts/workspace-v7-actor-inventory.webp) · [法术截图](artifacts/workspace-v7-actor-spells.webp)
 - 浏览器回归验证羊皮纸带上的页签同行、人物卡重复渲染时总览保持一份，以及查看权限撤销后移除法术位总览。
 - 按设计稿在技能标题上方排列熟练加值与被动察觉。核对 dnd5e 原生数值、重绘时更新以及查看权限撤销后移除。
@@ -120,8 +120,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.4/player-workspace-demo-foundry-v1.0.4.zip)
-- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.4/player-workspace-demo-v1.0.4.zip)
+- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.5/player-workspace-demo-foundry-v1.0.5.zip)
+- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.5/player-workspace-demo-v1.0.5.zip)
 
 ## 规则与实机验收边界
 

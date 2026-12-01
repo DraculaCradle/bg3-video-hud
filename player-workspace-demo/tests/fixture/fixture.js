@@ -400,16 +400,27 @@ class ActorSheetV2 extends EventTarget {
     this.element.remove();
     this.rendered = false;
   }
-  async renderFixture() {
-    if (!this.rendered) {
+  async render({ position } = {}) {
+    const firstRender = !this.rendered;
+    const visibility = { opacityProperty: true, visibilityProperty: true };
+    if (firstRender) {
       const frame = await this._renderFrame();
       document.body.append(frame);
-      this.initialFrameVisibility = getComputedStyle(frame).visibility;
+      this.initialFrameVisible = frame.checkVisibility(visibility);
       this.rendered = true;
     }
     await this._onRender();
     this.dispatchEvent(new Event('render'));
     for (const cls of this.constructor.inheritanceChain()) emit('render' + cls.name, this, this.element);
+    if (firstRender) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      this.frameBeforePosition = {
+        width: this.element.getBoundingClientRect().width,
+        visible: this.element.checkVisibility(visibility)
+      };
+    }
+    if (position?.width) this.element.style.width = `${position.width}px`;
+    return this;
   }
 }
 class CharacterActorSheet extends ActorSheetV2 {}

@@ -17,24 +17,25 @@ export function registerWorkspaceActorSheet() {
   if (!NativeCharacterSheet || !sheetConfig || !globalThis.Actor) return;
 
   class WorkspaceCharacterSheet extends NativeCharacterSheet {
-    static *inheritanceChain() {
-      // Keep the native options and dispatch each native sheet hook once.
-      yield* NativeCharacterSheet.inheritanceChain();
-    }
-
-    async _onRender(context, options) {
-      await super._onRender(context, options);
-      this.element.classList.add('pw-character-sheet');
-      renderLevelShortcut(this);
-      renderActorSheetOverview(this, this.element);
+    constructor(options) {
+      // The registered choice keeps its ID, while add-ons receive an actual native sheet and its normal hooks.
+      const sheet = new NativeCharacterSheet(options);
+      sheet.addEventListener('render', () => {
+        try {
+          sheet.element.classList.add('pw-character-sheet');
+          renderLevelShortcut(sheet);
+          renderActorSheetOverview(sheet, sheet.element);
+        } catch (error) {
+          console.error(`${MODULE_ID} | Could not render the workspace character sheet`, error);
+        }
+      });
+      return sheet;
     }
   }
 
   sheetConfig.registerSheet(globalThis.Actor, MODULE_ID, WorkspaceCharacterSheet, {
     types: ['character'], label: 'D&D 5e · 战术工作台人物卡', makeDefault: false
   });
-  // Foundry captures the sheet ID on registration. Add-ons such as Actor Studio check the runtime name.
-  Object.defineProperty(WorkspaceCharacterSheet, 'name', { value: NativeCharacterSheet.name });
 }
 
 function focusLevelSelector(app) {

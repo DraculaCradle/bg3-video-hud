@@ -384,7 +384,11 @@ messages.set('private-example', {
 });
 globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook, callAll: emit };
 globalThis.Actor = class Actor { static documentName = 'Actor'; };
-class ActorSheetV2 {
+class ActorSheetV2 extends EventTarget {
+  constructor(options) {
+    super();
+    Object.assign(this, options);
+  }
   static *inheritanceChain() {
     for (let cls = this; cls !== ActorSheetV2; cls = Object.getPrototypeOf(cls)) yield cls;
     yield ActorSheetV2;
@@ -392,6 +396,7 @@ class ActorSheetV2 {
   async _onRender() {}
   async renderFixture() {
     await this._onRender();
+    this.dispatchEvent(new Event('render'));
     for (const cls of this.constructor.inheritanceChain()) emit('render' + cls.name, this, this.element);
   }
 }

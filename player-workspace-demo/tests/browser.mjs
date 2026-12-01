@@ -149,7 +149,7 @@ try {
       const actor = { system: { details: { level: 1 }, spells: { spell1: { value: 2, max: 4 } }, abilities: { str: { save: { value: 3 }, proficient: 1 } } },
         items: [pool, sword, reaction, ...basicActions, ...extraFeatures], testUserPermission: () => true };
       const options = { document: actor, isEditable: true, element: sheet };
-      const native = Object.assign(new dnd5e.applications.actor.CharacterActorSheet(), options);
+      const native = new dnd5e.applications.actor.CharacterActorSheet(options);
       await native.renderFixture();
       sheet.dataset.nativeStyled = String(getComputedStyle(sheet.querySelector('.favorites')).display === 'none');
       sheet.dataset.nativePanels = String(sheet.querySelectorAll('.pw-sheet-actions').length);
@@ -161,17 +161,18 @@ try {
         restGroup.insertAdjacentHTML('beforeend', '<button type="button" class="config-button gold-button level-up" aria-label="Actor Studio 升级">Actor Studio 升级</button>');
         restGroup.querySelector('.level-up').onclick = () => fixture.calls.push({ name: 'actor-studio.level-up' });
       });
-      // Simulate a second add-on that appends a control alongside the native XP group.
+      // Exercise a stricter integration that matches the original constructor by identity.
       Hooks.on('renderCharacterActorSheet', sheetApp => {
         if (sheetApp.element !== sheet || !sheetApp.isEditable) return;
         fixture.calls.push({ name: 'character-sheet.render' });
+        if (sheetApp.constructor !== dnd5e.applications.actor.CharacterActorSheet) return;
         const right = sheet.querySelector('.sheet-header > .right');
         if (right.querySelector('.originate-level-up')) return;
         right.insertAdjacentHTML('beforeend', '<div><button type="button" class="originate-level-up">Originate 升级</button></div>');
         right.querySelector('.originate-level-up').onclick = () => fixture.calls.push({ name: 'originate.level-up' });
       });
       const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
-      const app = Object.assign(new registeredSheet(), options);
+      const app = new registeredSheet(options);
       fixture.workspaceSheet = app;
       await app.renderFixture();
     });
@@ -199,9 +200,12 @@ try {
     assert(nativeLevelBounds.x + nativeLevelBounds.width <= (await studioLevelUp.boundingBox()).x);
     assert.equal(await studioLevelUp.evaluate(node => getComputedStyle(node, '::after').content), 'none');
     await studioLevelUp.click();
+    assert(await originateLevelUp.isVisible());
     await originateLevelUp.click();
     assert.equal((await calls('actor-studio.level-up')).length, 1);
     assert.equal((await calls('originate.level-up')).length, 1);
+    assert.equal(await page.evaluate(() => Object.getPrototypeOf(fixture.workspaceSheet)
+      === dnd5e.applications.actor.CharacterActorSheet.prototype), true);
     await nativeLevelUp.click();
     const levelSelector = sheet.locator('.tab[data-tab="features"].active .level-selector');
     assert.equal(await levelSelector.evaluate(node => document.activeElement === node), true);

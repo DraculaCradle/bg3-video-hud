@@ -1,0 +1,26 @@
+name: Upload Player Workspace 1.0.7 assets
+on:
+  push:
+    branches: ['automation/player-workspace-v1.0.7-upload']
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the packaged release
+        run: |
+          cmp player-workspace-demo/module.json release-assets/module.json
+          cd release-assets
+          sha256sum -c SHA256SUMS
+      - name: Upload the verified assets to the existing release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=player-workspace-v1.0.7
+          gh release view "$tag" --json isDraft,targetCommitish,assets |
+            jq -e '(.isDraft == true) and (.targetCommitish == "2d60cb65c1b071e25792dde927cbc49dd803f6e2") and (.assets | length == 0)'
+          gh release upload "$tag" release-assets/module.json release-assets/player-workspace-demo-foundry-v1.0.7.zip release-assets/player-workspace-demo-v1.0.7.zip release-assets/SHA256SUMS

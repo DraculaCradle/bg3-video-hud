@@ -1,11 +1,11 @@
-# 战术工作台 v1.0.10 测试报告
+# 战术工作台 v1.0.11 测试报告
 
 ## 运行结果
 
 | 范围 | 环境 | 结果 |
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
-| 独立模组单元测试 | `npm test` | 29 通过 |
+| 独立模组单元测试 | `npm test` | 30 通过 |
 | 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 16 组，共 64 组通过 |
 | Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×400、1280×720、1920×1080 各测 100% 与 80% UI 缩放，均通过 |
 | Foundry 原生玩家右键菜单 | 14.371 公开客户端的 `ContextMenu` 与模拟玩家目录 | 在指针处打开菜单，回调使用当前用户的原生列表项 |
@@ -41,6 +41,7 @@
 
 ## UI 与视口
 
+- 在 PixiJS 7.4.3 的 Chromium WebGL 画布中，以相同屏幕尺寸显示 50、100、200 像素每格的一格 PC Token，采样确认三组圆框常态均为 5 像素、选中时均为 7 像素，血条和资源条始终覆盖圆框。单元测试覆盖格子大小刷新、小于一格的 Token 及移动时复用绘图。
 - 用 Foundry 公开演示的 PixiJS 7.4.3 在 Chromium WebGL 中采样重叠像素。1.0.9 的外环会覆盖两条资源条，1.0.10 中两条原生条都显示在外环上方，外环仍覆盖肖像和擦除重绘。隐藏条时露出外环，关闭圆形绘制后恢复原生肖像和两条原生条。单元测试核对擦除、侦测、外环和原生条的顺序。
 - 组队 HUD 夹具验证离线角色置灰、重连、在线无角色用户名、分配角色后移除用户名行、主持人状态及只存在无角色用户的队伍。浏览器夹具另验证玩家视野变化、GM 与玩家对隐藏 Token 的可见性、Token 放置和删除，以及切换场景后名单刷新。单元测试覆盖主队伍顺序、角色无场景 Token、重复 Token、查看权限及角色分配。
 - 在 PixiJS 7.4.3 的 Chromium WebGL 画布中采样非等比缩放肖像的圆内、圆外和边框像素，验证 PC 的加粗圆框、旋转后裁切、用户改色和关闭后恢复原生矩形。用 Token 夹具检查非 PC 原生外观、缩放补偿、选中边框、隐匿状态、第三方遮罩和清理流程。未在 Foundry 多人世界运行此项。
@@ -124,8 +125,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.10/player-workspace-demo-foundry-v1.0.10.zip)
-- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.10/player-workspace-demo-v1.0.10.zip)
+- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.11/player-workspace-demo-foundry-v1.0.11.zip)
+- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.11/player-workspace-demo-v1.0.11.zip)
 
 ## 规则与实机验收边界
 

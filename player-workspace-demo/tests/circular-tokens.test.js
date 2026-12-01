@@ -149,3 +149,45 @@ test('only PC tokens allocate artwork and movement reuses the owner color and na
   assert(pc.border.renderable && ring.destroyed);
   assert.equal(pc.mesh.mask, null);
 });
+
+test('PC ring and outline scale with scene grid pixels and fit fractional tokens', t => {
+  globalThis.PIXI = { Graphics };
+  t.after(() => { delete globalThis.PIXI; });
+  const grid = { size: 100 };
+  let gridReads = 0;
+  let tokenSize = 1;
+  const token = Object.assign(display(), {
+    actor: { id: 'pc', type: 'character' }, mesh: { ...display(), scale: point(1, 1), mask: null },
+    border: { visible: false, renderable: true },
+    document: {
+      parent: { get grid() { gridReads++; return grid; } },
+      getSize: () => ({ width: grid.size * tokenSize, height: grid.size * tokenSize })
+    }
+  });
+  const circle = new CircularTokens({ user: { isGM: true }, users: [] });
+  circle.setActive(true, { ready: true, tokens: { placeables: [token] } });
+  const [ring] = token.children;
+  const widths = () => ring.circles.map(({ width }) => width);
+  assert.deepEqual(widths(), [7, 5]);
+
+  grid.size = 200;
+  circle.refresh(token, { refreshSize: true });
+  assert.deepEqual(widths(), [14, 10]);
+  assert.equal(token.mesh.mask.circles[0].radius, 100);
+  const geometry = ring.circles;
+  circle.refresh(token, { refreshPosition: true });
+  assert.equal(ring.circles, geometry);
+  assert.equal(gridReads, 2);
+
+  token.border.visible = true;
+  circle.refresh(token, { refreshState: true });
+  assert.deepEqual(widths(), [18, 14]);
+  grid.size = 50;
+  circle.refresh(token, { refreshShape: true });
+  assert.deepEqual(widths(), [4.5, 3.5]);
+  assert.equal(token.mesh.mask.circles[0].radius, 25);
+
+  tokenSize = 0.25;
+  circle.refresh(token, { refreshSize: true });
+  assert.equal(ring.circles.at(-1).width, 6.25 / 3);
+});

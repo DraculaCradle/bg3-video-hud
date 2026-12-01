@@ -1,6 +1,7 @@
 import { baseActorId, portraitColor } from './model.js';
 
 export const CIRCULAR_TOKENS_SETTING = 'circularTokens';
+const REFERENCE_GRID_SIZE = 100;
 
 export class CircularTokens {
   #tokens = new Map();
@@ -47,9 +48,12 @@ export class CircularTokens {
     }
 
     let radius = view?.radius;
+    let gridScale = view?.gridScale;
     if (!view || !flags || flags.refreshSize || flags.refreshShape) {
       const { width, height } = document.getSize();
       radius = Math.min(width, height) / 2;
+      const size = document.parent?.grid?.size;
+      gridScale = Number.isFinite(size) && size > 0 ? size / REFERENCE_GRID_SIZE : 1;
     }
     const { x: scaleX, y: scaleY } = mesh.scale;
     if (!Number.isFinite(radius) || radius <= 0
@@ -91,16 +95,20 @@ export class CircularTokens {
     const color = !flags || view.actor !== actor
       ? portraitColor(actor, this.game) ?? token.getDispositionColor?.() ?? 0xcfa962 : view.color;
     view.actor = actor;
-    const stroke = Math.min(radius / 3, border.visible ? 7 : 5);
-    if (resized || view.color !== color || view.stroke !== stroke) {
+    const baseStroke = border.visible ? 7 : 5;
+    const stroke = Math.min(radius / 3, baseStroke * gridScale);
+    const outlineStroke = stroke + 2 * (stroke / baseStroke);
+    if (resized || view.color !== color || view.stroke !== stroke || view.outlineStroke !== outlineStroke) {
       const outline = radius - stroke / 2;
       view.ring.clear()
-        .lineStyle(stroke + 2, 0x120e0a, 0.85).drawCircle(0, 0, outline)
+        .lineStyle(outlineStroke, 0x120e0a, 0.85).drawCircle(0, 0, outline)
         .lineStyle(stroke, color).drawCircle(0, 0, outline);
       view.radius = radius;
       view.color = color;
       view.stroke = stroke;
+      view.outlineStroke = outlineStroke;
     }
+    view.gridScale = gridScale;
   }
 
   remove(token) {

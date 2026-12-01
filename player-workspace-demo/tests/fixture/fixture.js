@@ -400,19 +400,7 @@ class ActorSheetV2 extends EventTarget {
     for (const cls of this.constructor.inheritanceChain()) emit('render' + cls.name, this, this.element);
   }
 }
-class CharacterActorSheet extends ActorSheetV2 {
-  static MODES = { EDIT: 'edit' };
-  isEditMode = false;
-  changeTab(tab, group) {
-    if (group !== 'primary') return;
-    for (const pane of this.element.querySelectorAll('.tab[data-tab]')) pane.classList.toggle('active', pane.dataset.tab === tab);
-  }
-  async changeMode(mode) {
-    this.isEditMode = mode === this.constructor.MODES.EDIT;
-    this.element.querySelector('.level-selector').disabled = !this.isEditMode;
-    await this.renderFixture();
-  }
-}
+class CharacterActorSheet extends ActorSheetV2 {}
 const actorSheetChoices = new Map([['dnd5e.CharacterActorSheet', { cls: CharacterActorSheet, makeDefault: true }]]);
 globalThis.dnd5e = { applications: { actor: { CharacterActorSheet } } };
 globalThis.foundry = { applications: { apps: { DocumentSheetConfig: {

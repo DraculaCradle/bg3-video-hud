@@ -151,10 +151,10 @@ const resourceLabels = { legact: '传奇动作', legres: '传奇抗性', lair: '
 export function resourceRows(actor, rows, { includeAllItems = false } = {}) {
   const pools = new Map();
   const consumers = new Map();
-  const add = (key, name, uses, img, recharge) => {
+  const add = (key, name, uses, img, recharge, sourceGroup = null) => {
     const count = useCount(uses);
     if (count) pools.set(key, { id: 'pool:' + key, name, kind: 'other', pool: true, img,
-      uses: `${count.remaining ?? '?'}/${count.max} 次`, count, recharge });
+      uses: `${count.remaining ?? '?'}/${count.max} 次`, count, recharge, sourceGroup });
   };
   const items = values(actor.items).filter(item => nativeItemVisible(item, actor));
   const owned = new Map(items.map(item => [item.id, item]));
@@ -165,8 +165,9 @@ export function resourceRows(actor, rows, { includeAllItems = false } = {}) {
     return owned.get(item?.id);
   };
   const itemRecharge = item => canRecharge(item.system?.uses) ? { item: item.id } : undefined;
+  const addItem = item => add(item.id, item.name, item.system?.uses, item.img, itemRecharge(item), editableGroupFor(item));
   for (const item of items.filter(item => includeAllItems || item.type === 'feat')) {
-    add(item.id, item.name, item.system?.uses, item.img, itemRecharge(item));
+    addItem(item);
   }
   for (const [key, resource] of Object.entries(actor.system?.resources ?? {})) {
     if (!resource || Number(resource.max) <= 0 || !resource.max) continue;
@@ -180,13 +181,13 @@ export function resourceRows(actor, rows, { includeAllItems = false } = {}) {
         if (target.type === 'itemUses') {
           const resource = target.target ? findResource(target.target) : row.item;
           if (!resource) continue;
-          add(resource.id, resource.name, resource.system?.uses, resource.img, itemRecharge(resource));
+          addItem(resource);
           keys.add(resource.id);
         }
         if (target.type === 'activityUses') {
           const key = row.id + ':' + activity.id;
           const recharge = canRecharge(activity.uses) ? { item: row.id, activity: activity.id } : undefined;
-          add(key, activity.name || row.name, activity.uses, row.item.img, recharge);
+          add(key, activity.name || row.name, activity.uses, row.item.img, recharge, editableGroupFor(row.item));
           keys.add(key);
         }
         if (target.type === 'attribute' && target.target) keys.add(target.target.replace(/\.value$/, ''));

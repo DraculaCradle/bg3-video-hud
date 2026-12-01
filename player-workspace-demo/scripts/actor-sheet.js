@@ -1,7 +1,6 @@
 import { previewFacts } from './action-preview.js';
 import { useOwnedItem } from './actions.js';
 import { portraitConditions } from './conditions.js';
-import { signed } from './checks.js';
 import { DAS_ID, dasStatus } from './das.js';
 import { MODULE_ID, slotPools } from './model.js';
 import { el } from './ui.js';
@@ -9,7 +8,6 @@ import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js
 
 const sheetState = new WeakMap();
 const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']];
-const pendingLevelFocus = new WeakSet();
 
 export function registerWorkspaceActorSheet() {
   const NativeCharacterSheet = globalThis.dnd5e?.applications?.actor?.CharacterActorSheet;
@@ -23,7 +21,7 @@ export function registerWorkspaceActorSheet() {
       sheet.addEventListener('render', () => {
         try {
           sheet.element.classList.add('pw-character-sheet');
-          renderLevelShortcut(sheet);
+          ensureSheetHeaderActions(sheet);
           renderActorSheetOverview(sheet, sheet.element);
         } catch (error) {
           console.error(`${MODULE_ID} | Could not render the workspace character sheet`, error);
@@ -38,58 +36,13 @@ export function registerWorkspaceActorSheet() {
   });
 }
 
-function focusLevelSelector(app) {
-  const features = app.element.querySelector('.tab[data-tab="features"].active');
-  const selector = [...(features?.querySelectorAll('.classes select.level-selector:enabled') ?? [])]
-    .find(select => [...select.options].some(option => !option.disabled && Number(option.value) > 0));
-  if (selector) {
-    selector.scrollIntoView({ block: 'nearest' });
-    selector.focus({ preventScroll: true });
-    return true;
-  }
-  const addClass = features?.querySelector('.classes [data-action="findItem"][data-item-type="class"]');
-  addClass?.click();
-  return Boolean(addClass);
-}
-
-function renderLevelShortcut(app) {
+function ensureSheetHeaderActions(app) {
+  if (!app.isEditable) return;
   const header = app.element.querySelector(':scope > .window-content > .sheet-header > .right');
-  const existing = header?.querySelector('.pw-sheet-level-up');
-  if (pendingLevelFocus.has(app) && (!app.isEditable || (app.isEditMode && focusLevelSelector(app)))) {
-    pendingLevelFocus.delete(app);
-  }
-  const level = app.document.system.details?.level ?? 0;
-  if (!header || !app.isEditable || level >= (CONFIG.DND5E?.maxLevel ?? 20)) {
-    existing?.remove();
-    return;
-  }
-  if (existing) return;
-
-  const button = el('button', 'pw-sheet-level-up', '升级');
-  const icon = el('i', 'fa-solid fa-arrow-up');
-  icon.setAttribute('aria-hidden', 'true');
-  button.prepend(icon);
-  button.type = 'button';
-  button.dataset.tooltip = '前往特性页调整职业等级';
-  button.onclick = async () => {
-    if (!app.isEditable) return;
-    app.changeTab('features', 'primary');
-    if (app.isEditMode) return focusLevelSelector(app);
-    pendingLevelFocus.add(app);
-    try { await app.changeMode(app.constructor.MODES.EDIT); }
-    catch (error) {
-      pendingLevelFocus.delete(app);
-      globalThis.ui?.notifications?.warn?.(error.message);
-    }
-  };
   // D&D5e omits the rest group when players are forbidden to rest. Keep its add-on mount available.
-  let buttons = header.querySelector('.sheet-header-buttons');
-  if (!buttons) {
-    const nativeGroup = header.querySelector(':scope > div:not([class])');
-    buttons = el('div', 'sheet-header-buttons');
-    (nativeGroup ?? header).prepend(buttons);
-  }
-  buttons.append(button);
+  if (!header || header.querySelector('.sheet-header-buttons')) return;
+  const nativeGroup = header.querySelector(':scope > div:not([class])');
+  (nativeGroup ?? header).prepend(el('div', 'sheet-header-buttons'));
 }
 
 function isGeneratedBasicAction(item) {
@@ -139,24 +92,8 @@ function renderDetails(app, details, rows, resources) {
   const entries = rows.filter(row => row.active && !row.linked && !isGeneratedBasicAction(row.item) && (!row.spell || row.prepared))
     .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0));
   const actions = el('section', 'pw-sheet-actions');
-  const nativeSaves = right.querySelector('.saves');
-  const concentration = nativeSaves?.querySelector('li[data-ability="concentration"]');
-  if (concentration) {
-    // Preserve the original save panel styling and the row's native actions.
-    const panel = nativeSaves.cloneNode(false);
-    panel.classList.add('pw-sheet-concentration');
-    const heading = nativeSaves.querySelector(':scope > h3');
-    if (heading) panel.append(heading.cloneNode(true));
-    const list = concentration.parentElement.cloneNode(false);
-    list.append(concentration.cloneNode(true));
-    panel.append(list);
-    actions.append(panel);
-  }
   const header = el('header');
-  const title = el('h3');
-  const actionIcon = el('i', 'fa-solid fa-wand-sparkles');
-  actionIcon.setAttribute('aria-hidden', 'true');
-  title.append(actionIcon, el('span', '', '行动与施法'));
+  const title = el('h3', '', '行动与施法');
   const filters = el('div', 'pw-sheet-action-filters');
   const list = el('ul', 'pw-sheet-action-list');
   const renderRows = () => {
@@ -202,36 +139,19 @@ function renderDetails(app, details, rows, resources) {
   header.append(title, filters);
   actions.append(header, list);
   renderRows();
-  details.append(actions);
-}
-
-function renderAbilitySaves(content, actor) {
-  const nativeSaves = content.querySelector('.tab[data-tab="details"] .right .saves');
-  for (const row of nativeSaves?.querySelectorAll('[data-pw-inline-save]') ?? []) {
-    row.removeAttribute('data-pw-inline-save');
-  }
-  for (const ability of content.querySelectorAll('.ability-scores .ability-score[data-ability]')) {
-    ability.querySelector(':scope > .pw-sheet-save')?.remove();
-    const key = ability.dataset.ability;
-    const data = actor?.system?.abilities?.[key];
-    if (!Number.isFinite(data?.save?.value)) continue;
-
-    const check = ability.querySelector(':scope > .label');
-    const rollable = check?.classList.contains('rollable');
-    const value = signed(data.save.value);
-    const save = el(rollable ? 'button' : 'span', 'pw-sheet-save', `豁免 ${value}`);
-    if (data.proficient > 0) save.classList.add('proficient');
-    save.title = `${check?.textContent.trim() ?? ''}豁免 ${value}`;
-    if (rollable) {
-      save.type = 'button';
-      save.classList.add('rollable', 'saving-throw');
-      save.dataset.action = 'roll';
-      save.dataset.type = 'ability';
-      save.setAttribute('aria-label', save.title);
+  let column = right.querySelector('.pw-sheet-detail-column');
+  if (!column) {
+    column = el('div', 'pw-sheet-detail-column');
+    const saves = right.querySelector('.saves');
+    if (saves) {
+      // Move the original panel with its native controls and listeners.
+      saves.before(column);
+      column.append(saves);
+    } else {
+      right.append(column);
     }
-    ability.append(save);
-    nativeSaves?.querySelector(`li[data-ability="${CSS.escape(key)}"]`)?.setAttribute('data-pw-inline-save', '');
   }
+  column.append(actions);
 }
 
 export function renderActorSheetOverview(app, html) {
@@ -246,13 +166,13 @@ export function renderActorSheetOverview(app, html) {
   sidebar.querySelector(':scope > .pw-sheet-resources')?.remove();
   const actor = app.document;
   const canObserve = !html.classList.contains('limited') && actor?.testUserPermission(game.user, 'OBSERVER');
-  renderAbilitySaves(content, canObserve ? actor : null);
   const details = content.querySelector('.tab[data-tab="details"]');
-  details?.querySelector(':scope > .pw-sheet-actions')?.remove();
+  details?.querySelector('.pw-sheet-detail-column > .pw-sheet-actions')?.remove();
   if (!canObserve) return;
   const rows = makeRows(actor, {}, dasStatus().api);
   const resources = resourceRows(actor, rows, { includeAllItems: true });
-  if (resources.pools.length) sidebar.append(renderResourcePools(resources.pools));
+  const abilityPools = resources.pools.filter(pool => !['Items', 'Weapons'].includes(pool.sourceGroup));
+  if (abilityPools.length) sidebar.append(renderResourcePools(abilityPools));
   renderDetails(app, details, rows, resources);
 
   const glance = el('div', 'pw-sheet-glance');

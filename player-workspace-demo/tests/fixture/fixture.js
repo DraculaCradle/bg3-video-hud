@@ -393,8 +393,20 @@ class ActorSheetV2 extends EventTarget {
     for (let cls = this; cls !== ActorSheetV2; cls = Object.getPrototypeOf(cls)) yield cls;
     yield ActorSheetV2;
   }
+  async _renderFrame() { return this.element; }
   async _onRender() {}
+  async close(options) {
+    this.lastCloseOptions = options;
+    this.element.remove();
+    this.rendered = false;
+  }
   async renderFixture() {
+    if (!this.rendered) {
+      const frame = await this._renderFrame();
+      document.body.append(frame);
+      this.initialFrameVisibility = getComputedStyle(frame).visibility;
+      this.rendered = true;
+    }
     await this._onRender();
     this.dispatchEvent(new Event('render'));
     for (const cls of this.constructor.inheritanceChain()) emit('render' + cls.name, this, this.element);

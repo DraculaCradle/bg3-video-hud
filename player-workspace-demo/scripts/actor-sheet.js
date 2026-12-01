@@ -32,8 +32,12 @@ export function registerWorkspaceActorSheet() {
         try {
           return await render.apply(this, args);
         } finally {
-          // Foundry positions the window after dispatching its render event and hooks.
-          this.element?.classList.remove('pw-sheet-opening');
+          const frame = this.element;
+          if (frame?.classList.contains('pw-sheet-opening')) {
+            // Commit the final layout while transitions are suppressed, then reveal it.
+            frame.getBoundingClientRect();
+            frame.classList.remove('pw-sheet-opening');
+          }
         }
       };
 

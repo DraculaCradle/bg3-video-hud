@@ -153,6 +153,9 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast) .dnd5e2.sheet.actor.pw-ch
 body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
 .pw-character-sheet.pw-sheet-opening:not(.dnd5e-flag-high-contrast) {
   opacity: 0;
+  &, & *, &::before, &::after, & *::before, & *::after {
+    transition: none !important;
+  }
 }
 
 /* Full character sheets place their native parts in the V7 overview and content rows. */

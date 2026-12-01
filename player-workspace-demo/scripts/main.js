@@ -15,7 +15,7 @@ import { SceneBar } from './scene-bar.js';
 import { styleSceneControls } from './scene-control-icons.js';
 import { ChatSidebar } from './chat-sidebar.js';
 import { TokenHover } from './token-hover.js';
-import { registerWorkspaceActorSheet, renderActorSheetOverview } from './actor-sheet.js';
+import { registerWorkspaceActorSheet } from './actor-sheet.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
@@ -933,7 +933,6 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
   if (store) refresh();
 });
 Hooks.on('renderSidebar', fit);
-Hooks.on('renderWorkspaceCharacterSheet', renderActorSheetOverview);
 Hooks.on('collapseSidebar', fit);
 Hooks.on('renderChatLog', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
 Hooks.on('renderChatInput', () => {

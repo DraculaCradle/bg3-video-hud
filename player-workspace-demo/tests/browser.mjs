@@ -81,10 +81,18 @@ try {
     }));
     await page.goto(url);
     await loaded();
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="position:fixed;top:40px;left:240px;z-index:1000;width:800px;height:calc(100vh - 80px);display:flex;flex-direction:column">
         <section class="window-content" style="flex:1;min-height:0">
-          <header class="sheet-header">测试人物</header>
+          <header class="sheet-header"><div class="left"><div class="document-name">测试人物</div></div><div class="right">
+            <div class="level-badge">1</div><div>
+              <div class="sheet-header-buttons">
+                <button type="button" class="gold-button" data-action="rest" data-type="short" aria-label="短休"></button>
+                <button type="button" class="gold-button" data-action="rest" data-type="long" aria-label="长休"></button>
+              </div>
+              <div class="xp-label">280 / 300</div><div class="xp-bar" style="--bar-percentage:93%"></div>
+            </div>
+          </div></header>
           <div class="sheet-body"><div class="main-content">
             <div class="sidebar"><div class="favorites">常用</div><div class="card"><div class="stats"><div class="top">
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="1">1</button></div>
@@ -94,7 +102,7 @@ try {
             <div class="tab-body"><section class="tab active" data-tab="details">
               <div class="left"><div class="skills">技能</div><div class="tools">工具</div></div>
               <div class="right"><div class="top"><filigree-box class="saves"><h3>豁免检定</h3>
-                <ul><li data-ability="str">力量豁免</li><li data-ability="concentration">
+                <ul><li data-ability="str">力量豁免</li><li class="concentration" data-ability="concentration">
                 <a class="name saving-throw full rollable" data-action="roll" data-type="ability">专注</a><div class="bonus">+2</div></li></ul></filigree-box>
                 <div class="pills-lg"><div class="pill-lg texture race" data-action="showDocument"><div class="name"><span class="title">龙裔</span><span class="subtitle">中型</span></div></div>
                   <div class="pill-lg texture background" data-action="showDocument"><div class="name"><span class="title">侍僧</span></div></div></div>
@@ -117,9 +125,9 @@ try {
       const pool = { id: 'charges', name: '引导神力', type: 'feat', system: { uses } };
       const sword = { id: 'sword', name: '长剑', type: 'weapon', system: { equipped: true, activities: [{ type: 'attack', activation: { type: 'action' } }] }, use() {} };
       const reaction = { id: 'ward', name: '防护结界', type: 'feat', system: { activities: [{ activation: { type: 'reaction' },
-        consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, use() {
+        consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, async use() {
         uses.value--;
-        fixture.emit('renderWorkspaceCharacterSheet', app, sheet);
+        await app.renderFixture();
       } };
       const basicActions = [['dash', '冲刺'], ['disengage', '撤离'], ['hide', '躲藏'], ['ready', 'Ready'], ['search', 'Search']]
         .map(([key, name], index) => ({ id: 'basic-' + key, name, type: 'feat',
@@ -130,14 +138,32 @@ try {
         system: { activities: [{ activation: { type: 'bonus' } }] }, use() {} }));
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } }, abilities: { str: { save: { value: 3 }, proficient: 1 } } },
         items: [pool, sword, reaction, ...basicActions, ...extraFeatures], testUserPermission: () => true };
-      const app = { document: actor, isEditable: true };
-      fixture.emit('renderCharacterActorSheet', app, sheet);
+      const options = { document: actor, isEditable: true, element: sheet };
+      const native = Object.assign(new dnd5e.applications.actor.CharacterActorSheet(), options);
+      await native.renderFixture();
       sheet.dataset.nativeStyled = String(getComputedStyle(sheet.querySelector('.favorites')).display === 'none');
       sheet.dataset.nativePanels = String(sheet.querySelectorAll('.pw-sheet-actions').length);
+      // Simulate an add-on that checks the exact constructor name (Actor Studio).
+      Hooks.on('renderActorSheetV2', sheetApp => {
+        if (sheetApp.element !== sheet || !sheetApp.isEditable || sheetApp.constructor.name !== 'CharacterActorSheet') return;
+        const restGroup = sheet.querySelector('.sheet-header-buttons');
+        if (restGroup.querySelector('.level-up')) return;
+        restGroup.insertAdjacentHTML('beforeend', '<button type="button" class="config-button gold-button level-up" aria-label="升级">升级</button>');
+        restGroup.querySelector('.level-up').onclick = () => fixture.calls.push({ name: 'actor-studio.level-up' });
+      });
+      // Simulate a second add-on that appends a control alongside the native XP group.
+      Hooks.on('renderCharacterActorSheet', sheetApp => {
+        if (sheetApp.element !== sheet || !sheetApp.isEditable) return;
+        fixture.calls.push({ name: 'character-sheet.render' });
+        const right = sheet.querySelector('.sheet-header > .right');
+        if (right.querySelector('.originate-level-up')) return;
+        right.insertAdjacentHTML('beforeend', '<div><button type="button" class="originate-level-up">Originate 升级</button></div>');
+        right.querySelector('.originate-level-up').onclick = () => fixture.calls.push({ name: 'originate.level-up' });
+      });
       const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
-      sheet.classList.add(...registeredSheet.DEFAULT_OPTIONS.classes);
-      fixture.emit('renderWorkspaceCharacterSheet', app, sheet);
-      fixture.emit('renderWorkspaceCharacterSheet', app, sheet);
+      const app = Object.assign(new registeredSheet(), options);
+      fixture.workspaceSheet = app;
+      await app.renderFixture();
     });
     const choices = await page.evaluate(() => [...fixture.actorSheetChoices].map(([id, option]) => [id, option.makeDefault,
       option.types ?? [], option.cls.prototype instanceof dnd5e.applications.actor.CharacterActorSheet]));
@@ -148,6 +174,21 @@ try {
     const sheet = page.locator('#pw-test-sheet');
     assert.equal(await sheet.getAttribute('data-native-styled'), 'false');
     assert.equal(await sheet.getAttribute('data-native-panels'), '0');
+    assert.equal((await calls('character-sheet.render')).length, 1);
+    const sheetHeader = sheet.locator('.sheet-header');
+    const xp = await sheetHeader.locator('.xp-bar').boundingBox();
+    const shortRest = await sheetHeader.getByRole('button', { name: '短休' }).boundingBox();
+    const longRest = await sheetHeader.getByRole('button', { name: '长休' }).boundingBox();
+    const studioLevelUp = sheetHeader.getByRole('button', { name: '升级', exact: true });
+    const originateLevelUp = sheetHeader.getByRole('button', { name: 'Originate 升级', exact: true });
+    assert(xp.width > 0 && xp.x + xp.width <= shortRest.x);
+    assert(shortRest.x + shortRest.width <= longRest.x);
+    assert(longRest.x + longRest.width <= (await studioLevelUp.boundingBox()).x);
+    assert.equal(await studioLevelUp.evaluate(node => getComputedStyle(node, '::after').content), 'none');
+    await studioLevelUp.click();
+    await originateLevelUp.click();
+    assert.equal((await calls('actor-studio.level-up')).length, 1);
+    assert.equal((await calls('originate.level-up')).length, 1);
     const sheetTabs = sheet.locator('nav');
     const firstLabel = await sheetTabs.locator('.item').first().boundingBox();
     const secondLabel = await sheetTabs.locator('.item').last().boundingBox();
@@ -173,6 +214,7 @@ try {
     const concentrationSave = concentrationPanel.getByText('专注', { exact: true });
     assert(await concentrationPanel.getByRole('heading', { name: '豁免检定' }).isVisible());
     assert(await concentrationSave.isVisible());
+    assert.equal(await concentrationSave.evaluate(node => getComputedStyle(node).textAlign), 'start');
     const concentrationBox = await concentrationPanel.boundingBox();
     const actionHeading = await actionPane.getByRole('heading', { name: '行动与施法' }).boundingBox();
     assert(concentrationBox.y + concentrationBox.height <= actionHeading.y);
@@ -212,16 +254,17 @@ try {
     await resources.getByText('1/3', { exact: true }).waitFor();
     assert.equal(await concentrationSave.count(), 1);
     assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
-    await sheet.evaluate(node => {
+    await sheet.evaluate(async () => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
-      fixture.emit('renderWorkspaceCharacterSheet', { document: actor }, node);
+      Object.assign(fixture.workspaceSheet, { document: actor, isEditable: false });
+      await fixture.workspaceSheet.renderFixture();
     });
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
     assert.equal(await sheet.locator('.pw-sheet-save').count(), 0);
     assert.equal(await actionPane.count(), 0);
     assert.equal(await resources.count(), 0);
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡方案注册、原生专注豁免板块、详情动作与权限');
+    passed(viewport, '人物卡方案、专注豁免左对齐、升级按钮兼容、详情动作与权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

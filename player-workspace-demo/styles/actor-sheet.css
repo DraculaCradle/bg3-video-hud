@@ -172,15 +172,17 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
   & > .window-content::before { content: none; }
 
   & .sheet-header {
+    display: grid;
     grid-row: 1;
     min-height: var(--dnd5e-sheet-header-height);
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px;
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, max-content);
+    gap: 4px 16px;
     padding: 5px 22px;
     background: #090807;
     border-bottom: 1px solid var(--pw-sheet-hairline);
 
     & > .left {
+      grid-area: 1 / 1;
       flex-direction: row;
       flex-wrap: wrap;
       align-items: baseline;
@@ -201,48 +203,101 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
     }
 
     & > .right {
+      grid-area: 1 / 2;
       --level-size: 26px;
       --padding-right: 0px;
       padding: 0;
       display: flex;
-      flex-direction: row;
+      flex-flow: row wrap;
       align-items: center;
-      gap: 8px;
+      justify-content: flex-end;
+      min-width: 0;
+      gap: 4px 8px;
 
       & .level-badge { order: -1; margin: 0; font-size: 14px; }
       & .inspiration { --size: 24px; position: relative; inset: auto; }
       & .boon-badge { --size: 22px; position: relative; inset: auto; padding: 0; }
-      & > div:last-child { display: grid; grid-template-columns: max-content max-content; align-items: center; gap: 1px 12px; margin: 0; }
-      & .sheet-header-buttons { position: static; grid-area: 1 / 2 / 3 / 3; display: flex; gap: 8px; }
-      & .sheet-header-buttons > button.gold-button {
-        display: inline-flex;
-        flex: none;
+
+      /* Add-ons may insert their own controls after the original XP and rest group. */
+      & > div:has(> :is(.sheet-header-buttons, .xp-label, .xp-bar)) {
+        display: grid;
+        grid-template-columns: auto minmax(0, max-content);
         align-items: center;
-        justify-content: center;
-        gap: 5px;
-        width: max-content;
-        min-width: max-content;
-        height: 26px;
-        padding: 0 6px;
-        color: var(--pw-parchment);
-        background: none;
-        box-shadow: none;
-        border: 1px solid transparent;
-        font: 12px var(--pw-display);
+        min-width: 0;
+        gap: 1px 12px;
+        margin: 0;
+
+        & > :not(.xp-label, .xp-bar, .sheet-header-buttons) { grid-column: 1 / -1; justify-self: end; }
+        &:has(> .xp-label, > .xp-bar) > .sheet-header-buttons { grid-area: 1 / 2 / 3 / 3; }
+      }
+      & .sheet-header-buttons {
+        position: static;
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 4px 8px;
+      }
+      & .xp-label {
+        grid-column: 1;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--dnd5e-color-gold);
+        font-size: 10px;
         white-space: nowrap;
 
-        &::after { content: attr(aria-label); position: static; inset: auto; border: 0; }
-        &:is(:hover, :focus-visible) { border-color: var(--pw-sheet-hairline); }
+        & > input { width: 55px; text-align: end; padding: 2px 4px; }
+      }
+      & .xp-bar {
+        grid-column: 1;
+        height: 3px;
+        border: 1px solid var(--dnd5e-color-gold);
+        border-radius: 3px;
+        background: black;
+        overflow: hidden;
 
-        &[data-type="short"] { --pw-rest-icon: url('../icons/flame.svg'); }
-        &[data-type="long"] { --pw-rest-icon: url('../icons/moon.svg'); }
-        &:is([data-type="short"], [data-type="long"]) {
-          & > i { display: none; }
-          &::before { content: ''; width: 12px; height: 12px; background: currentColor; mask: var(--pw-rest-icon) center / contain no-repeat; }
+        &::after {
+          content: '';
+          display: block;
+          width: var(--bar-percentage, 0%);
+          height: 100%;
+          background: var(--dnd5e-color-red);
         }
       }
-      & .xp-label { grid-column: 1; font-size: 10px; }
-      & .xp-bar { grid-column: 1; height: 3px; }
+    }
+
+    & > :not(.left, .right) { grid-column: 2; justify-self: end; }
+    & :is(.right, .sheet-header-buttons) > :is(button, a[role="button"], a[data-action]):not(.inspiration) {
+      flex-shrink: 0;
+      width: max-content;
+      max-width: 100%;
+    }
+    & .sheet-header-buttons > button.gold-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: max-content;
+      height: 26px;
+      padding: 0 6px;
+      color: var(--pw-parchment);
+      background: none;
+      box-shadow: none;
+      border: 1px solid transparent;
+      font: 12px var(--pw-display);
+      white-space: nowrap;
+
+      &::after { content: none; }
+      &[data-action="rest"]::after { content: attr(aria-label); position: static; inset: auto; border: 0; }
+      &:is(:hover, :focus-visible) { border-color: var(--pw-sheet-hairline); }
+
+      &[data-action="rest"][data-type="short"] { --pw-rest-icon: url('../icons/flame.svg'); }
+      &[data-action="rest"][data-type="long"] { --pw-rest-icon: url('../icons/moon.svg'); }
+      &[data-action="rest"]:is([data-type="short"], [data-type="long"]) {
+        & > i { display: none; }
+        &::before { content: ''; width: 12px; height: 12px; background: currentColor; mask: var(--pw-rest-icon) center / contain no-repeat; }
+      }
     }
   }
 
@@ -687,7 +742,12 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
       padding-inline-start: 12px;
       border-inline-start: 1px solid var(--pw-sheet-hairline);
 
-      & > .pw-sheet-concentration { min-width: 0; margin-block-end: 6px; }
+      & > .pw-sheet-concentration {
+        min-width: 0;
+        margin-block-end: 6px;
+
+        & li[data-ability="concentration"] > .name { text-align: start; }
+      }
       & > header { display: flex; gap: 7px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
       & > header > h3 { margin: 0; font: 600 14px var(--pw-display); color: var(--pw-parchment); }
       & .pw-sheet-action-filters { display: flex; flex-wrap: wrap; gap: 4px; }

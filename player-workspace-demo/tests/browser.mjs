@@ -100,7 +100,7 @@ try {
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="1">1</button></div>
               <div class="ac-badge">10</div>
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="2">2</button></div>
-            </div></div><div class="death-tray open">
+            </div></div><div class="death-tray open" style="display:flex">
               <div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div>
               <button type="button" class="death-tab card-tab horizontal" data-action="toggleDeathTray" aria-label="切换死亡豁免"></button>
             </div></div></div>

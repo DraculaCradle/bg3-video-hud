@@ -303,7 +303,8 @@ const familiarToken = token(familiar, 'familiar-token', 41, 52);
 const guardToken = token(guard, 'guard-token', 57, 42);
 const hiddenToken = token(missing, 'hidden-token', 62, 45, true);
 const tokens = [mageToken, familiarToken, guardToken, hiddenToken];
-if (params.has('roster')) tokens.push(token(ally, 'ally-token', 47, 65));
+if (!unassignedGM || params.has('roster')) tokens.push(token(ally, 'ally-token', 47, 65));
+if (cleric) tokens.push(token(cleric, 'cleric-token', 49, 66));
 function combatant(subject, token, initiative, disposition, isOwner) {
   token.center = { x: 410, y: 280 };
   return {
@@ -667,14 +668,21 @@ if (dasMode) {
     if (event.key === 'Escape' && dasTargeting) setDasTargeting(null);
   });
 }
+let extraPartyTokens = [];
 globalThis.fixture = {
   calls, warnings, dialogs, mage, familiar, guard, ally, cleric, tokens, combat, emit, actorSheetChoices,
   setPartySize(size) {
     const members = [mage, ally];
+    for (const entry of extraPartyTokens) document.querySelector('[data-token="' + entry.id + '"]').remove();
+    const existingTokens = canvas.tokens.placeables.filter(entry => !extraPartyTokens.includes(entry));
+    extraPartyTokens = [];
     while (members.length < size) {
       const index = members.length;
-      members.push({ ...ally, id: 'ally-' + index, uuid: 'Actor.ally-' + index, name: '队员 ' + index });
+      const actor = { ...ally, id: 'ally-' + index, uuid: 'Actor.ally-' + index, name: '队员 ' + index };
+      members.push(actor);
+      extraPartyTokens.push(token(actor, actor.id + '-token', 47, 65 + index));
     }
+    canvas.tokens.placeables = [...existingTokens, ...extraPartyTokens];
     game.actors.party.system.members = [...members, familiar, missing].map(actor => ({ actor }));
     emit('updateActor', mage);
   },

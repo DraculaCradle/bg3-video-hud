@@ -786,6 +786,55 @@ try {
     assert.match(await party.locator('.pw-party-effect').first().getAttribute('title'), /防护结界.*2 轮/);
     assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('title'), '中毒 · 1 轮');
     await page.evaluate(() => {
+      const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      ally.visible = false;
+      fixture.emit('refreshToken', ally, { refreshVisibility: true });
+    });
+    await allyRow.waitFor({ state: 'detached' });
+    await page.evaluate(() => {
+      const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      ally.visible = true;
+      fixture.emit('refreshToken', ally, { refreshVisibility: true });
+    });
+    await allyRow.waitFor();
+    await page.evaluate(() => {
+      const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      ally.document.hidden = true;
+      fixture.emit('updateToken', ally.document);
+    });
+    await allyRow.waitFor({ state: 'detached' });
+    await page.evaluate(() => {
+      game.user.isGM = true;
+      fixture.emit('updateUser', game.user, { role: 4 });
+    });
+    await allyRow.waitFor();
+    await page.evaluate(() => {
+      const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      canvas.tokens.placeables = canvas.tokens.placeables.filter(entry => entry !== ally);
+      fixture.emit('deleteToken', ally.document);
+    });
+    await allyRow.waitFor({ state: 'detached' });
+    await page.evaluate(() => {
+      const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      game.user.isGM = false;
+      fixture.emit('updateUser', game.user, { role: 1 });
+      ally.document.hidden = false;
+      canvas.tokens.placeables.push(ally);
+      fixture.emit('createToken', ally.document);
+    });
+    await allyRow.waitFor();
+    await page.evaluate(async () => {
+      const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      ally.document.parent = canvas.scene;
+      await game.scenes.get('undercrypt').view();
+    });
+    await allyRow.waitFor({ state: 'detached' });
+    await page.evaluate(async () => {
+      await game.scenes.get('fixture').view({ level: game.scenes.get('fixture').levels?.get?.('1f') ?? '1f' });
+      delete fixture.tokens.find(entry => entry.id === 'ally-token').document.parent;
+    });
+    await allyRow.waitFor();
+    await page.evaluate(() => {
       const guest = { id: 'fixture-unassigned', name: '新加入的玩家', isGM: false, active: true };
       game.users.push(guest);
       for (const id of ['fixture-ally', 'fixture-gm']) {

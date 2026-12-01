@@ -81,6 +81,13 @@ try {
     }));
     await page.goto(url);
     await loaded();
+    await page.addStyleTag({ content: `
+      .dnd5e2.sheet.actor.character .sheet-header .document-name {
+        font-size: 46px;
+        letter-spacing: 2px;
+        transition: all 250ms ease;
+      }
+    ` });
     await page.evaluate(async () => {
       const abilitySaves = [['str', '力量', '+3'], ['dex', '敏捷', '+2'], ['con', '体质', '+1'],
         ['int', '智力', '−1'], ['wis', '感知', '+0'], ['cha', '魅力', '−1']];
@@ -202,8 +209,18 @@ try {
       const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
       const app = new registeredSheet(options);
       fixture.workspaceSheet = app;
+      const sheetBody = sheet.querySelector('.sheet-body');
+      sheetBody.classList.remove('sheet-body');
+      app._onRender = async () => {
+        // dnd5e creates this wrapper only after inserting the native content.
+        sheet.dataset.nativeTitleSize = getComputedStyle(sheet.querySelector('.document-name')).fontSize;
+        sheetBody.classList.add('sheet-body');
+      };
       sheet.style.width = '640px';
       await app.render({ position: { width: 800 } });
+      const name = sheet.querySelector('.document-name');
+      sheet.dataset.firstTitleSize = getComputedStyle(name).fontSize;
+      sheet.dataset.firstTitleTransitions = String(name.getAnimations().filter(animation => animation instanceof CSSTransition).length);
     });
     const choices = await page.evaluate(() => [...fixture.actorSheetChoices].map(([id, option]) => [id, option.makeDefault,
       option.types ?? [], option.cls.prototype instanceof dnd5e.applications.actor.CharacterActorSheet]));
@@ -227,6 +244,10 @@ try {
     assert.deepEqual(await page.evaluate(() => fixture.workspaceSheet.frameBeforePosition), { width: 640, visible: false });
     assert.equal((await sheet.boundingBox()).width, 800);
     assert.equal(await sheet.evaluate(node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true })), true);
+    assert.equal(await sheet.getAttribute('data-native-title-size'), '46px');
+    assert.equal(await sheet.getAttribute('data-first-title-size'), '16px');
+    assert.equal(await sheet.getAttribute('data-first-title-transitions'), '0');
+    assert.equal(await sheet.locator('.document-name').evaluate(node => getComputedStyle(node).transitionDuration), '0.25s');
     assert.equal((await calls('character-sheet.render')).length, 1);
     const sheetHeader = sheet.locator('.sheet-header');
     const xp = await sheetHeader.locator('.xp-bar').boundingBox();
@@ -385,16 +406,18 @@ try {
       await app.close({ animate: true, closeKey: true });
       const detached = !node.isConnected;
       node.style.width = '640px';
+      node.querySelector('.sheet-body').classList.remove('sheet-body');
       await app.render({ position: { width: 800 } });
       return {
         detached, closeOptions: app.lastCloseOptions, beforePosition: app.frameBeforePosition,
         reopenedWidth: node.getBoundingClientRect().width,
-        reopenedVisible: node.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+        reopenedVisible: node.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+        reopenedTitleSize: getComputedStyle(node.querySelector('.document-name')).fontSize
       };
     });
     assert.deepEqual(sheetLifecycle, {
       detached: true, closeOptions: { animate: false, closeKey: true },
-      beforePosition: { width: 640, visible: false }, reopenedWidth: 800, reopenedVisible: true
+      beforePosition: { width: 640, visible: false }, reopenedWidth: 800, reopenedVisible: true, reopenedTitleSize: '16px'
     });
     assert(await actionSearchIcon.isVisible());
     assert.equal(await actionSearch.inputValue(), '护结');

@@ -929,7 +929,10 @@ Hooks.on('canvasReady', canvas => {
 });
 Hooks.on('canvasTearDown', clearCanvasUi);
 Hooks.on('drawToken', token => circularTokens?.refresh(token));
-Hooks.on('refreshToken', (token, flags) => circularTokens?.refresh(token, flags));
+Hooks.on('refreshToken', (token, flags) => {
+  circularTokens?.refresh(token, flags);
+  if (store && flags?.refreshVisibility && party?.visibilityChanged(token)) refresh();
+});
 Hooks.on('destroyToken', token => circularTokens?.remove(token));
 Hooks.on('updateActor', (actor, changes = {}) => {
   if (Object.hasOwn(changes, 'ownership')) circularTokens?.sync(globalThis.canvas, actor);

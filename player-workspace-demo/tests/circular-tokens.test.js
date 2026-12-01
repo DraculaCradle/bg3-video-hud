@@ -18,7 +18,9 @@ class Graphics {
 
 function display() {
   return { position: point(0, 0), visible: true, renderable: true, children: [],
-    addChild(child) { this.children.push(child); return child; } };
+    addChild(child) { return this.addChildAt(child, this.children.length); },
+    addChildAt(child, index) { child.parent = this; this.children.splice(index, 0, child); return child; },
+    getChildIndex(child) { return this.children.indexOf(child); } };
 }
 
 test('circular token artwork follows native scale, visibility and owner color, then restores native rendering', t => {
@@ -36,11 +38,13 @@ test('circular token artwork follows native scale, visibility and owner color, t
   token.mesh.position.set(85, 75);
   token.voidMesh = token.addChild({ zIndex: 0 });
   token.detectionFilterMesh = token.addChild({ zIndex: 0 });
+  const bars = token.bars = token.addChild({ zIndex: 0, visible: true });
   const canvas = { ready: true, tokens: { placeables: [token] } };
   const circles = new CircularTokens(game);
   circles.setActive(true, canvas);
-  const ring = token.children.at(-1);
-  assert(ring.zIndex > token.voidMesh.zIndex && ring.zIndex > token.detectionFilterMesh.zIndex);
+  const ring = token.children.find(child => child instanceof Graphics);
+  assert.deepEqual(token.children.slice().sort((a, b) => a.zIndex - b.zIndex),
+    [token.voidMesh, token.detectionFilterMesh, ring, bars]);
   const mask = token.mesh.mask;
   assert.equal(mask.circles[0].radius, 40);
   assert.deepEqual([mask.scale.x, mask.scale.y], [-0.5, 0.25]);
@@ -52,7 +56,7 @@ test('circular token artwork follows native scale, visibility and owner color, t
   token.border.visible = true;
   token.mesh.visible = false;
   circles.refresh(token);
-  assert.equal(token.children.length, 3);
+  assert.equal(token.children.length, 4);
   assert.equal(ring.visible, false);
   assert.deepEqual(ring.circles.at(-1), { x: 0, y: 0, radius: 36.5, width: 7, color: '#33cc77' });
 
@@ -61,6 +65,9 @@ test('circular token artwork follows native scale, visibility and owner color, t
   assert.equal(token.mesh.mask, null);
   assert.equal(token.border.renderable, true);
   assert(mask.destroyed && ring.destroyed);
+  assert.equal(bars.parent, token);
+  assert.equal(bars.zIndex, 0);
+  assert.equal(bars.visible, true);
 
   token.document.hidden = false;
   circles.refresh(token);

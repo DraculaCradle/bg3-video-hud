@@ -14,13 +14,41 @@ test('party presence prefers assigned users, handles shared owners and keeps GM-
   const game = { user: gm, users: [gm, offline, online], actors: {
     party: { system: { members: [assigned, shared, gmOnly].map(actor => ({ actor })) } }
   } };
-  const presence = () => partyActors(game).map(({ actor, offline }) => [actor.id, offline]);
+  const canvas = { ready: true, tokens: { placeables: [assigned, shared, gmOnly].map(actor => ({ actor })) } };
+  const presence = () => partyActors(game, canvas).map(({ actor, offline }) => [actor.id, offline]);
   assert.deepEqual(presence(), [['assigned', true], ['shared', false], ['gm-only', false]]);
   online.active = false;
   assert.deepEqual(presence(), [['assigned', true], ['shared', true], ['gm-only', false]]);
   online.character = assigned;
   online.active = true;
   assert.deepEqual(presence(), [['assigned', false], ['shared', false], ['gm-only', false]]);
+});
+
+test('party characters require a readable token on the viewed scene, even if assigned or in the main party', () => {
+  const scene = { id: 'viewed' };
+  const otherScene = { id: 'other' };
+  const user = { id: 'player', isGM: false };
+  const pc = (id, allowsRead = true) => ({ id, uuid: 'Actor.' + id, type: 'character',
+    testUserPermission: (viewer, level) => viewer.isGM || (allowsRead && level === 'OBSERVER') });
+  const [here, away, hidden, fog, privatePC] = [pc('here'), pc('away'), pc('hidden'), pc('fog'), pc('private', false)];
+  user.character = away;
+  const token = (actor, parent = scene, hidden = false) => ({ actor, document: { actorId: actor.id, parent, hidden } });
+  const tokens = [token(here), token(here), token(away, otherScene), token(hidden, scene, true),
+    { ...token(fog), visible: false }, token(privatePC)];
+  const canvas = { ready: true, scene, tokens: { placeables: tokens } };
+  const members = [away, fog, here, hidden, privatePC].map(actor => ({ actor }));
+  const game = { user, users: [user, { character: here }], actors: { party: { system: { members } } } };
+  const names = () => partyActors(game, canvas).map(({ actor }) => actor.id);
+  assert.deepEqual(names(), ['here']);
+  user.isGM = true;
+  assert.deepEqual(names(), ['fog', 'here', 'hidden', 'private']);
+  user.isGM = false;
+  game.actors.party = null;
+  assert.deepEqual(names(), ['here']);
+  canvas.scene = otherScene;
+  assert.deepEqual(names(), ['away']);
+  tokens.splice(2, 1);
+  assert.deepEqual(names(), []);
 });
 
 test('party resources prefer the named native pools and use legacy counters only as a fallback', () => {

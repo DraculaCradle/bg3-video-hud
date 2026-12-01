@@ -56,7 +56,15 @@ export function partyActors(game, canvas, selectedToken) {
   const readablePC = actor => actor?.type === 'character' && canRead(actor, user);
   const members = values(game.actors?.party?.system?.members).map(member => member?.actor).filter(readablePC);
   const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
-    readablePC(token.actor) && (user.isGM || (token.visible !== false && !token.document?.hidden))) : [];
+    readablePC(token.actor) && !token.isPreview
+    && (!token.document?.parent || token.document.parent === canvas.scene)
+    && (user.isGM || (token.visible !== false && !token.document?.hidden))) : [];
+  const tokensByActor = new Map();
+  for (const token of tokens) {
+    const key = token.document?.actorId ?? baseActorId(token.actor);
+    if (!tokensByActor.has(key)) tokensByActor.set(key, []);
+    tokensByActor.get(key).push(token);
+  }
   // Scene tokens supply fallback PCs in actor order regardless of token selection or canvas stacking.
   const candidates = members.length ? members : [
     ...users.map(entry => entry.character), user?.character,
@@ -66,10 +74,10 @@ export function partyActors(game, canvas, selectedToken) {
   const roster = new Map();
   for (const actor of candidates) {
     const key = baseActorId(actor);
-    if (!roster.has(key)) roster.set(key, actor);
+    if (tokensByActor.has(key) && !roster.has(key)) roster.set(key, actor);
   }
   return [...roster].map(([key, actor]) => {
-    const matching = tokens.filter(token => (token.document?.actorId ?? baseActorId(token.actor)) === key);
+    const matching = tokensByActor.get(key);
     const token = matching.find(entry => entry === selectedToken || entry.controlled)
       ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);
@@ -258,6 +266,8 @@ function unassignedUnit(user) {
 }
 
 export class PartyHud {
+  #tokenVisibility = new WeakMap();
+
   constructor(game, requestFit) {
     this.game = game;
     this.requestFit = requestFit;
@@ -337,6 +347,14 @@ export class PartyHud {
   }
 
   get visible() { return this.node.isConnected; }
+
+  visibilityChanged(token) {
+    if (this.game.user.isGM || token.actor?.type !== 'character' || token.isPreview) return false;
+    const visible = token.visible !== false;
+    if (this.#tokenVisibility.get(token) === visible) return false;
+    this.#tokenVisibility.set(token, visible);
+    return true;
+  }
 
   render(canvas, selected, selectedToken, api, ledger) {
     if (!canvas?.ready) return this.hide();

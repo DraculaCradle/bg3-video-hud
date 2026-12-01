@@ -1,11 +1,11 @@
-# 战术工作台 v1.0.9 测试报告
+# 战术工作台 v1.0.10 测试报告
 
 ## 运行结果
 
 | 范围 | 环境 | 结果 |
 | --- | --- | --- |
 | 独立模组静态检查 | Node.js 24.22.3 | 通过 |
-| 独立模组单元测试 | `npm test` | 28 通过 |
+| 独立模组单元测试 | `npm test` | 29 通过 |
 | 浏览器验收 | Chromium 156.0.8078.79，真实 CSS 与交互事件，本地 Foundry 与 DAS 夹具 | dnd5e 6.1.1 与 6.1.2 各测两档视口，每档 16 组，共 64 组通过 |
 | Foundry 原生 CSS 交叉验证 | 官方公开演示 14.371 样式与 V14 结构的本地复现 | 853×480、1280×400、1280×720、1920×1080 各测 100% 与 80% UI 缩放，均通过 |
 | Foundry 原生玩家右键菜单 | 14.371 公开客户端的 `ContextMenu` 与模拟玩家目录 | 在指针处打开菜单，回调使用当前用户的原生列表项 |
@@ -41,8 +41,8 @@
 
 ## UI 与视口
 
-- 用 Foundry 公开演示的 PixiJS 7.4.3 在 Chromium WebGL 中复现 Token 在界面层重绘擦除时盖掉外环。验证外环在不透明和透明图像边缘都显示同一颜色，肖像内部和圆外裁切像素正确。单元测试核对外环排在原生擦除与侦测绘制之后。
-- 组队 HUD 夹具验证离线角色置灰、重连、在线无角色用户名、分配角色后移除用户名行、主持人状态及只存在无角色用户的队伍。单元测试覆盖角色分配优先权、共享所有权和仅由 GM 管理的角色。
+- 用 Foundry 公开演示的 PixiJS 7.4.3 在 Chromium WebGL 中采样重叠像素。1.0.9 的外环会覆盖两条资源条，1.0.10 中两条原生条都显示在外环上方，外环仍覆盖肖像和擦除重绘。隐藏条时露出外环，关闭圆形绘制后恢复原生肖像和两条原生条。单元测试核对擦除、侦测、外环和原生条的顺序。
+- 组队 HUD 夹具验证离线角色置灰、重连、在线无角色用户名、分配角色后移除用户名行、主持人状态及只存在无角色用户的队伍。浏览器夹具另验证玩家视野变化、GM 与玩家对隐藏 Token 的可见性、Token 放置和删除，以及切换场景后名单刷新。单元测试覆盖主队伍顺序、角色无场景 Token、重复 Token、查看权限及角色分配。
 - 在 PixiJS 7.4.3 的 Chromium WebGL 画布中采样非等比缩放肖像的圆内、圆外和边框像素，验证 PC 的加粗圆框、旋转后裁切、用户改色和关闭后恢复原生矩形。用 Token 夹具检查非 PC 原生外观、缩放补偿、选中边框、隐匿状态、第三方遮罩和清理流程。未在 Foundry 多人世界运行此项。
 - 对比 V7 测试版 1.0.1.11，模拟 4 个 PC 与 100 个非 PC Token。加载时额外 Pixi 绘图对象由 208 降到 8。模拟 60 次纯位置刷新，圆框模块的尺寸读取和用户颜色查询各由 6,240 次降到 0。该对比记录操作次数，实际多人画布的帧率尚未测量。
 
@@ -124,8 +124,8 @@
 - [模组测试日志](artifacts/demo-test-results.txt)
 - [仓库回归日志](artifacts/repository-regression.txt)
 - [清单 URL 安装说明](README.md#安装)
-- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.9/player-workspace-demo-foundry-v1.0.9.zip)
-- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.9/player-workspace-demo-v1.0.9.zip)
+- [Foundry 清单专用 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.10/player-workspace-demo-foundry-v1.0.10.zip)
+- [独立模组 ZIP](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.10/player-workspace-demo-v1.0.10.zip)
 
 ## 规则与实机验收边界
 

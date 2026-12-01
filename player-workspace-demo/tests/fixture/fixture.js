@@ -426,7 +426,17 @@ class ActorSheetV2 extends EventTarget {
 class CharacterActorSheet extends ActorSheetV2 {}
 const actorSheetChoices = new Map([['dnd5e.CharacterActorSheet', { cls: CharacterActorSheet, makeDefault: true }]]);
 globalThis.dnd5e = { applications: { actor: { CharacterActorSheet } } };
-globalThis.foundry = { applications: { apps: { DocumentSheetConfig: {
+globalThis.foundry = { utils: {
+  buildRelativeUuid: (target, origin) => target.startsWith(`${origin}.`) ? target.slice(origin.length) : target,
+  Semaphore: class {
+    pending = Promise.resolve();
+    add(operation) {
+      const result = this.pending.then(operation);
+      this.pending = result.catch(() => {});
+      return result;
+    }
+  }
+}, applications: { apps: { DocumentSheetConfig: {
   registerSheet(documentClass, scope, cls, options) {
     if (documentClass.documentName === 'Actor') actorSheetChoices.set(`${scope}.${cls.name}`, { cls, ...options });
   }

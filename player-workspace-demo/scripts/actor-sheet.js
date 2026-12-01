@@ -3,12 +3,26 @@ import { useOwnedItem } from './actions.js';
 import { portraitConditions } from './conditions.js';
 import { signed } from './checks.js';
 import { DAS_ID, dasStatus } from './das.js';
-import { slotPools } from './model.js';
+import { MODULE_ID, slotPools } from './model.js';
 import { el } from './ui.js';
 import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js';
 
 const sheetState = new WeakMap();
 const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']];
+
+export function registerWorkspaceActorSheet() {
+  const NativeCharacterSheet = globalThis.dnd5e?.applications?.actor?.CharacterActorSheet;
+  const sheetConfig = globalThis.foundry?.applications?.apps?.DocumentSheetConfig;
+  if (!NativeCharacterSheet || !sheetConfig || !globalThis.Actor) return;
+
+  class WorkspaceCharacterSheet extends NativeCharacterSheet {
+    static DEFAULT_OPTIONS = { classes: ['pw-character-sheet'] };
+  }
+
+  sheetConfig.registerSheet(globalThis.Actor, MODULE_ID, WorkspaceCharacterSheet, {
+    types: ['character'], label: 'D&D 5e · 战术工作台人物卡', makeDefault: false
+  });
+}
 
 function isGeneratedBasicAction(item) {
   if (item.type !== 'feat') return false;
@@ -57,15 +71,18 @@ function renderDetails(app, details, rows, resources) {
   const entries = rows.filter(row => row.active && !row.linked && !isGeneratedBasicAction(row.item) && (!row.spell || row.prepared))
     .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0));
   const actions = el('section', 'pw-sheet-actions');
-  const concentration = right.querySelector('.saves li[data-ability="concentration"]');
+  const nativeSaves = right.querySelector('.saves');
+  const concentration = nativeSaves?.querySelector('li[data-ability="concentration"]');
   if (concentration) {
-    // Reuse the native roll and configuration attributes within the character form.
-    const summary = el('ul', 'pw-sheet-concentration');
-    const row = concentration.cloneNode(true);
-    const label = row.querySelector('.saving-throw.full');
-    if (label) label.textContent = '专注豁免';
-    summary.append(row);
-    actions.append(summary);
+    // Preserve the original save panel styling and the row's native actions.
+    const panel = nativeSaves.cloneNode(false);
+    panel.classList.add('pw-sheet-concentration');
+    const heading = nativeSaves.querySelector(':scope > h3');
+    if (heading) panel.append(heading.cloneNode(true));
+    const list = concentration.parentElement.cloneNode(false);
+    list.append(concentration.cloneNode(true));
+    panel.append(list);
+    actions.append(panel);
   }
   const header = el('header');
   const filters = el('div', 'pw-sheet-action-filters');
@@ -117,7 +134,7 @@ function renderDetails(app, details, rows, resources) {
 }
 
 function renderAbilitySaves(content, actor) {
-  const nativeSaves = content.querySelector('.tab[data-tab="details"] .saves');
+  const nativeSaves = content.querySelector('.tab[data-tab="details"] .right .saves');
   for (const row of nativeSaves?.querySelectorAll('[data-pw-inline-save]') ?? []) {
     row.removeAttribute('data-pw-inline-save');
   }
@@ -146,7 +163,7 @@ function renderAbilitySaves(content, actor) {
 }
 
 export function renderActorSheetOverview(app, html) {
-  if (!html.matches('.dnd5e2.sheet.actor.character')) return;
+  if (!html.matches('.dnd5e2.sheet.actor.character.pw-character-sheet')) return;
   const content = html.querySelector(':scope > .window-content');
   const sidebar = content?.querySelector(':scope > .sheet-body > .main-content > .sidebar');
   const tabs = content?.querySelector(':scope > nav.tabs');

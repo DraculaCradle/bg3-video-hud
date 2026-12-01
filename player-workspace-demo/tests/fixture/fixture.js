@@ -383,6 +383,15 @@ messages.set('private-example', {
   id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
 });
 globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook, callAll: emit };
+globalThis.Actor = class Actor { static documentName = 'Actor'; };
+class CharacterActorSheet {}
+const actorSheetChoices = new Map([['dnd5e.CharacterActorSheet', { cls: CharacterActorSheet, makeDefault: true }]]);
+globalThis.dnd5e = { applications: { actor: { CharacterActorSheet } } };
+globalThis.foundry = { applications: { apps: { DocumentSheetConfig: {
+  registerSheet(documentClass, scope, cls, options) {
+    if (documentClass.documentName === 'Actor') actorSheetChoices.set(`${scope}.${cls.name}`, { cls, ...options });
+  }
+} } } };
 globalThis.canvas = { ready: true, scene: { id: 'fixture' }, clientCoordinatesFromCanvas: point => point, async animatePan(position) {
   calls.push({ name: 'animatePan', position });
 }, tokens: {
@@ -600,7 +609,7 @@ if (dasMode) {
   });
 }
 globalThis.fixture = {
-  calls, warnings, dialogs, mage, familiar, guard, ally, cleric, tokens, combat, emit,
+  calls, warnings, dialogs, mage, familiar, guard, ally, cleric, tokens, combat, emit, actorSheetChoices,
   setPartySize(size) {
     const members = [mage, ally];
     while (members.length < size) {

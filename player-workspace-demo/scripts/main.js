@@ -15,7 +15,7 @@ import { SceneBar } from './scene-bar.js';
 import { styleSceneControls } from './scene-control-icons.js';
 import { ChatSidebar } from './chat-sidebar.js';
 import { TokenHover } from './token-hover.js';
-import { renderActorSheetOverview } from './actor-sheet.js';
+import { registerWorkspaceActorSheet, renderActorSheetOverview } from './actor-sheet.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
 import { append, button, categoryIcons, el, field, formatDistance, health, icon, image, labelIcon, plainText, stat } from './ui.js';
 
@@ -892,10 +892,13 @@ function autoSelect() {
   if (owned.length === 1) owned[0].control({ releaseOthers: true });
 }
 
-Hooks.once('init', () => game.keybindings.register(MODULE_ID, 'toggle', {
-  name: '战术工作台 · 显示/隐藏', editable: [{ key: 'KeyW', modifiers: ['Alt'] }],
-  onDown: () => { toggle(); return true; }
-}));
+Hooks.once('init', () => {
+  registerWorkspaceActorSheet();
+  game.keybindings.register(MODULE_ID, 'toggle', {
+    name: '战术工作台 · 显示/隐藏', editable: [{ key: 'KeyW', modifiers: ['Alt'] }],
+    onDown: () => { toggle(); return true; }
+  });
+});
 Hooks.once('ready', () => {
   store = new LayoutStore(game.user);
   party = new PartyHud(game, fit);
@@ -930,7 +933,7 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
   if (store) refresh();
 });
 Hooks.on('renderSidebar', fit);
-Hooks.on('renderCharacterActorSheet', renderActorSheetOverview);
+Hooks.on('renderWorkspaceCharacterSheet', renderActorSheetOverview);
 Hooks.on('collapseSidebar', fit);
 Hooks.on('renderChatLog', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
 Hooks.on('renderChatInput', () => {

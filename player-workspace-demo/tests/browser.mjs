@@ -93,8 +93,9 @@ try {
             </div></div><div class="death-tray open"><div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div></div></div></div>
             <div class="tab-body"><section class="tab active" data-tab="details">
               <div class="left"><div class="skills">技能</div><div class="tools">工具</div></div>
-              <div class="right"><div class="top"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">
-                <a class="name saving-throw full rollable" data-action="roll" data-type="ability">专注</a><div class="bonus">+2</div></li></ol>
+              <div class="right"><div class="top"><filigree-box class="saves"><h3>豁免检定</h3>
+                <ul><li data-ability="str">力量豁免</li><li data-ability="concentration">
+                <a class="name saving-throw full rollable" data-action="roll" data-type="ability">专注</a><div class="bonus">+2</div></li></ul></filigree-box>
                 <div class="pills-lg"><div class="pill-lg texture race" data-action="showDocument"><div class="name"><span class="title">龙裔</span><span class="subtitle">中型</span></div></div>
                   <div class="pill-lg texture background" data-action="showDocument"><div class="name"><span class="title">侍僧</span></div></div></div>
                 </div><div class="pills-group">黑暗视觉 60</div></div>
@@ -118,7 +119,7 @@ try {
       const reaction = { id: 'ward', name: '防护结界', type: 'feat', system: { activities: [{ activation: { type: 'reaction' },
         consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, use() {
         uses.value--;
-        fixture.emit('renderCharacterActorSheet', app, sheet);
+        fixture.emit('renderWorkspaceCharacterSheet', app, sheet);
       } };
       const basicActions = [['dash', '冲刺'], ['disengage', '撤离'], ['hide', '躲藏'], ['ready', 'Ready'], ['search', 'Search']]
         .map(([key, name], index) => ({ id: 'basic-' + key, name, type: 'feat',
@@ -131,9 +132,22 @@ try {
         items: [pool, sword, reaction, ...basicActions, ...extraFeatures], testUserPermission: () => true };
       const app = { document: actor, isEditable: true };
       fixture.emit('renderCharacterActorSheet', app, sheet);
-      fixture.emit('renderCharacterActorSheet', app, sheet);
+      sheet.dataset.nativeStyled = String(getComputedStyle(sheet.querySelector('.favorites')).display === 'none');
+      sheet.dataset.nativePanels = String(sheet.querySelectorAll('.pw-sheet-actions').length);
+      const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
+      sheet.classList.add(...registeredSheet.DEFAULT_OPTIONS.classes);
+      fixture.emit('renderWorkspaceCharacterSheet', app, sheet);
+      fixture.emit('renderWorkspaceCharacterSheet', app, sheet);
     });
+    const choices = await page.evaluate(() => [...fixture.actorSheetChoices].map(([id, option]) => [id, option.makeDefault,
+      option.types ?? [], option.cls.prototype instanceof dnd5e.applications.actor.CharacterActorSheet]));
+    assert.deepEqual(choices, [
+      ['dnd5e.CharacterActorSheet', true, [], false],
+      ['player-workspace-demo.WorkspaceCharacterSheet', false, ['character'], true]
+    ]);
     const sheet = page.locator('#pw-test-sheet');
+    assert.equal(await sheet.getAttribute('data-native-styled'), 'false');
+    assert.equal(await sheet.getAttribute('data-native-panels'), '0');
     const sheetTabs = sheet.locator('nav');
     const firstLabel = await sheetTabs.locator('.item').first().boundingBox();
     const secondLabel = await sheetTabs.locator('.item').last().boundingBox();
@@ -151,13 +165,15 @@ try {
     assert.equal(await inlineSave.getAttribute('data-action'), 'roll');
     assert.equal(await inlineSave.getAttribute('data-type'), 'ability');
     assert(await sheet.locator('.saves li[data-ability="str"]').isHidden());
-    assert(await sheet.locator('.saves li[data-ability="concentration"]').isHidden());
+    assert(await sheet.locator('.right .saves li[data-ability="concentration"]').isHidden());
     assert.deepEqual(await sheet.locator('.pw-sheet-exhaustion button').evaluateAll(nodes => nodes.map(node => node.dataset.n)), ['1', '2']);
     assert(await sheet.locator('.stats .pips').first().isHidden());
     const actionPane = sheet.locator('.pw-sheet-actions');
-    const concentrationSave = actionPane.getByText('专注豁免', { exact: true });
+    const concentrationPanel = actionPane.locator('filigree-box.saves');
+    const concentrationSave = concentrationPanel.getByText('专注', { exact: true });
+    assert(await concentrationPanel.getByRole('heading', { name: '豁免检定' }).isVisible());
     assert(await concentrationSave.isVisible());
-    const concentrationBox = await concentrationSave.boundingBox();
+    const concentrationBox = await concentrationPanel.boundingBox();
     const actionHeading = await actionPane.getByRole('heading', { name: '行动与施法' }).boundingBox();
     assert(concentrationBox.y + concentrationBox.height <= actionHeading.y);
     assert.equal(await concentrationSave.getAttribute('data-type'), 'ability');
@@ -198,14 +214,14 @@ try {
     assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
     await sheet.evaluate(node => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
-      fixture.emit('renderCharacterActorSheet', { document: actor }, node);
+      fixture.emit('renderWorkspaceCharacterSheet', { document: actor }, node);
     });
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
     assert.equal(await sheet.locator('.pw-sheet-save').count(), 0);
     assert.equal(await actionPane.count(), 0);
     assert.equal(await resources.count(), 0);
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡详情排版、单一滚动、通用动作过滤、资源消耗与权限');
+    passed(viewport, '人物卡方案注册、原生专注豁免板块、详情动作与权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

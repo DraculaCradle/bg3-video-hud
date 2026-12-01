@@ -149,6 +149,12 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast) .dnd5e2.sheet.actor.pw-ch
   }
 }
 
+/* Keep the frame measurable while the first render assembles the overview. */
+body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
+.pw-character-sheet.pw-sheet-opening:not(.dnd5e-flag-high-contrast) {
+  visibility: hidden;
+}
+
 /* Full character sheets place their native parts in the V7 overview and content rows. */
 body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
 .dnd5e2.sheet.actor.character.pw-character-sheet:not(.limited, .minimized, .minimizing, .maximizing, .dnd5e-flag-high-contrast):has(> .window-content > .sheet-body):has(> .window-content > nav.tabs) {
@@ -813,11 +819,27 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
 
       & > header { display: flex; gap: 7px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
       & .pw-sheet-action-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+      & .pw-sheet-action-search-field {
+        position: relative;
+        min-width: 0;
+
+        & > i {
+          position: absolute;
+          inset-inline-start: 8px;
+          inset-block-start: 50%;
+          transform: translateY(-50%);
+          color: var(--pw-muted);
+          font-size: 12px;
+          line-height: 1;
+          pointer-events: none;
+        }
+      }
       & .pw-sheet-action-search {
         width: 100%;
         min-width: 0;
         height: 28px;
         padding: 0 8px;
+        padding-inline-start: 28px;
         border-radius: 4px;
         font: 12px var(--pw-display);
       }

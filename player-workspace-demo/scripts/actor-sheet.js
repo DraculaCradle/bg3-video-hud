@@ -4,7 +4,7 @@ import { portraitConditions } from './conditions.js';
 import { signed } from './checks.js';
 import { DAS_ID, dasStatus } from './das.js';
 import { MODULE_ID, slotPools } from './model.js';
-import { el } from './ui.js';
+import { el, icon } from './ui.js';
 import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js';
 
 const sheetState = new WeakMap();
@@ -19,13 +19,32 @@ export function registerWorkspaceActorSheet() {
     constructor(options) {
       // The registered choice keeps its ID, while add-ons receive an actual native sheet and its normal hooks.
       const sheet = new NativeCharacterSheet(options);
+      const renderFrame = sheet._renderFrame;
+      sheet._renderFrame = async function (options) {
+        const frame = await renderFrame.call(this, options);
+        // Apply the theme before Foundry inserts and measures the frame.
+        frame.classList.add('pw-character-sheet', 'pw-sheet-opening');
+        return frame;
+      };
+
+      const close = sheet.close;
+      sheet.close = function (options) {
+        const themed = this.element?.matches(
+          'body.pw-workspace-theme:not(.dnd5e-flag-high-contrast) .pw-character-sheet:not(.dnd5e-flag-high-contrast)'
+        );
+        // Closing with the native size animation can briefly reflow the themed layout.
+        return close.call(this, themed ? { ...options, animate: false } : options);
+      };
+
       sheet.addEventListener('render', () => {
+        const frame = sheet.element;
         try {
-          sheet.element.classList.add('pw-character-sheet');
           ensureSheetHeaderActions(sheet);
-          renderActorSheetOverview(sheet, sheet.element);
+          renderActorSheetOverview(sheet, frame);
         } catch (error) {
           console.error(`${MODULE_ID} | Could not render the workspace character sheet`, error);
+        } finally {
+          frame.classList.remove('pw-sheet-opening');
         }
       });
       return sheet;
@@ -109,6 +128,7 @@ function renderDetails(app, details, rows, resources) {
   const header = el('header');
   const title = el('h3', '', '行动与施法');
   const filters = el('div', 'pw-sheet-action-filters');
+  const searchField = el('label', 'pw-sheet-action-search-field');
   const search = el('input', 'pw-sheet-action-search');
   search.type = 'search';
   search.placeholder = '搜索名称';
@@ -167,7 +187,8 @@ function renderDetails(app, details, rows, resources) {
     filters.append(filter);
   }
   header.append(title, filters);
-  actions.append(header, search, list);
+  searchField.append(icon('magnifying-glass'), search);
+  actions.append(header, searchField, list);
   renderRows();
   let column = right.querySelector('.pw-sheet-detail-column');
   if (!column) {

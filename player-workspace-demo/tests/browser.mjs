@@ -173,6 +173,7 @@ try {
       await native.renderFixture();
       sheet.dataset.nativeStyled = String(getComputedStyle(sheet.querySelector('.favorites')).display === 'none');
       sheet.dataset.nativePanels = String(sheet.querySelectorAll('.pw-sheet-actions').length);
+      sheet.dataset.nativeFrameVisibility = native.initialFrameVisibility;
       sheet.querySelector('.saves li[data-ability="str"] .saving-throw').addEventListener('click', () =>
         fixture.calls.push({ name: 'save.native-listener' }));
       // Simulate an add-on that checks the exact constructor name (Actor Studio).
@@ -215,6 +216,9 @@ try {
     assert(skillStatsBounds.y + skillStatsBounds.height <= skillsHeading.y);
     assert.equal(await sheet.getAttribute('data-native-styled'), 'false');
     assert.equal(await sheet.getAttribute('data-native-panels'), '0');
+    assert.equal(await sheet.getAttribute('data-native-frame-visibility'), 'visible');
+    assert.equal(await page.evaluate(() => fixture.workspaceSheet.initialFrameVisibility), 'hidden');
+    assert.equal(await sheet.evaluate(node => getComputedStyle(node).visibility), 'visible');
     assert.equal((await calls('character-sheet.render')).length, 1);
     const sheetHeader = sheet.locator('.sheet-header');
     const xp = await sheetHeader.locator('.xp-bar').boundingBox();
@@ -250,6 +254,15 @@ try {
     const actionPane = sheet.locator('.pw-sheet-actions');
     const actionSearch = actionPane.getByRole('searchbox', { name: '搜索行动与施法名称' });
     const actionNames = actionPane.locator('.pw-sheet-action-name');
+    const actionSearchIcon = actionPane.locator('.pw-sheet-action-search-field > .fa-magnifying-glass');
+    assert.equal(await actionSearchIcon.getAttribute('aria-hidden'), 'true');
+    assert(await actionSearchIcon.isVisible());
+    assert(await actionSearch.evaluate(node => {
+      const input = node.getBoundingClientRect();
+      const icon = node.previousElementSibling.getBoundingClientRect();
+      return icon.left > input.left && icon.right < input.left + parseFloat(getComputedStyle(node).paddingInlineStart)
+        && Math.abs(icon.top + icon.height / 2 - input.top - input.height / 2) < 1;
+    }));
     await actionSearch.fill(' ＰＡＣＴ   长剑 long ');
     assert.deepEqual(await actionNames.allTextContents(), ['长剑 Longsword, Pact Weapon']);
     await actionSearch.press('Enter');
@@ -344,6 +357,22 @@ try {
     assert.equal(await skillStats.locator('dd').last().textContent(), '17');
     assert.equal(await concentrationSave.count(), 1);
     assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
+    const sheetLifecycle = await sheet.evaluate(async node => {
+      const app = fixture.workspaceSheet;
+      await app.close({ animate: true, closeKey: true });
+      const detached = !node.isConnected;
+      await app.renderFixture();
+      return {
+        detached, closeOptions: app.lastCloseOptions, initialVisibility: app.initialFrameVisibility,
+        reopenedVisibility: getComputedStyle(node).visibility
+      };
+    });
+    assert.deepEqual(sheetLifecycle, {
+      detached: true, closeOptions: { animate: false, closeKey: true },
+      initialVisibility: 'hidden', reopenedVisibility: 'visible'
+    });
+    assert(await actionSearchIcon.isVisible());
+    assert.equal(await actionSearch.inputValue(), '护结');
     await sheet.evaluate(async () => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
       Object.assign(fixture.workspaceSheet, { document: actor, isEditable: false });
@@ -363,7 +392,7 @@ try {
     assert(await studioLevelUp.isVisible());
     assert(await originateLevelUp.isVisible());
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡行动名称搜索、资源、原生豁免、模组升级入口及权限');
+    passed(viewport, '人物卡开关、行动名称搜索、资源、原生豁免、模组升级入口及权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

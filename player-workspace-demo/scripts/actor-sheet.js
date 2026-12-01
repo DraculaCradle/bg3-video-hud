@@ -2,13 +2,20 @@ import { previewFacts } from './action-preview.js';
 import { useOwnedItem } from './actions.js';
 import { portraitConditions } from './conditions.js';
 import { signed } from './checks.js';
-import { dasStatus } from './das.js';
+import { DAS_ID, dasStatus } from './das.js';
 import { slotPools } from './model.js';
 import { el } from './ui.js';
 import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js';
 
 const sheetState = new WeakMap();
 const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']];
+
+function isGeneratedBasicAction(item) {
+  if (item.type !== 'feat') return false;
+  const kind = item.getFlag?.(DAS_ID, 'basicAction') ?? item.flags?.[DAS_ID]?.basicAction;
+  // DAS assigns this identifier to its embedded copies, even when a copy has lost the flag.
+  return Boolean(kind || item.system?.identifier?.startsWith(`${DAS_ID}-`));
+}
 
 function renderResourcePools(pools) {
   const section = el('section', 'pw-sheet-resources');
@@ -47,7 +54,7 @@ function renderDetails(app, details, rows, resources) {
   sheetState.set(app, state);
   const resourceActions = new Map(resources.actions.map(row => [row.id, row]));
   const order = { Weapons: 0, Spells: 1, Features: 2, Items: 3 };
-  const entries = rows.filter(row => row.active && !row.linked && (!row.spell || row.prepared))
+  const entries = rows.filter(row => row.active && !row.linked && !isGeneratedBasicAction(row.item) && (!row.spell || row.prepared))
     .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0));
   const actions = el('section', 'pw-sheet-actions');
   const header = el('header');

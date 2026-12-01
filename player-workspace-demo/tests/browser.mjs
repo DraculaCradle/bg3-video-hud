@@ -82,8 +82,8 @@ try {
     await page.goto(url);
     await loaded();
     await page.evaluate(() => {
-      document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="position:fixed;top:40px;left:240px;z-index:1000;width:800px">
-        <section class="window-content">
+      document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="position:fixed;top:40px;left:240px;z-index:1000;width:800px;height:calc(100vh - 80px);display:flex;flex-direction:column">
+        <section class="window-content" style="flex:1;min-height:0">
           <header class="sheet-header">测试人物</header>
           <div class="sheet-body"><div class="main-content">
             <div class="sidebar"><div class="favorites">常用</div><div class="card"><div class="stats"><div class="top">
@@ -94,7 +94,9 @@ try {
             <div class="tab-body"><section class="tab active" data-tab="details">
               <div class="left"><div class="skills">技能</div><div class="tools">工具</div></div>
               <div class="right"><div class="top"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">专注</li></ol>
-                <div class="pills-lg">龙裔 · 侍僧 · 中型</div></div><div class="pills-group">黑暗视觉 60</div></div>
+                <div class="pills-lg"><div class="pill-lg texture race" data-action="showDocument"><div class="name"><span class="title">龙裔</span><span class="subtitle">中型</span></div></div>
+                  <div class="pill-lg texture background" data-action="showDocument"><div class="name"><span class="title">侍僧</span></div></div></div>
+                </div><div class="pills-group">黑暗视觉 60</div></div>
             </section></div>
           </div></div>
           <section class="ability-scores"><div class="rows"><div class="bottom"><div class="ability-score" data-ability="str">
@@ -112,8 +114,15 @@ try {
         uses.value--;
         fixture.emit('renderCharacterActorSheet', app, sheet);
       } };
+      const basicActions = [['dash', '冲刺'], ['disengage', '撤离'], ['hide', '躲藏'], ['ready', 'Ready'], ['search', 'Search']]
+        .map(([key, name], index) => ({ id: 'basic-' + key, name, type: 'feat',
+          flags: index < 4 ? { 'dnd5e-combat': { basicAction: key } } : {},
+          system: { identifier: index === 4 ? 'dnd5e-combat-' + key : undefined, activities: [{ activation: { type: 'action' } }] } }));
+      const extraFeatures = Array.from({ length: 24 }, (_, index) => ({ id: 'feature-' + index,
+        name: index === 0 ? '灵巧动作' : `额外能力 ${index}`, type: 'feat',
+        system: { activities: [{ activation: { type: 'bonus' } }] }, use() {} }));
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } }, abilities: { str: { save: { value: 3 }, proficient: 1 } } },
-        items: [pool, sword, reaction], testUserPermission: () => true };
+        items: [pool, sword, reaction, ...basicActions, ...extraFeatures], testUserPermission: () => true };
       const app = { document: actor, isEditable: true };
       fixture.emit('renderCharacterActorSheet', app, sheet);
       fixture.emit('renderCharacterActorSheet', app, sheet);
@@ -141,6 +150,18 @@ try {
     assert(await sheet.locator('.stats .pips').first().isHidden());
     const actionPane = sheet.locator('.pw-sheet-actions');
     const resources = sheet.locator('.pw-sheet-resources');
+    assert(await sheet.locator('.favorites').isHidden());
+    assert.match(await actionPane.innerText(), /灵巧动作/);
+    assert.doesNotMatch(await actionPane.innerText(), /冲刺|撤离|躲藏|Ready|Search/);
+    const originName = sheet.locator('.pill-lg.race');
+    assert.equal(await originName.evaluate(node => getComputedStyle(node, '::before').content), '"种族"');
+    assert.match(await originName.evaluate(node => getComputedStyle(node.querySelector('.subtitle'), '::before').content), /体形/);
+    assert.equal(await originName.getAttribute('data-action'), 'showDocument');
+    const actionList = actionPane.locator('.pw-sheet-action-list');
+    assert(await actionList.evaluate(node => node.clientHeight > 400 && node.clientHeight === node.scrollHeight && getComputedStyle(node).overflowY === 'visible'));
+    await actionList.locator('li').last().scrollIntoViewIfNeeded();
+    assert(await sheet.locator('.window-content').evaluate(node => node.scrollTop > 0));
+    await sheet.locator('.window-content').evaluate(node => { node.scrollTop = 0; });
     assert.match(await resources.innerText(), /引导神力\s*2\/3/);
     assert.equal(await resources.locator('.pw-sheet-charges .available').count(), 2);
     const columns = await sheet.locator('.tab[data-tab="details"]').evaluate(element => {
@@ -165,7 +186,7 @@ try {
     assert.equal(await actionPane.count(), 0);
     assert.equal(await resources.count(), 0);
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡的豁免、详情两栏、行动筛选、原生消耗与权限');
+    passed(viewport, '人物卡详情排版、单一滚动、通用动作过滤、资源消耗与权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

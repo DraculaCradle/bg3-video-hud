@@ -37,11 +37,12 @@ body.pw-party-active #players {
 }
 .pw-party-hud.pw-party-dragging button.pw-party-drag { cursor: grabbing; }
 .pw-party-hud button.pw-party-drag:hover { color: #e4d8bc; }
+.pw-party-hud button.pw-party-gm-offline { color: #a6a6a6; }
 .pw-party-presence {
   flex: 0 0 5px;
   height: 5px;
   border-radius: 50%;
-  background: #6f685b;
+  background: #777;
 }
 .pw-party-presence.pw-party-online { background: #699473; }
 .pw-party-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -83,6 +84,21 @@ body.pw-party-active #players {
   transition: background 150ms ease;
 }
 .pw-party-hud button.pw-party-unit:hover { background: rgb(36 33 28 / .64); }
+.pw-party-hud .pw-party-unit.pw-party-offline {
+  filter: grayscale(1);
+  color: #b7b7b7;
+  opacity: .82;
+}
+.pw-party-hud .pw-party-unit.pw-party-user {
+  min-height: 34px;
+  align-items: center;
+}
+.pw-party-user-icon {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  color: var(--pw-muted);
+}
 .pw-party-hud :focus-visible { outline: 2px solid var(--pw-focus); outline-offset: -2px; }
 .pw-party-unit[aria-current="true"]::before {
   content: "";

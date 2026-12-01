@@ -785,6 +785,39 @@ try {
     assert.equal((await caster.locator('.pw-party-effect').first().boundingBox()).width, 17);
     assert.match(await party.locator('.pw-party-effect').first().getAttribute('title'), /防护结界.*2 轮/);
     assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('title'), '中毒 · 1 轮');
+    await page.evaluate(() => {
+      const guest = { id: 'fixture-unassigned', name: '新加入的玩家', isGM: false, active: true };
+      game.users.push(guest);
+      for (const id of ['fixture-ally', 'fixture-gm']) {
+        const user = game.users.find(entry => entry.id === id);
+        user.active = false;
+        fixture.emit('userConnected', user, false);
+      }
+      fixture.emit('userConnected', guest, true);
+    });
+    const guestRow = party.locator('[data-user="fixture-unassigned"]');
+    await guestRow.getByText('新加入的玩家', { exact: true }).waitFor();
+    assert.equal(await guestRow.locator('.pw-party-hp, .pw-party-ac').count(), 0);
+    assert.equal(await allyRow.evaluate(node => getComputedStyle(node).filter), 'grayscale(1)');
+    assert.equal(await caster.evaluate(node => getComputedStyle(node).filter), 'none');
+    assert(await party.getByText('GM 主持人离线 · 3 名队员', { exact: true }).isVisible());
+    await page.evaluate(() => {
+      const guest = game.users.find(entry => entry.id === 'fixture-unassigned');
+      guest.character = game.actors.party.system.members.find(member => member.actor.id === 'ally').actor;
+      fixture.emit('updateUser', guest, { character: 'ally' });
+    });
+    await guestRow.waitFor({ state: 'detached' });
+    assert.equal(await allyRow.evaluate(node => getComputedStyle(node).filter), 'none');
+    await page.evaluate(() => {
+      const guest = game.users.pop();
+      fixture.emit('deleteUser', guest);
+      for (const id of ['fixture-ally', 'fixture-gm']) {
+        const user = game.users.find(entry => entry.id === id);
+        user.active = true;
+        fixture.emit('userConnected', user, true);
+      }
+    });
+    await party.getByText('GM 主持人在线 · 2 名队员', { exact: true }).waitFor();
     await page.locator('[data-token="familiar-token"]').click();
     await page.waitForFunction(() => document.querySelector('.pw-actor-name')?.title.includes('魔宠'));
     await party.locator('button[data-actor="mage"]').click();
@@ -1311,6 +1344,22 @@ try {
     await party.locator('[data-actor="mage"]').waitFor();
     assert.equal(await party.locator('.pw-party-unit').count(), 1);
     assert.equal(await partyOverlap(party), false);
+    await page.evaluate(() => {
+      canvas.tokens.placeables = [];
+      canvas.tokens.controlled = [];
+      const guest = { id: 'fixture-unassigned', name: '新加入的玩家', isGM: false, active: true };
+      game.users.push(guest);
+      fixture.emit('userConnected', guest, true);
+    });
+    await party.getByText('新加入的玩家', { exact: true }).waitFor();
+    assert.equal(await party.locator('[data-actor]').count(), 0);
+    assert(await party.getByText('GM 主持人在线 · 1 名队员', { exact: true }).isVisible());
+    await page.evaluate(() => {
+      const guest = game.users.at(-1);
+      guest.active = false;
+      fixture.emit('userConnected', guest, false);
+    });
+    await party.waitFor({ state: 'detached' });
     await page.goto(url + '&solo-gm=1&roster=1');
     await loaded();
     const rosterKeys = () => party.locator('.pw-party-unit').evaluateAll(nodes => nodes.map(node => node.dataset.actor));

@@ -1,6 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { partyPlacement, partyResources } from '../scripts/party-hud.js';
+import { partyActors, partyPlacement, partyResources } from '../scripts/party-hud.js';
+
+test('party presence prefers assigned users, handles shared owners and keeps GM-only actors neutral', () => {
+  const gm = { id: 'gm', isGM: true, active: true };
+  const offline = { id: 'offline', active: false };
+  const online = { id: 'online', active: true };
+  const character = (id, owners) => ({ id, type: 'character', testUserPermission: user => owners.includes(user.id) });
+  const assigned = character('assigned', [offline.id, online.id]);
+  const shared = character('shared', [offline.id, online.id]);
+  const gmOnly = character('gm-only', [gm.id]);
+  offline.character = assigned;
+  const game = { user: gm, users: [gm, offline, online], actors: {
+    party: { system: { members: [assigned, shared, gmOnly].map(actor => ({ actor })) } }
+  } };
+  const presence = () => partyActors(game).map(({ actor, offline }) => [actor.id, offline]);
+  assert.deepEqual(presence(), [['assigned', true], ['shared', false], ['gm-only', false]]);
+  online.active = false;
+  assert.deepEqual(presence(), [['assigned', true], ['shared', true], ['gm-only', false]]);
+  online.character = assigned;
+  online.active = true;
+  assert.deepEqual(presence(), [['assigned', false], ['shared', false], ['gm-only', false]]);
+});
 
 test('party resources prefer the named native pools and use legacy counters only as a fallback', () => {
   const feat = (name, identifier, uses) => ({ type: 'feat', name, system: { identifier, uses } });

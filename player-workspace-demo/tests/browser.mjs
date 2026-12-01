@@ -86,16 +86,24 @@ try {
         <section class="window-content">
           <header class="sheet-header">测试人物</header>
           <div class="sheet-body"><div class="main-content">
-            <div class="sidebar"><div class="favorites">常用</div></div>
-            <div class="tab-body"><section class="tab">所持物</section></div>
+            <div class="sidebar"><div class="favorites">常用</div><div class="card"><div class="stats"><div class="top">
+              <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="1">1</button></div>
+              <div class="ac-badge">10</div>
+              <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="2">2</button></div>
+            </div></div></div></div>
+            <div class="tab-body"><section class="tab" data-tab="details"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">专注</li></ol></section></div>
           </div></div>
+          <section class="ability-scores"><div class="rows"><div class="bottom"><div class="ability-score" data-ability="str">
+            <a class="label rollable" data-action="roll">力量</a><div class="mod">+1</div><div class="score">12</div>
+          </div></div></div></section>
           <nav class="tabs tabs-right"><a class="item active" aria-label="详情"> </a><a class="item" aria-label="所持物"> </a></nav>
         </section>
       </form>`);
       const sheet = document.querySelector('#pw-test-sheet');
-      const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => true };
-      fixture.emit('renderCharacterActorSheet', { document: actor }, sheet);
-      fixture.emit('renderCharacterActorSheet', { document: actor }, sheet);
+      const actor = { system: { spells: { spell1: { value: 2, max: 4 } }, abilities: { str: { save: { value: 3 }, proficient: 1 } } },
+        testUserPermission: () => true };
+      fixture.emit('renderCharacterActorSheet', { document: actor, isEditable: true }, sheet);
+      fixture.emit('renderCharacterActorSheet', { document: actor, isEditable: true }, sheet);
     });
     const sheet = page.locator('#pw-test-sheet');
     const sheetTabs = sheet.locator('nav');
@@ -107,13 +115,25 @@ try {
     assert.equal(await sheet.locator('.pw-sheet-pool').count(), 1);
     await sheet.getByRole('img', { name: '1环 2/4' }).waitFor();
     assert.equal(await sheet.locator('.pw-sheet-orb.available').count(), 2);
+    const inlineSave = sheet.getByRole('button', { name: '力量豁免 +3' });
+    assert(await inlineSave.isVisible());
+    const abilityScoreBox = await sheet.locator('.ability-score .score').boundingBox();
+    const saveBox = await inlineSave.boundingBox();
+    assert(saveBox.y >= abilityScoreBox.y + abilityScoreBox.height);
+    assert.equal(await inlineSave.getAttribute('data-action'), 'roll');
+    assert.equal(await inlineSave.getAttribute('data-type'), 'ability');
+    assert(await sheet.locator('.saves li[data-ability="str"]').isHidden());
+    assert(await sheet.locator('.saves li[data-ability="concentration"]').isVisible());
+    assert.deepEqual(await sheet.locator('.pw-sheet-exhaustion button').evaluateAll(nodes => nodes.map(node => node.dataset.n)), ['1', '2']);
+    assert(await sheet.locator('.stats .pips').first().isHidden());
     await sheet.evaluate(node => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
       fixture.emit('renderCharacterActorSheet', { document: actor }, node);
     });
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
+    assert.equal(await sheet.locator('.pw-sheet-save').count(), 0);
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡横向羊皮纸页签、总览重复渲染与角色查看权限');
+    passed(viewport, '人物卡横向页签、属性下的豁免、力竭原生控件和查看权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

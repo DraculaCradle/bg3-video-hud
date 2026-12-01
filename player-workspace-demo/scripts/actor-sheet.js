@@ -57,6 +57,16 @@ function renderDetails(app, details, rows, resources) {
   const entries = rows.filter(row => row.active && !row.linked && !isGeneratedBasicAction(row.item) && (!row.spell || row.prepared))
     .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0));
   const actions = el('section', 'pw-sheet-actions');
+  const concentration = right.querySelector('.saves li[data-ability="concentration"]');
+  if (concentration) {
+    // Reuse the native roll and configuration attributes within the character form.
+    const summary = el('ul', 'pw-sheet-concentration');
+    const row = concentration.cloneNode(true);
+    const label = row.querySelector('.saving-throw.full');
+    if (label) label.textContent = '专注豁免';
+    summary.append(row);
+    actions.append(summary);
+  }
   const header = el('header');
   const filters = el('div', 'pw-sheet-action-filters');
   const list = el('ul', 'pw-sheet-action-list');

@@ -93,7 +93,8 @@ try {
             </div></div><div class="death-tray open"><div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div></div></div></div>
             <div class="tab-body"><section class="tab active" data-tab="details">
               <div class="left"><div class="skills">技能</div><div class="tools">工具</div></div>
-              <div class="right"><div class="top"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">专注</li></ol>
+              <div class="right"><div class="top"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">
+                <a class="name saving-throw full rollable" data-action="roll" data-type="ability">专注</a><div class="bonus">+2</div></li></ol>
                 <div class="pills-lg"><div class="pill-lg texture race" data-action="showDocument"><div class="name"><span class="title">龙裔</span><span class="subtitle">中型</span></div></div>
                   <div class="pill-lg texture background" data-action="showDocument"><div class="name"><span class="title">侍僧</span></div></div></div>
                 </div><div class="pills-group">黑暗视觉 60</div></div>
@@ -106,6 +107,11 @@ try {
         </section>
       </form>`);
       const sheet = document.querySelector('#pw-test-sheet');
+      sheet.addEventListener('click', event => {
+        if (event.target.matches('.saving-throw.full[data-action="roll"]')) {
+          sheet.dataset.lastSave = event.target.closest('[data-ability]').dataset.ability;
+        }
+      });
       const uses = { value: 2, max: 3 };
       const pool = { id: 'charges', name: '引导神力', type: 'feat', system: { uses } };
       const sword = { id: 'sword', name: '长剑', type: 'weapon', system: { equipped: true, activities: [{ type: 'attack', activation: { type: 'action' } }] }, use() {} };
@@ -145,15 +151,27 @@ try {
     assert.equal(await inlineSave.getAttribute('data-action'), 'roll');
     assert.equal(await inlineSave.getAttribute('data-type'), 'ability');
     assert(await sheet.locator('.saves li[data-ability="str"]').isHidden());
-    assert(await sheet.locator('.saves li[data-ability="concentration"]').isVisible());
+    assert(await sheet.locator('.saves li[data-ability="concentration"]').isHidden());
     assert.deepEqual(await sheet.locator('.pw-sheet-exhaustion button').evaluateAll(nodes => nodes.map(node => node.dataset.n)), ['1', '2']);
     assert(await sheet.locator('.stats .pips').first().isHidden());
     const actionPane = sheet.locator('.pw-sheet-actions');
+    const concentrationSave = actionPane.getByText('专注豁免', { exact: true });
+    assert(await concentrationSave.isVisible());
+    const concentrationBox = await concentrationSave.boundingBox();
+    const actionHeading = await actionPane.getByRole('heading', { name: '行动与施法' }).boundingBox();
+    assert(concentrationBox.y + concentrationBox.height <= actionHeading.y);
+    assert.equal(await concentrationSave.getAttribute('data-type'), 'ability');
+    await concentrationSave.click();
+    assert.equal(await sheet.getAttribute('data-last-save'), 'concentration');
     const resources = sheet.locator('.pw-sheet-resources');
     assert(await sheet.locator('.favorites').isHidden());
     assert.match(await actionPane.innerText(), /灵巧动作/);
     assert.doesNotMatch(await actionPane.innerText(), /冲刺|撤离|躲藏|Ready|Search/);
     const originName = sheet.locator('.pill-lg.race');
+    assert.deepEqual(await sheet.locator('.pills-lg').evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.borderTopWidth, style.backgroundColor];
+    }), ['0px', 'rgba(0, 0, 0, 0)']);
     assert.equal(await originName.evaluate(node => getComputedStyle(node, '::before').content), '"种族"');
     assert.match(await originName.evaluate(node => getComputedStyle(node.querySelector('.subtitle'), '::before').content), /体形/);
     assert.equal(await originName.getAttribute('data-action'), 'showDocument');
@@ -176,6 +194,7 @@ try {
     assert(await actionPane.getByRole('button', { name: '攻击 长剑' }).isHidden());
     await actionPane.getByRole('button', { name: '使用 防护结界' }).click();
     await resources.getByText('1/3', { exact: true }).waitFor();
+    assert.equal(await concentrationSave.count(), 1);
     assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
     await sheet.evaluate(node => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };

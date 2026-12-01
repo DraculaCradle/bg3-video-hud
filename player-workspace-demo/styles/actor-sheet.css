@@ -635,10 +635,6 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
       grid-area: 1 / 1;
       width: 100%;
       gap: 0;
-      padding: 2px 8px;
-      border: 1px solid var(--pw-sheet-hairline);
-      border-radius: 6px;
-      background: #12110e;
 
       & > .pill-lg {
         display: grid;
@@ -680,6 +676,7 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
     & .tools { grid-area: 3 / 1 / 4 / 2; }
     & .pw-sheet-traits { grid-area: 4 / 1 / 5 / 2; display: grid; gap: 7px; }
     & .saves { grid-area: 5 / 1 / 6 / 2; min-width: 0; }
+    &:has(.pw-sheet-concentration) .saves li[data-ability="concentration"] { display: none; }
     & .pw-sheet-actions {
       grid-area: 1 / 2 / -1 / 3;
       display: grid;
@@ -690,6 +687,18 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
       padding-inline-start: 12px;
       border-inline-start: 1px solid var(--pw-sheet-hairline);
 
+      & .pw-sheet-concentration {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 5px;
+        border-bottom: 1px solid var(--pw-sheet-hairline);
+
+        & > li { display: flex; align-items: center; gap: 7px; padding: 2px 3px; }
+        & dnd5e-icon { --icon-fill: var(--pw-accent); --icon-size: 13px; }
+        & .saving-throw.full { flex: 1; color: var(--pw-parchment); font: 12px var(--pw-display); }
+        & .saving-throw.abbr { display: none; }
+        & .bonus { color: var(--pw-accent); font: 600 12px var(--pw-caps); }
+      }
       & > header { display: flex; gap: 7px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
       & h3 { margin: 0; font: 600 14px var(--pw-display); color: var(--pw-parchment); }
       & .pw-sheet-action-filters { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -708,7 +717,7 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
         &[aria-pressed="true"] { background: var(--pw-parchment-wash); color: #17130c; }
       }
       & .pw-sheet-action-list { list-style: none; margin: 0; padding: 0; }
-      & li {
+      & .pw-sheet-action-list > li {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
@@ -723,6 +732,9 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
   &:not(.editable):has(.ability-scores .pw-sheet-save) .saves {
     & li[data-pw-inline-save] { display: none; }
     &:not(:has(li:not([data-pw-inline-save]))) { display: none; }
+  }
+  &:not(.editable) [data-tab="details"].active:has(.pw-sheet-concentration) .saves:not(:has(li:not([data-pw-inline-save], [data-ability="concentration"]))) {
+    display: none;
   }
 }
 

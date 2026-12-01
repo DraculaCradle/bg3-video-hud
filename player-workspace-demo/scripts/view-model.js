@@ -1,6 +1,6 @@
 import {
   activationTypes, editableGroupFor, groupFor, hasActiveUse, manualActivities, nativeItemVisible,
-  slotPools, spellLevel, spellPreparedForHUD, usesLabel, values
+  slotPools, spellLevel, spellPreparedForHUD, useCount, usesLabel, values
 } from './model.js';
 import { canRecharge } from './actions.js';
 import { dasAttackRule } from './das.js';
@@ -148,11 +148,13 @@ export function filterRows(rows, {
 
 const resourceLabels = { legact: '传奇动作', legres: '传奇抗性', lair: '巢穴动作' };
 
-export function resourceRows(actor, rows) {
+export function resourceRows(actor, rows, { includeAllItems = false } = {}) {
   const pools = new Map();
   const consumers = new Map();
   const add = (key, name, uses, img, recharge) => {
-    if (uses) pools.set(key, { id: 'pool:' + key, name, kind: 'other', pool: true, img, uses, recharge });
+    const count = useCount(uses);
+    if (count) pools.set(key, { id: 'pool:' + key, name, kind: 'other', pool: true, img,
+      uses: `${count.remaining ?? '?'}/${count.max} 次`, count, recharge });
   };
   const items = values(actor.items).filter(item => nativeItemVisible(item, actor));
   const owned = new Map(items.map(item => [item.id, item]));
@@ -163,28 +165,28 @@ export function resourceRows(actor, rows) {
     return owned.get(item?.id);
   };
   const itemRecharge = item => canRecharge(item.system?.uses) ? { item: item.id } : undefined;
-  for (const item of items.filter(item => item.type === 'feat')) {
-    add(item.id, item.name, usesLabel(item), item.img, itemRecharge(item));
+  for (const item of items.filter(item => includeAllItems || item.type === 'feat')) {
+    add(item.id, item.name, item.system?.uses, item.img, itemRecharge(item));
   }
   for (const [key, resource] of Object.entries(actor.system?.resources ?? {})) {
     if (!resource || Number(resource.max) <= 0 || !resource.max) continue;
-    add('resources.' + key, resource.label || resourceLabels[key] || key, usesLabel({ system: { uses: resource } }));
+    add('resources.' + key, resource.label || resourceLabels[key] || key, resource);
   }
   for (const row of rows) {
-    if (row.spell) continue;
+    if (row.spell && !includeAllItems) continue;
     const keys = new Set();
     for (const activity of row.activities) {
       for (const target of values(activity.consumption?.targets)) {
         if (target.type === 'itemUses') {
           const resource = target.target ? findResource(target.target) : row.item;
           if (!resource) continue;
-          add(resource.id, resource.name, usesLabel(resource), resource.img, itemRecharge(resource));
+          add(resource.id, resource.name, resource.system?.uses, resource.img, itemRecharge(resource));
           keys.add(resource.id);
         }
         if (target.type === 'activityUses') {
           const key = row.id + ':' + activity.id;
           const recharge = canRecharge(activity.uses) ? { item: row.id, activity: activity.id } : undefined;
-          add(key, activity.name || row.name, usesLabel({ system: { uses: activity.uses } }), row.item.img, recharge);
+          add(key, activity.name || row.name, activity.uses, row.item.img, recharge);
           keys.add(key);
         }
         if (target.type === 'attribute' && target.target) keys.add(target.target.replace(/\.value$/, ''));

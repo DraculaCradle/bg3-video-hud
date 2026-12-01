@@ -251,6 +251,8 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
     grid-row: 2;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto max-content auto;
+    align-items: start;
     gap: 12px 24px;
     padding: 12px 24px 10px;
     position: relative;
@@ -358,17 +360,69 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
       & .death-tray {
         position: relative;
         top: auto;
-        align-items: flex-end;
+        flex-direction: row;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 5px;
         transform: none;
         padding: 0;
 
         &:not(.open) .death-saves { display: none; }
-        & .death-tab { position: static; }
+        & .death-tab {
+          position: static;
+          width: 23px;
+          height: 22px;
+          background: transparent;
+          border: 1px solid var(--pw-sheet-hairline);
+          border-radius: 5px;
+          box-shadow: none;
+          & > i { color: var(--pw-muted); font-size: 10px; }
+        }
+        & .death-saves {
+          gap: 6px;
+          padding: 0 6px;
+          background: rgb(18 17 14 / .64);
+          border: 1px solid var(--pw-sheet-hairline);
+          border-radius: 5px;
+          box-shadow: none;
+          &::after { content: none; }
+          &::before { content: '死亡豁免'; color: var(--pw-muted); font: 10px var(--pw-display); }
+          & .pips { gap: 3px; padding: 0; }
+          & .pip {
+            position: relative;
+            width: 15px;
+            height: 20px;
+            border: 0;
+            background: none;
+            box-shadow: none;
+            &::before { content: none; }
+            &::after {
+              content: '';
+              width: 8px;
+              height: 8px;
+              border: 1px solid var(--pw-line-strong);
+              border-radius: 2px;
+              background: #0c0b09;
+              rotate: 45deg;
+            }
+            &.filled::after { background: var(--pw-parchment); border-color: var(--pw-parchment); }
+            &.failure.filled::after { background: #a24c46; border-color: #d78777; }
+          }
+          & .death-save {
+            width: 21px;
+            height: 22px;
+            background: none;
+            box-shadow: none;
+            & dnd5e-icon { --icon-size: 15px; --icon-fill: var(--pw-parchment); }
+            & .fas { font-size: 13px; }
+          }
+        }
       }
     }
     &:has(.pw-sheet-exhaustion) .stats > .top > .pips[data-prop="system.attributes.exhaustion"] { display: none; }
     & > .favorites {
       grid-column: 1;
+      grid-row: 2;
       min-width: 0;
 
       & > h3 {
@@ -387,18 +441,39 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
         color: var(--pw-muted);
         font-size: 0;
 
-        &::after { content: '可将常用攻击或资源拖到这里'; font: 11px var(--pw-display); }
+        &::after { content: '可将常用动作拖到这里'; font: 11px var(--pw-display); }
       }
       & > ul > li:not(.drop) ~ .drop { display: none; }
     }
-    & > .pw-sheet-glance { grid-column: 2; min-width: 0; display: grid; align-content: start; gap: 5px; }
-    & :is(.favorites > h3, .pw-sheet-glance > h3) {
+    & > .pw-sheet-glance { grid-area: 2 / 2 / 4 / 3; min-width: 0; display: grid; align-content: start; gap: 5px; }
+    & :is(.favorites > h3, .pw-sheet-glance > h3, .pw-sheet-resources > h3) {
       margin: 0 0 3px;
       padding: 0 0 4px;
       color: var(--pw-parchment);
       font: 600 12px var(--pw-display);
       border-bottom: 1px solid;
       border-image: linear-gradient(90deg, var(--pw-line-strong), transparent) 1;
+    }
+    & > .pw-sheet-resources {
+      display: block;
+      grid-area: 3 / 1 / 4 / 2;
+      min-width: 0;
+      & .pw-sheet-resource-list { list-style: none; margin: 0; padding: 0; max-height: 164px; overflow: auto; }
+      & li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 2px;
+        font: 11.5px var(--pw-display);
+      }
+      & .pw-sheet-resource-meter { display: flex; align-items: center; gap: 6px; color: var(--pw-muted); flex-shrink: 0; }
+      & .pw-sheet-charges {
+        display: flex;
+        gap: 3px;
+        & > span { width: 8px; height: 5px; border: 1px solid var(--pw-line-strong); border-radius: 99px; background: #0c0b09; }
+        & > .available { border-color: #d7b370; background: linear-gradient(90deg, #a17b43, #e3cd9c); }
+      }
     }
     & .pw-sheet-pools, & .pw-sheet-statuses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
     & :is(.pw-sheet-pool, .pw-sheet-statuses > span) {
@@ -434,7 +509,7 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
     margin: 0;
     min-height: 31px;
     padding-block: 0;
-    & > :is(.favorites, .pw-sheet-glance) { display: none; }
+    & > :is(.favorites, .pw-sheet-glance, .pw-sheet-resources) { display: none; }
     & > .card > :not(.collapser) { display: none; }
   }
 
@@ -572,10 +647,64 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
     }
   }
   & .sheet-body .tab-body .col-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & .sheet-body .tab-body [data-tab="details"].active:has(> .pw-sheet-actions) {
+    display: grid;
+    grid-template-columns: minmax(212px, .75fr) minmax(0, 1.25fr);
+    grid-template-rows: repeat(4, max-content) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 18px;
+
+    & > :is(.left, .right), & > .right > .top { display: contents; }
+    & .pills-lg { grid-area: 1 / 1 / 2 / 2; width: 100%; gap: 4px; }
+    & .pills-lg > .pill-lg { min-height: 34px; padding-block: 3px; }
+    & .pills-lg .title { overflow-wrap: anywhere; }
+    & .skills { grid-area: 2 / 1 / 3 / 2; }
+    & .tools { grid-area: 3 / 1 / 4 / 2; }
+    & .pw-sheet-traits { grid-area: 4 / 1 / 5 / 2; display: grid; gap: 7px; }
+    & .saves { grid-area: 5 / 1 / 6 / 2; min-width: 0; }
+    & .pw-sheet-actions {
+      grid-area: 1 / 2 / -1 / 3;
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+      padding-inline-start: 12px;
+      border-inline-start: 1px solid var(--pw-sheet-hairline);
+
+      & > header { display: flex; gap: 7px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+      & h3 { margin: 0; font: 600 14px var(--pw-display); color: var(--pw-parchment); }
+      & .pw-sheet-action-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+      & :is(.pw-sheet-action-filters > button, .pw-sheet-action-use) {
+        min-height: 22px;
+        width: auto;
+        padding: 2px 7px;
+        border: 1px solid var(--pw-sheet-hairline);
+        border-radius: 4px;
+        color: var(--pw-parchment);
+        background: #1a1712;
+        font: 11px var(--pw-display);
+        white-space: nowrap;
+
+        &:is(:hover, :focus-visible) { border-color: var(--pw-line-strong); }
+        &[aria-pressed="true"] { background: var(--pw-parchment-wash); color: #17130c; }
+      }
+      & .pw-sheet-action-list { list-style: none; margin: 0; padding: 0; max-height: 400px; overflow: auto; }
+      & li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 3px;
+        border-top: 1px solid var(--pw-sheet-hairline);
+      }
+      & .pw-sheet-action-name { font: 600 12px var(--pw-display); overflow-wrap: anywhere; }
+      & :is(.pw-sheet-action-facts, .pw-sheet-action-empty) { color: var(--pw-muted); font: 10.5px/1.4 var(--pw-display); }
+    }
+  }
   &:not(.editable):has(.ability-scores .pw-sheet-save) .saves {
     & li[data-pw-inline-save] { display: none; }
     &:not(:has(li:not([data-pw-inline-save]))) { display: none; }
   }
 }
 
-.pw-sheet-glance, .pw-sheet-save { display: none; }
+.pw-sheet-glance, .pw-sheet-save, .pw-sheet-resources, .pw-sheet-actions { display: none; }
+.pw-sheet-traits { display: contents; }

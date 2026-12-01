@@ -82,7 +82,7 @@ try {
     await page.goto(url);
     await loaded();
     await page.evaluate(() => {
-      document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="width:800px">
+      document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="position:fixed;top:40px;left:240px;z-index:1000;width:800px">
         <section class="window-content">
           <header class="sheet-header">测试人物</header>
           <div class="sheet-body"><div class="main-content">
@@ -90,8 +90,12 @@ try {
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="1">1</button></div>
               <div class="ac-badge">10</div>
               <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="2">2</button></div>
-            </div></div></div></div>
-            <div class="tab-body"><section class="tab" data-tab="details"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">专注</li></ol></section></div>
+            </div></div><div class="death-tray open"><div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div></div></div></div>
+            <div class="tab-body"><section class="tab active" data-tab="details">
+              <div class="left"><div class="skills">技能</div><div class="tools">工具</div></div>
+              <div class="right"><div class="top"><ol class="saves"><li data-ability="str">力量豁免</li><li data-ability="concentration">专注</li></ol>
+                <div class="pills-lg">龙裔 · 侍僧 · 中型</div></div><div class="pills-group">黑暗视觉 60</div></div>
+            </section></div>
           </div></div>
           <section class="ability-scores"><div class="rows"><div class="bottom"><div class="ability-score" data-ability="str">
             <a class="label rollable" data-action="roll">力量</a><div class="mod">+1</div><div class="score">12</div>
@@ -100,10 +104,19 @@ try {
         </section>
       </form>`);
       const sheet = document.querySelector('#pw-test-sheet');
+      const uses = { value: 2, max: 3 };
+      const pool = { id: 'charges', name: '引导神力', type: 'feat', system: { uses } };
+      const sword = { id: 'sword', name: '长剑', type: 'weapon', system: { equipped: true, activities: [{ type: 'attack', activation: { type: 'action' } }] }, use() {} };
+      const reaction = { id: 'ward', name: '防护结界', type: 'feat', system: { activities: [{ activation: { type: 'reaction' },
+        consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, use() {
+        uses.value--;
+        fixture.emit('renderCharacterActorSheet', app, sheet);
+      } };
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } }, abilities: { str: { save: { value: 3 }, proficient: 1 } } },
-        testUserPermission: () => true };
-      fixture.emit('renderCharacterActorSheet', { document: actor, isEditable: true }, sheet);
-      fixture.emit('renderCharacterActorSheet', { document: actor, isEditable: true }, sheet);
+        items: [pool, sword, reaction], testUserPermission: () => true };
+      const app = { document: actor, isEditable: true };
+      fixture.emit('renderCharacterActorSheet', app, sheet);
+      fixture.emit('renderCharacterActorSheet', app, sheet);
     });
     const sheet = page.locator('#pw-test-sheet');
     const sheetTabs = sheet.locator('nav');
@@ -126,14 +139,33 @@ try {
     assert(await sheet.locator('.saves li[data-ability="concentration"]').isVisible());
     assert.deepEqual(await sheet.locator('.pw-sheet-exhaustion button').evaluateAll(nodes => nodes.map(node => node.dataset.n)), ['1', '2']);
     assert(await sheet.locator('.stats .pips').first().isHidden());
+    const actionPane = sheet.locator('.pw-sheet-actions');
+    const resources = sheet.locator('.pw-sheet-resources');
+    assert.match(await resources.innerText(), /引导神力\s*2\/3/);
+    assert.equal(await resources.locator('.pw-sheet-charges .available').count(), 2);
+    const columns = await sheet.locator('.tab[data-tab="details"]').evaluate(element => {
+      const bounds = selector => element.querySelector(selector).getBoundingClientRect();
+      return [bounds('.pills-lg').bottom <= bounds('.skills').top,
+        bounds('.tools').bottom <= bounds('.pw-sheet-traits').top,
+        bounds('.skills').right <= bounds('.pw-sheet-actions').left];
+    });
+    assert.deepEqual(columns, [true, true, true]);
+    assert.equal(await sheet.locator('.death-saves .death-save').getAttribute('data-type'), 'deathSave');
+    await actionPane.getByRole('button', { name: '反应', exact: true }).click();
+    assert(await actionPane.getByRole('button', { name: '攻击 长剑' }).isHidden());
+    await actionPane.getByRole('button', { name: '使用 防护结界' }).click();
+    await resources.getByText('1/3', { exact: true }).waitFor();
+    assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
     await sheet.evaluate(node => {
       const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
       fixture.emit('renderCharacterActorSheet', { document: actor }, node);
     });
     assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
     assert.equal(await sheet.locator('.pw-sheet-save').count(), 0);
+    assert.equal(await actionPane.count(), 0);
+    assert.equal(await resources.count(), 0);
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡横向页签、属性下的豁免、力竭原生控件和查看权限');
+    passed(viewport, '人物卡的豁免、详情两栏、行动筛选、原生消耗与权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

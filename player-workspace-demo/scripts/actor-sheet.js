@@ -1,7 +1,103 @@
+import { previewFacts } from './action-preview.js';
+import { useOwnedItem } from './actions.js';
 import { portraitConditions } from './conditions.js';
 import { signed } from './checks.js';
+import { dasStatus } from './das.js';
 import { slotPools } from './model.js';
 import { el } from './ui.js';
+import { actionLabel, filterRows, makeRows, resourceRows } from './view-model.js';
+
+const sheetState = new WeakMap();
+const actionFilters = [['all', '全部'], ['action', '动作'], ['bonus', '附赠'], ['reaction', '反应']];
+
+function renderResourcePools(pools) {
+  const section = el('section', 'pw-sheet-resources');
+  section.append(el('h3', '', '消耗资源'));
+  const list = el('ul', 'pw-sheet-resource-list');
+  for (const { name, count: { remaining, max } } of pools) {
+    const item = el('li');
+    const value = `${remaining ?? '—'}/${max}`;
+    const meter = el('span', 'pw-sheet-resource-meter');
+    if (Number.isInteger(max) && max <= 10 && Number.isInteger(remaining) && remaining <= max) {
+      const pips = el('span', 'pw-sheet-charges');
+      pips.setAttribute('aria-hidden', 'true');
+      for (let index = 0; index < max; index++) pips.append(el('span', index < remaining ? 'available' : ''));
+      meter.append(pips);
+    }
+    meter.append(el('span', '', value));
+    item.append(el('span', '', name), meter);
+    list.append(item);
+  }
+  section.append(list);
+  return section;
+}
+
+function renderDetails(app, details, rows, resources) {
+  const right = details?.querySelector(':scope > .right');
+  if (!right) return;
+
+  const traitGroups = right.querySelectorAll(':scope > .pills-group');
+  if (traitGroups.length) {
+    const traits = right.querySelector(':scope > .pw-sheet-traits') ?? el('div', 'pw-sheet-traits');
+    traits.append(...traitGroups);
+    if (!traits.parentElement) right.append(traits);
+  }
+
+  const state = sheetState.get(app) ?? { filter: 'all', busy: false };
+  sheetState.set(app, state);
+  const resourceActions = new Map(resources.actions.map(row => [row.id, row]));
+  const order = { Weapons: 0, Spells: 1, Features: 2, Items: 3 };
+  const entries = rows.filter(row => row.active && !row.linked && (!row.spell || row.prepared))
+    .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0));
+  const actions = el('section', 'pw-sheet-actions');
+  const header = el('header');
+  const filters = el('div', 'pw-sheet-action-filters');
+  const list = el('ul', 'pw-sheet-action-list');
+  const renderRows = () => {
+    const visible = filterRows(entries, { tab: state.filter, mode: 'economy' });
+    list.replaceChildren();
+    for (const row of visible) {
+      const entry = el('li');
+      const summary = el('div');
+      summary.append(el('strong', 'pw-sheet-action-name', row.name));
+      const facts = previewFacts(resourceActions.get(row.id) ?? row, { isGM: game.user.isGM });
+      const dc = row.activities.length === 1 ? row.activities[0].save?.dc?.value : null;
+      if (Number.isFinite(dc) && (game.user.isGM || row.item.system?.identified !== false)) facts.push(`豁免 DC ${dc}`);
+      summary.append(el('div', 'pw-sheet-action-facts', [actionLabel(row), ...facts].join(' · ')));
+      entry.append(summary);
+      if (app.isEditable) {
+        const launch = el('button', 'pw-sheet-action-use', row.spell ? '施放' : row.group === 'Weapons' ? '攻击' : '使用');
+        launch.type = 'button';
+        launch.setAttribute('aria-label', `${launch.textContent} ${row.name}`);
+        launch.onclick = async event => {
+          if (state.busy) return;
+          state.busy = launch.disabled = true;
+          try { await useOwnedItem(app.document, row.id, game.user, event); }
+          catch (error) { globalThis.ui?.notifications?.warn?.(error.message); }
+          finally { state.busy = launch.disabled = false; }
+        };
+        entry.append(launch);
+      }
+      list.append(entry);
+    }
+    if (!visible.length) list.append(el('li', 'pw-sheet-action-empty', '暂无可用项目'));
+  };
+  for (const [value, label] of actionFilters) {
+    const filter = el('button', '', label);
+    filter.type = 'button';
+    filter.setAttribute('aria-pressed', String(value === state.filter));
+    filter.onclick = () => {
+      state.filter = value;
+      for (const button of filters.children) button.setAttribute('aria-pressed', String(button === filter));
+      renderRows();
+    };
+    filters.append(filter);
+  }
+  header.append(el('h3', '', '行动与施法'), filters);
+  actions.append(header, list);
+  renderRows();
+  details.append(actions);
+}
 
 function renderAbilitySaves(content, actor) {
   const nativeSaves = content.querySelector('.tab[data-tab="details"] .saves');
@@ -41,10 +137,17 @@ export function renderActorSheetOverview(app, html) {
   tabs.style.setProperty('--pw-sheet-tab-count', Math.max(1, tabs.querySelectorAll(':scope > .item:not([hidden])').length));
 
   sidebar.querySelector(':scope > .pw-sheet-glance')?.remove();
+  sidebar.querySelector(':scope > .pw-sheet-resources')?.remove();
   const actor = app.document;
   const canObserve = !html.classList.contains('limited') && actor?.testUserPermission(game.user, 'OBSERVER');
   renderAbilitySaves(content, canObserve ? actor : null);
+  const details = content.querySelector('.tab[data-tab="details"]');
+  details?.querySelector(':scope > .pw-sheet-actions')?.remove();
   if (!canObserve) return;
+  const rows = makeRows(actor, {}, dasStatus().api);
+  const resources = resourceRows(actor, rows, { includeAllItems: true });
+  if (resources.pools.length) sidebar.append(renderResourcePools(resources.pools));
+  renderDetails(app, details, rows, resources);
 
   const glance = el('div', 'pw-sheet-glance');
   const slots = slotPools(actor);

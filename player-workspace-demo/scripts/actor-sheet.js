@@ -27,6 +27,16 @@ export function registerWorkspaceActorSheet() {
         return frame;
       };
 
+      const render = sheet.render;
+      sheet.render = async function (...args) {
+        try {
+          return await render.apply(this, args);
+        } finally {
+          // Foundry positions the window after dispatching its render event and hooks.
+          this.element?.classList.remove('pw-sheet-opening');
+        }
+      };
+
       const close = sheet.close;
       sheet.close = function (options) {
         const themed = this.element?.matches(
@@ -43,8 +53,6 @@ export function registerWorkspaceActorSheet() {
           renderActorSheetOverview(sheet, frame);
         } catch (error) {
           console.error(`${MODULE_ID} | Could not render the workspace character sheet`, error);
-        } finally {
-          frame.classList.remove('pw-sheet-opening');
         }
       });
       return sheet;

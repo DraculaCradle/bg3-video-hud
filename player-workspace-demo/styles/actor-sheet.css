@@ -149,10 +149,10 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast) .dnd5e2.sheet.actor.pw-ch
   }
 }
 
-/* Keep the frame measurable while the first render assembles the overview. */
+/* Keep the opening frame measurable and focusable until Foundry sets its position. */
 body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
 .pw-character-sheet.pw-sheet-opening:not(.dnd5e-flag-high-contrast) {
-  visibility: hidden;
+  opacity: 0;
 }
 
 /* Full character sheets place their native parts in the V7 overview and content rows. */
@@ -421,20 +421,26 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
 
       & .card-tab.collapser { inset: 0 0 auto auto; transform: none; z-index: 1; }
       & .death-tray {
+        --pw-death-button-height: 22px;
+        --pw-death-row-height: calc(var(--pw-death-button-height) + 2px);
         position: relative;
         top: auto;
+        /* Preserve the row height when the native controls are hidden. */
+        min-block-size: var(--pw-death-row-height);
         flex-direction: row;
         justify-content: flex-end;
         align-items: center;
         gap: 5px;
         transform: none;
         padding: 0;
+        transition: none;
 
+        &.open { top: auto; }
         &:not(.open) .death-saves { display: none; }
         & .death-tab {
           position: static;
           width: 23px;
-          height: 22px;
+          height: var(--pw-death-button-height);
           background: transparent;
           border: 1px solid var(--pw-sheet-hairline);
           border-radius: 5px;
@@ -442,6 +448,8 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
           & > i { color: var(--pw-muted); font-size: 10px; }
         }
         & .death-saves {
+          box-sizing: border-box;
+          block-size: var(--pw-death-row-height);
           gap: 6px;
           padding: 0 6px;
           background: rgb(18 17 14 / .64);
@@ -473,7 +481,7 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
           }
           & .death-save {
             width: 21px;
-            height: 22px;
+            height: var(--pw-death-button-height);
             background: none;
             box-shadow: none;
             & dnd5e-icon { --icon-size: 15px; --icon-fill: var(--pw-parchment); }

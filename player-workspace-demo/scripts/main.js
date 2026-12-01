@@ -900,8 +900,8 @@ function autoSelect() {
 Hooks.once('init', () => {
   registerWorkspaceActorSheet();
   game.settings.register(MODULE_ID, CIRCULAR_TOKENS_SETTING, {
-    name: 'Token 强制圆形',
-    hint: '将地图 Token 裁切成圆形，边框采用所属用户的颜色。',
+    name: 'PC Token 强制圆形',
+    hint: '将地图上的玩家角色 Token 裁切成圆形，边框采用所属用户的颜色。',
     scope: 'world', config: true, type: Boolean, default: true, onChange: refresh
   });
   game.keybindings.register(MODULE_ID, 'toggle', {
@@ -928,9 +928,16 @@ Hooks.on('canvasReady', canvas => {
   if (store) { autoSelect(); refresh(); }
 });
 Hooks.on('canvasTearDown', clearCanvasUi);
-for (const event of ['drawToken', 'refreshToken']) Hooks.on(event, token => circularTokens?.refresh(token));
+Hooks.on('drawToken', token => circularTokens?.refresh(token));
+Hooks.on('refreshToken', (token, flags) => circularTokens?.refresh(token, flags));
 Hooks.on('destroyToken', token => circularTokens?.remove(token));
-for (const event of ['updateActor', 'updateUser', 'createUser', 'deleteUser', 'userConnected']) {
+Hooks.on('updateActor', (actor, changes = {}) => {
+  if (Object.hasOwn(changes, 'ownership')) circularTokens?.sync(globalThis.canvas, actor);
+});
+Hooks.on('updateUser', (_user, changes = {}) => {
+  if (['color', 'character', 'role'].some(key => Object.hasOwn(changes, key))) circularTokens?.sync(globalThis.canvas);
+});
+for (const event of ['createUser', 'deleteUser', 'userConnected']) {
   Hooks.on(event, () => circularTokens?.sync(globalThis.canvas));
 }
 Hooks.on('hoverToken', (token, hovered) => {

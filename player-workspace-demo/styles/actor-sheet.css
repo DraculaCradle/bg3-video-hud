@@ -632,6 +632,24 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
     min-width: 0;
     padding: 10px 24px 20px;
   }
+  & .tab[data-tab="inventory"] .inventory-element > section.currency {
+    flex-wrap: wrap;
+    align-items: stretch;
+    row-gap: 10px;
+
+    & > button[data-action="currency"] { flex: none; }
+    & > label {
+      flex: 1 1 min(100%, 5.5rem);
+      min-width: 0;
+    }
+    & > label > input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      font-variant-numeric: tabular-nums;
+    }
+  }
   & .sheet-body .tab-body .tab .card {
     background: transparent;
     border-color: var(--pw-sheet-hairline);

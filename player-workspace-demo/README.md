@@ -1,4 +1,4 @@
-# 战术工作台 v1.0.1
+# 战术工作台 v1.0.2
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v1.0.1 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.1/player-workspace-demo-v1.0.1.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.0.2 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.2/player-workspace-demo-v1.0.2.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 
@@ -22,8 +22,9 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 - Actor Studio 和 Originate 的升级入口由相应模组添加。
 - 人物卡的「消耗资源」展示角色和职业能力的次数。消耗品、魔杖、法杖和奇物等物品的次数可在物品或行动中查看。行动列表随人物卡窗口滚动，可按动作、附赠动作和反应筛选角色的武器、法术和能力，并发起原生使用流程。通用动作集中在底部行动栏。左侧技能上方以无外框的信息行显示种族、背景与体形，感官等特质排在工具下方。
 - 「技能」上方显示 dnd5e 计算的熟练加值与被动察觉。角色数据刷新时同步更新。
+- 「所持物」中的货币输入框平分可用宽度，卡片较窄时自动换行。
 - 鼠标悬停在地图 Token 上时，提示显示其名称、当前和最大生命值及护甲等级（AC）。提示随画布移动。主持人及拥有角色查看权限的玩家可以查看这些数值。
-- 世界的模组设置「Token 强制圆形」默认开启。地图 Token 的圆框优先使用角色已分配玩家的颜色，其次使用有拥有者权限的玩家颜色，未分配角色使用主持人颜色。关闭选项或按 Alt+W 可恢复原生外观。对其他模组已设置遮罩的 Token，沿用该模组的绘制方式。
+- 世界的模组设置「PC Token 强制圆形」默认开启。dnd5e 玩家角色的 Token 使用加粗圆框。圆框优先使用角色已分配玩家的颜色，其次使用有拥有者权限的玩家颜色，无玩家归属的 PC 使用主持人颜色。NPC、怪物和载具使用 Foundry 原生绘制。关闭选项或按 Alt+W 可恢复原生外观。对其他模组已设置遮罩的 Token，沿用该模组的绘制方式。
 - 无边框行动栏停靠在可用地图区域的左下角。它随当前分类的项目数调整宽度，在地图可用宽度内尽可能展示一排能力，余下项目用箭头或 Page Up／Page Down 翻页。动作、附赠动作和反应用菱形、三角和空心圆区分。分类按钮支持左右方向键和 Home／End。选中分类显示全称与羊皮纸下划线。
 - 组队 HUD 默认位于工具栏下方。拖动底部「GM 主持人」状态行移动位置，或聚焦该行后用方向键微调，按 Home 回到默认位置。右键点击状态行会打开当前用户的 Foundry 原生菜单。位置按世界与玩家保存在本机浏览器。小窗口会自动避让工具栏、侧栏、行动栏和工作台弹窗，队伍过长时在列表内滚动，空间不足时仅保留可拖动的状态行。
 - 组队 HUD 按主队伍的顺序展示有权查看的玩家角色、生命值、AC 和状态。血条下显示各环法术位及契约位的剩余数，有卓越骰或引导神力的角色也会显示对应余量。悬停可查看当前值和上限。未设置可查看的主队伍时，依次显示已分配的玩家角色和场景中有权限的玩家角色。切换 Token 时队员顺序固定。点击有控制权的队员可切换到其场景 Token。行动栏右侧的短休、长休走 dnd5e 原生休息流程。

@@ -1,4 +1,4 @@
-import { portraitColor } from './model.js';
+import { baseActorId, portraitColor } from './model.js';
 
 export const CIRCULAR_TOKENS_SETTING = 'circularTokens';
 
@@ -17,14 +17,22 @@ export class CircularTokens {
     else this.clear();
   }
 
-  sync(canvas) {
+  sync(canvas, actor) {
     if (!this.#active || !canvas?.ready) return;
-    for (const token of canvas.tokens?.placeables ?? []) this.refresh(token);
+    const actorId = baseActorId(actor);
+    for (const token of canvas.tokens?.placeables ?? []) {
+      if (actor && token.actor !== actor && (!actorId || baseActorId(token.actor) !== actorId)) continue;
+      this.refresh(token);
+    }
   }
 
-  refresh(token) {
+  refresh(token, flags) {
     if (!this.#active) return;
-    const { mesh, border, document } = token;
+    const { actor, mesh, border, document } = token;
+    if (actor?.type !== 'character') {
+      this.remove(token);
+      return;
+    }
     const Graphics = globalThis.PIXI?.Graphics;
     let view = this.#tokens.get(token);
     if (view && (view.mesh !== mesh || view.border !== border)) {
@@ -38,10 +46,14 @@ export class CircularTokens {
       return;
     }
 
-    const { width, height } = document.getSize();
-    const radius = Math.min(width, height) / 2;
+    let radius = view?.radius;
+    if (!view || !flags || flags.refreshSize || flags.refreshShape) {
+      const { width, height } = document.getSize();
+      radius = Math.min(width, height) / 2;
+    }
     const { x: scaleX, y: scaleY } = mesh.scale;
-    if (![radius, scaleX, scaleY].every(Number.isFinite) || radius <= 0 || !scaleX || !scaleY) {
+    if (!Number.isFinite(radius) || radius <= 0
+      || !Number.isFinite(scaleX) || !scaleX || !Number.isFinite(scaleY) || !scaleY) {
       this.remove(token);
       return;
     }
@@ -57,20 +69,29 @@ export class CircularTokens {
       border.renderable = false;
     }
     // The native mesh scales to fit its texture. Cancel that scale so the mask stays circular.
-    view.mask.scale.set(1 / scaleX, 1 / scaleY);
-    if (view.radius !== radius) view.mask.clear().beginFill(0xFFFFFF).drawCircle(0, 0, radius).endFill();
+    if (view.scaleX !== scaleX || view.scaleY !== scaleY) {
+      view.mask.scale.set(1 / scaleX, 1 / scaleY);
+      view.scaleX = scaleX;
+      view.scaleY = scaleY;
+    }
+    const resized = view.radius !== radius;
+    if (resized) view.mask.clear().beginFill(0xFFFFFF).drawCircle(0, 0, radius).endFill();
 
     view.ring.position.set(mesh.position.x - token.position.x, mesh.position.y - token.position.y);
     view.ring.visible = mesh.visible && mesh.renderable;
     view.ring.alpha = document.alpha ?? 1;
-    const color = portraitColor(token.actor, this.game) ?? token.getDispositionColor?.() ?? 0xcfa962;
-    const stroke = Math.min(radius / 3, border.visible ? 5 : 3);
-    if (view.radius !== radius || view.color !== color || view.stroke !== stroke) {
+    const color = !flags || view.actor !== actor
+      ? portraitColor(actor, this.game) ?? token.getDispositionColor?.() ?? 0xcfa962 : view.color;
+    view.actor = actor;
+    const stroke = Math.min(radius / 3, border.visible ? 7 : 5);
+    if (resized || view.color !== color || view.stroke !== stroke) {
       const outline = radius - stroke / 2;
       view.ring.clear()
         .lineStyle(stroke + 2, 0x120e0a, 0.85).drawCircle(0, 0, outline)
         .lineStyle(stroke, color).drawCircle(0, 0, outline);
-      Object.assign(view, { radius, color, stroke });
+      view.radius = radius;
+      view.color = color;
+      view.stroke = stroke;
     }
   }
 

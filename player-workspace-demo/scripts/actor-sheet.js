@@ -98,19 +98,27 @@ function renderDetails(app, details, rows, resources) {
     if (!traits.parentElement) right.append(traits);
   }
 
-  const state = sheetState.get(app) ?? { filter: 'all', busy: false };
+  const state = sheetState.get(app) ?? { filter: 'all', query: '', busy: false };
   sheetState.set(app, state);
   const resourceActions = new Map(resources.actions.map(row => [row.id, row]));
   const order = { Weapons: 0, Spells: 1, Features: 2, Items: 3 };
   const entries = rows.filter(row => row.active && !row.linked && !isGeneratedBasicAction(row.item) && (!row.spell || row.prepared))
-    .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0));
+    .sort((a, b) => order[a.group] - order[b.group] || (a.level ?? 0) - (b.level ?? 0))
+    .map(row => ({ ...row, searchName: row.name.normalize('NFKC').toLowerCase() }));
   const actions = el('section', 'pw-sheet-actions');
   const header = el('header');
   const title = el('h3', '', '行动与施法');
   const filters = el('div', 'pw-sheet-action-filters');
+  const search = el('input', 'pw-sheet-action-search');
+  search.type = 'search';
+  search.placeholder = '搜索名称';
+  search.setAttribute('aria-label', '搜索行动与施法名称');
+  search.value = state.query;
   const list = el('ul', 'pw-sheet-action-list');
   const renderRows = () => {
-    const visible = filterRows(entries, { tab: state.filter, mode: 'economy' });
+    const terms = state.query.normalize('NFKC').toLowerCase().match(/\S+/gu) ?? [];
+    const visible = filterRows(entries, { tab: state.filter, mode: 'economy' })
+      .filter(row => terms.every(term => row.searchName.includes(term)));
     list.replaceChildren();
     for (const row of visible) {
       const entry = el('li');
@@ -136,7 +144,16 @@ function renderDetails(app, details, rows, resources) {
       }
       list.append(entry);
     }
-    if (!visible.length) list.append(el('li', 'pw-sheet-action-empty', '暂无可用项目'));
+    if (!visible.length) list.append(el('li', 'pw-sheet-action-empty', terms.length ? '未找到匹配的名称' : '暂无可用项目'));
+  };
+  search.oninput = () => {
+    state.query = search.value;
+    renderRows();
+  };
+  // The native sheet submits its actor form on change.
+  search.onchange = event => event.stopPropagation();
+  search.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
   };
   for (const [value, label] of actionFilters) {
     const filter = el('button', '', label);
@@ -150,7 +167,7 @@ function renderDetails(app, details, rows, resources) {
     filters.append(filter);
   }
   header.append(title, filters);
-  actions.append(header, list);
+  actions.append(header, search, list);
   renderRows();
   let column = right.querySelector('.pw-sheet-detail-column');
   if (!column) {

@@ -128,6 +128,11 @@ try {
         </section>
       </form>`);
       const sheet = document.querySelector('#pw-test-sheet');
+      sheet.addEventListener('submit', event => {
+        event.preventDefault();
+        fixture.calls.push({ name: 'sheet.submit' });
+      });
+      sheet.addEventListener('change', () => fixture.calls.push({ name: 'sheet.change' }));
       sheet.addEventListener('click', event => {
         if (event.target.matches('.saving-throw.full[data-action="roll"]')) {
           sheet.dataset.lastSave = event.target.closest('[data-ability]').dataset.ability;
@@ -145,7 +150,8 @@ try {
         id: 'charge', activation: { type: 'action' }, uses: { value: 2, max: 3 },
         consumption: { targets: [{ type: 'activityUses' }] }
       }] } };
-      const sword = { id: 'sword', name: '长剑', type: 'weapon', system: { equipped: true, activities: [{ type: 'attack', activation: { type: 'action' } }] }, use() {} };
+      const sword = { id: 'sword', name: '长剑 Longsword, Pact Weapon', type: 'weapon',
+        system: { equipped: true, activities: [{ type: 'attack', activation: { type: 'action' } }] }, use() {} };
       const reaction = { id: 'ward', name: '防护结界', type: 'feat', system: { activities: [{ activation: { type: 'reaction' },
         consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, async use() {
         uses.value--;
@@ -242,6 +248,23 @@ try {
     assert.deepEqual(await sheet.locator('.pw-sheet-exhaustion button').evaluateAll(nodes => nodes.map(node => node.dataset.n)), ['1', '2']);
     assert(await sheet.locator('.stats .pips').first().isHidden());
     const actionPane = sheet.locator('.pw-sheet-actions');
+    const actionSearch = actionPane.getByRole('searchbox', { name: '搜索行动与施法名称' });
+    const actionNames = actionPane.locator('.pw-sheet-action-name');
+    await actionSearch.fill(' ＰＡＣＴ   长剑 long ');
+    assert.deepEqual(await actionNames.allTextContents(), ['长剑 Longsword, Pact Weapon']);
+    await actionSearch.press('Enter');
+    await actionSearch.dispatchEvent('change', { bubbles: true });
+    assert.equal((await calls('sheet.submit')).length, 0);
+    assert.equal((await calls('sheet.change')).length, 0);
+    await actionPane.getByRole('button', { name: '反应', exact: true }).click();
+    assert(await actionPane.getByText('未找到匹配的名称', { exact: true }).isVisible());
+    await actionSearch.fill('护结');
+    assert.deepEqual(await actionNames.allTextContents(), ['防护结界']);
+    await actionSearch.fill('反应');
+    assert.equal(await actionNames.count(), 0);
+    await actionSearch.clear();
+    assert.deepEqual(await actionNames.allTextContents(), ['防护结界']);
+    await actionPane.getByRole('button', { name: '全部', exact: true }).click();
     const concentrationPanel = sheet.locator('.pw-sheet-detail-column > filigree-box.saves');
     const saveRows = concentrationPanel.locator('li[data-ability]');
     assert.deepEqual(await saveRows.evaluateAll(nodes => nodes.map(node => node.dataset.ability)),
@@ -312,8 +335,11 @@ try {
     assert.equal(await sheet.locator('.death-saves .death-save').getAttribute('data-type'), 'deathSave');
     await actionPane.getByRole('button', { name: '反应', exact: true }).click();
     assert(await actionPane.getByRole('button', { name: '攻击 长剑' }).isHidden());
+    await actionSearch.fill('护结');
     await actionPane.getByRole('button', { name: '使用 防护结界' }).click();
     await resources.getByText('1/3', { exact: true }).waitFor();
+    assert.equal(await actionSearch.inputValue(), '护结');
+    assert.deepEqual(await actionNames.allTextContents(), ['防护结界']);
     assert.equal(await skillStats.count(), 1);
     assert.equal(await skillStats.locator('dd').last().textContent(), '17');
     assert.equal(await concentrationSave.count(), 1);
@@ -337,7 +363,7 @@ try {
     assert(await studioLevelUp.isVisible());
     assert(await originateLevelUp.isVisible());
     await sheet.evaluate(node => node.remove());
-    passed(viewport, '人物卡资源筛选、七项原生豁免、详情分类样式、模组升级入口及权限');
+    passed(viewport, '人物卡行动名称搜索、资源、原生豁免、模组升级入口及权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);

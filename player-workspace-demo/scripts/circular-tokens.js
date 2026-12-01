@@ -62,7 +62,8 @@ export class CircularTokens {
       const mask = mesh.addChild(new Graphics());
       const ring = token.addChild(new Graphics());
       ring.eventMode = 'none';
-      ring.zIndex = -1;
+      // Foundry redraws the token mesh with ERASE blending before drawing its foreground border.
+      ring.zIndex = Infinity;
       view = { mesh, mask, ring, border, borderRenderable: border.renderable };
       this.#tokens.set(token, view);
       mesh.mask = mask;

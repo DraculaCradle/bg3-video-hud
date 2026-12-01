@@ -34,10 +34,13 @@ test('circular token artwork follows native scale, visibility and owner color, t
   });
   token.position.set(25, 35);
   token.mesh.position.set(85, 75);
+  token.voidMesh = token.addChild({ zIndex: 0 });
+  token.detectionFilterMesh = token.addChild({ zIndex: 0 });
   const canvas = { ready: true, tokens: { placeables: [token] } };
   const circles = new CircularTokens(game);
   circles.setActive(true, canvas);
-  const [ring] = token.children;
+  const ring = token.children.at(-1);
+  assert(ring.zIndex > token.voidMesh.zIndex && ring.zIndex > token.detectionFilterMesh.zIndex);
   const mask = token.mesh.mask;
   assert.equal(mask.circles[0].radius, 40);
   assert.deepEqual([mask.scale.x, mask.scale.y], [-0.5, 0.25]);
@@ -49,7 +52,7 @@ test('circular token artwork follows native scale, visibility and owner color, t
   token.border.visible = true;
   token.mesh.visible = false;
   circles.refresh(token);
-  assert.equal(token.children.length, 1);
+  assert.equal(token.children.length, 3);
   assert.equal(ring.visible, false);
   assert.deepEqual(ring.circles.at(-1), { x: 0, y: 0, radius: 36.5, width: 7, color: '#33cc77' });
 

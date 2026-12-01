@@ -81,6 +81,263 @@ try {
     }));
     await page.goto(url);
     await loaded();
+    await page.evaluate(async () => {
+      const abilitySaves = [['str', '力量', '+3'], ['dex', '敏捷', '+2'], ['con', '体质', '+1'],
+        ['int', '智力', '−1'], ['wis', '感知', '+0'], ['cha', '魅力', '−1']];
+      document.body.insertAdjacentHTML('beforeend', `<form id="pw-test-sheet" class="dnd5e2 sheet actor character" style="position:fixed;top:40px;left:240px;z-index:1000;width:800px;height:calc(100vh - 80px);display:flex;flex-direction:column">
+        <section class="window-content" style="flex:1;min-height:0">
+          <header class="sheet-header"><div class="left"><div class="document-name">测试人物</div></div><div class="right">
+            <div class="level-badge">1</div><div>
+              <div class="sheet-header-buttons">
+                <button type="button" class="gold-button" data-action="rest" data-type="short" aria-label="短休"></button>
+                <button type="button" class="gold-button" data-action="rest" data-type="long" aria-label="长休"></button>
+              </div>
+              <div class="xp-label">280 / 300</div><div class="xp-bar" style="--bar-percentage:93%"></div>
+            </div>
+          </div></header>
+          <div class="sheet-body"><div class="main-content">
+            <div class="sidebar"><div class="favorites">常用</div><div class="card"><div class="stats"><div class="top">
+              <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="1">1</button></div>
+              <div class="ac-badge">10</div>
+              <div class="pips" data-prop="system.attributes.exhaustion"><button type="button" data-action="togglePip" data-n="2">2</button></div>
+            </div></div><div class="death-tray open"><div class="death-saves"><button type="button" class="death-save" data-action="roll" data-type="deathSave">死亡豁免</button></div></div></div></div>
+            <div class="tab-body"><section class="tab active" data-tab="details">
+              <div class="left">
+                <filigree-box class="skills"><h3><i></i><span>技能</span></h3><ul>
+                  <li><a class="name">奥秘</a><div class="bonus">+2</div></li>
+                  <li><a class="name">察觉</a><div class="bonus">+1</div></li>
+                </ul></filigree-box>
+                <filigree-box class="tools"><h3><i></i><span>工具</span></h3><ul>
+                  <li><a class="name">书法工具 Calligrapher's Supplies</a><div class="bonus">+2</div></li>
+                </ul></filigree-box>
+              </div>
+              <div class="right"><div class="top"><filigree-box class="saves"><h3>豁免检定</h3>
+                <ul>${abilitySaves.map(([key, label, bonus]) => `<li data-ability="${key}">
+                  <a class="name saving-throw full rollable" data-action="roll" data-type="ability">${label}</a>
+                  <div class="bonus">${bonus}</div></li>`).join('')}<li class="concentration" data-ability="concentration">
+                <a class="name saving-throw full rollable" data-action="roll" data-type="ability">专注</a><div class="bonus">+2</div></li></ul></filigree-box>
+                <div class="pills-lg"><div class="pill-lg texture race" data-action="showDocument"><div class="name"><span class="title">龙裔</span><span class="subtitle">中型</span></div></div>
+                  <div class="pill-lg texture background" data-action="showDocument"><div class="name"><span class="title">侍僧</span></div></div></div>
+                </div><div class="pills-group">黑暗视觉 60</div></div>
+            </section></div>
+          </div></div>
+          <section class="ability-scores"><div class="rows"><div class="bottom"><div class="ability-score" data-ability="str">
+            <a class="label rollable" data-action="roll">力量</a><div class="mod">+1</div><div class="score">12</div>
+          </div></div></div></section>
+          <nav class="tabs tabs-right"><a class="item active" aria-label="详情"> </a><a class="item" aria-label="所持物"> </a></nav>
+        </section>
+      </form>`);
+      const sheet = document.querySelector('#pw-test-sheet');
+      sheet.addEventListener('click', event => {
+        if (event.target.matches('.saving-throw.full[data-action="roll"]')) {
+          sheet.dataset.lastSave = event.target.closest('[data-ability]').dataset.ability;
+        }
+      });
+      const uses = { value: 2, max: 3 };
+      const pool = { id: 'charges', name: '引导神力', type: 'feat', system: { uses } };
+      const itemCounter = (id, name, type) => ({ id, name, type, system: { uses: { value: 1, max: 4 } } });
+      const wand = itemCounter('wand', '魔杖充能', 'equipment');
+      wand.system.activities = [{ activation: { type: 'action' }, consumption: { targets: [{ type: 'itemUses' }] } }];
+      wand.use = () => fixture.calls.push({ name: 'item.wand' });
+      const staff = itemCounter('staff', '法杖充能', 'weapon');
+      const potion = itemCounter('potion', '治疗药剂', 'consumable');
+      const wonder = { id: 'wonder', type: 'equipment', name: '奇物能力', system: { activities: [{
+        id: 'charge', activation: { type: 'action' }, uses: { value: 2, max: 3 },
+        consumption: { targets: [{ type: 'activityUses' }] }
+      }] } };
+      const sword = { id: 'sword', name: '长剑', type: 'weapon', system: { equipped: true, activities: [{ type: 'attack', activation: { type: 'action' } }] }, use() {} };
+      const reaction = { id: 'ward', name: '防护结界', type: 'feat', system: { activities: [{ activation: { type: 'reaction' },
+        consumption: { targets: [{ type: 'itemUses', target: 'charges' }] } }] }, async use() {
+        uses.value--;
+        app.document.system.skills.prc.passive = 17;
+        await app.renderFixture();
+      } };
+      const basicActions = [['dash', '冲刺'], ['disengage', '撤离'], ['hide', '躲藏'], ['ready', 'Ready'], ['search', 'Search']]
+        .map(([key, name], index) => ({ id: 'basic-' + key, name, type: 'feat',
+          flags: index < 4 ? { 'dnd5e-combat': { basicAction: key } } : {},
+          system: { identifier: index === 4 ? 'dnd5e-combat-' + key : undefined, activities: [{ activation: { type: 'action' } }] } }));
+      const extraFeatures = Array.from({ length: 24 }, (_, index) => ({ id: 'feature-' + index,
+        name: index === 0 ? '灵巧动作' : `额外能力 ${index}`, type: 'feat',
+        system: { activities: [{ activation: { type: 'bonus' } }] }, use() {} }));
+      const actor = { system: { attributes: { prof: 2 }, skills: { prc: { passive: 16 } },
+        resources: { focus: { label: '角色资源', value: 1, max: 2 } }, spells: { spell1: { value: 2, max: 4 } } },
+        items: [pool, sword, reaction, wand, staff, potion, wonder, ...basicActions, ...extraFeatures], testUserPermission: () => true };
+      const options = { document: actor, isEditable: true, element: sheet };
+      const native = new dnd5e.applications.actor.CharacterActorSheet(options);
+      await native.renderFixture();
+      sheet.dataset.nativeStyled = String(getComputedStyle(sheet.querySelector('.favorites')).display === 'none');
+      sheet.dataset.nativePanels = String(sheet.querySelectorAll('.pw-sheet-actions').length);
+      sheet.querySelector('.saves li[data-ability="str"] .saving-throw').addEventListener('click', () =>
+        fixture.calls.push({ name: 'save.native-listener' }));
+      // Simulate an add-on that checks the exact constructor name (Actor Studio).
+      Hooks.on('renderActorSheetV2', sheetApp => {
+        if (sheetApp.element !== sheet || !sheetApp.isEditable || sheetApp.constructor.name !== 'CharacterActorSheet') return;
+        const restGroup = sheet.querySelector('.sheet-header-buttons');
+        if (restGroup.querySelector('.level-up')) return;
+        restGroup.insertAdjacentHTML('beforeend', '<button type="button" class="config-button gold-button level-up" aria-label="Actor Studio 升级">Actor Studio 升级</button>');
+        restGroup.querySelector('.level-up').onclick = () => fixture.calls.push({ name: 'actor-studio.level-up' });
+      });
+      // Exercise a stricter integration that matches the original constructor by identity.
+      Hooks.on('renderCharacterActorSheet', sheetApp => {
+        if (sheetApp.element !== sheet || !sheetApp.isEditable) return;
+        fixture.calls.push({ name: 'character-sheet.render' });
+        if (sheetApp.constructor !== dnd5e.applications.actor.CharacterActorSheet) return;
+        const right = sheet.querySelector('.sheet-header > .right');
+        if (right.querySelector('.originate-level-up')) return;
+        right.insertAdjacentHTML('beforeend', '<div><button type="button" class="originate-level-up">Originate 升级</button></div>');
+        right.querySelector('.originate-level-up').onclick = () => fixture.calls.push({ name: 'originate.level-up' });
+      });
+      const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
+      const app = new registeredSheet(options);
+      fixture.workspaceSheet = app;
+      await app.renderFixture();
+    });
+    const choices = await page.evaluate(() => [...fixture.actorSheetChoices].map(([id, option]) => [id, option.makeDefault,
+      option.types ?? [], option.cls.prototype instanceof dnd5e.applications.actor.CharacterActorSheet]));
+    assert.deepEqual(choices, [
+      ['dnd5e.CharacterActorSheet', true, [], false],
+      ['player-workspace-demo.WorkspaceCharacterSheet', false, ['character'], true]
+    ]);
+    const sheet = page.locator('#pw-test-sheet');
+    const skillStats = sheet.locator('.pw-sheet-skill-stats');
+    assert.equal(await skillStats.count(), 1);
+    assert.deepEqual(await skillStats.locator('div').evaluateAll(entries => entries.map(entry => [
+      entry.querySelector('dt').textContent, entry.querySelector('dd').textContent
+    ])), [['熟练加值', '+2'], ['被动察觉', '16']]);
+    const skillStatsBounds = await skillStats.boundingBox();
+    const skillsHeading = await sheet.getByRole('heading', { name: '技能', exact: true }).boundingBox();
+    assert(skillStatsBounds.y + skillStatsBounds.height <= skillsHeading.y);
+    assert.equal(await sheet.getAttribute('data-native-styled'), 'false');
+    assert.equal(await sheet.getAttribute('data-native-panels'), '0');
+    assert.equal((await calls('character-sheet.render')).length, 1);
+    const sheetHeader = sheet.locator('.sheet-header');
+    const xp = await sheetHeader.locator('.xp-bar').boundingBox();
+    const shortRest = await sheetHeader.getByRole('button', { name: '短休' }).boundingBox();
+    const longRest = await sheetHeader.getByRole('button', { name: '长休' }).boundingBox();
+    const nativeLevelUp = sheetHeader.getByRole('button', { name: '升级', exact: true });
+    const studioLevelUp = sheetHeader.getByRole('button', { name: 'Actor Studio 升级', exact: true });
+    const originateLevelUp = sheetHeader.getByRole('button', { name: 'Originate 升级', exact: true });
+    assert(xp.width > 0 && xp.x + xp.width <= shortRest.x);
+    assert(shortRest.x + shortRest.width <= longRest.x);
+    assert.equal(await nativeLevelUp.count(), 0);
+    assert(longRest.x + longRest.width <= (await studioLevelUp.boundingBox()).x);
+    assert.equal(await studioLevelUp.evaluate(node => getComputedStyle(node, '::after').content), 'none');
+    await studioLevelUp.click();
+    assert(await originateLevelUp.isVisible());
+    await originateLevelUp.click();
+    assert.equal((await calls('actor-studio.level-up')).length, 1);
+    assert.equal((await calls('originate.level-up')).length, 1);
+    assert.equal(await page.evaluate(() => Object.getPrototypeOf(fixture.workspaceSheet)
+      === dnd5e.applications.actor.CharacterActorSheet.prototype), true);
+    const sheetTabs = sheet.locator('nav');
+    const firstLabel = await sheetTabs.locator('.item').first().boundingBox();
+    const secondLabel = await sheetTabs.locator('.item').last().boundingBox();
+    assert.equal(firstLabel.y, secondLabel.y);
+    assert(secondLabel.x >= firstLabel.x + firstLabel.width);
+    assert.equal(await sheetTabs.evaluate(node => node.offsetWidth), 0);
+    assert.equal(await sheet.locator('.pw-sheet-pool').count(), 1);
+    await sheet.getByRole('img', { name: '1环 2/4' }).waitFor();
+    assert.equal(await sheet.locator('.pw-sheet-orb.available').count(), 2);
+    assert.equal(await sheet.locator('.ability-scores .saving-throw').count(), 0);
+    assert.deepEqual(await sheet.locator('.pw-sheet-exhaustion button').evaluateAll(nodes => nodes.map(node => node.dataset.n)), ['1', '2']);
+    assert(await sheet.locator('.stats .pips').first().isHidden());
+    const actionPane = sheet.locator('.pw-sheet-actions');
+    const concentrationPanel = sheet.locator('.pw-sheet-detail-column > filigree-box.saves');
+    const saveRows = concentrationPanel.locator('li[data-ability]');
+    assert.deepEqual(await saveRows.evaluateAll(nodes => nodes.map(node => node.dataset.ability)),
+      ['str', 'dex', 'con', 'int', 'wis', 'cha', 'concentration']);
+    assert.equal(await sheet.locator('.saves').count(), 1);
+    for (const row of await saveRows.all()) {
+      const save = row.locator('.saving-throw');
+      assert.equal(await save.getAttribute('data-type'), 'ability');
+      await save.click();
+      assert.equal(await sheet.getAttribute('data-last-save'), await row.getAttribute('data-ability'));
+    }
+    assert.equal((await calls('save.native-listener')).length, 1);
+    const concentrationSave = concentrationPanel.getByText('专注', { exact: true });
+    assert(await concentrationPanel.getByRole('heading', { name: '豁免检定' }).isVisible());
+    assert(await concentrationSave.isVisible());
+    assert.equal(await concentrationSave.evaluate(node => getComputedStyle(node).textAlign), 'start');
+    const sectionStyle = await sheet.locator('.tab[data-tab="details"]').evaluate(pane =>
+      ['.skills', '.tools', '.saves', '.pw-sheet-actions'].map(selector => {
+        const section = pane.querySelector(selector);
+        const heading = section.querySelector('h3');
+        const row = section.querySelector('li');
+        const style = getComputedStyle(heading);
+        const item = getComputedStyle(row);
+        const name = getComputedStyle(row.querySelector('.name, .pw-sheet-action-name'));
+        return [style.fontFamily, style.fontSize, style.fontWeight, style.color, style.paddingInlineStart,
+          item.paddingBlockStart, item.paddingInlineStart, item.borderTopStyle, item.borderTopWidth,
+          item.borderTopColor, name.fontFamily, name.fontSize, name.fontWeight];
+      }));
+    assert.deepEqual(sectionStyle[0].slice(1, 3), ['14px', '600']);
+    assert.deepEqual(sectionStyle[0].slice(5, 9), ['6px', '3px', 'solid', '1px']);
+    for (const style of sectionStyle.slice(1)) assert.deepEqual(style, sectionStyle[0]);
+    const concentrationBox = await concentrationPanel.boundingBox();
+    const actionHeading = await actionPane.getByRole('heading', { name: '行动与施法' }).boundingBox();
+    assert(concentrationBox.y + concentrationBox.height <= actionHeading.y);
+    assert.equal(await concentrationSave.getAttribute('data-type'), 'ability');
+    await concentrationSave.click();
+    assert.equal(await sheet.getAttribute('data-last-save'), 'concentration');
+    const resources = sheet.locator('.pw-sheet-resources');
+    assert(await sheet.locator('.favorites').isHidden());
+    assert.match(await actionPane.innerText(), /灵巧动作/);
+    assert.doesNotMatch(await actionPane.innerText(), /冲刺|撤离|躲藏|Ready|Search/);
+    const originName = sheet.locator('.pill-lg.race');
+    assert.deepEqual(await sheet.locator('.pills-lg').evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.borderTopWidth, style.backgroundColor];
+    }), ['0px', 'rgba(0, 0, 0, 0)']);
+    assert.equal(await originName.evaluate(node => getComputedStyle(node, '::before').content), '"种族"');
+    assert.match(await originName.evaluate(node => getComputedStyle(node.querySelector('.subtitle'), '::before').content), /体形/);
+    assert.equal(await originName.getAttribute('data-action'), 'showDocument');
+    const actionList = actionPane.locator('.pw-sheet-action-list');
+    assert(await actionList.evaluate(node => node.clientHeight > 400 && node.clientHeight === node.scrollHeight && getComputedStyle(node).overflowY === 'visible'));
+    await actionList.locator('li').last().scrollIntoViewIfNeeded();
+    assert(await sheet.locator('.window-content').evaluate(node => node.scrollTop > 0));
+    await sheet.locator('.window-content').evaluate(node => { node.scrollTop = 0; });
+    assert.match(await resources.innerText(), /引导神力\s*2\/3/);
+    assert.match(await resources.innerText(), /角色资源\s*1\/2/);
+    assert.doesNotMatch(await resources.innerText(), /魔杖充能|法杖充能|治疗药剂|奇物能力/);
+    assert.equal(await resources.locator('.pw-sheet-charges .available').count(), 3);
+    await actionPane.getByRole('button', { name: '使用 魔杖充能', exact: true }).click();
+    assert.equal((await calls('item.wand')).length, 1);
+    const columns = await sheet.locator('.tab[data-tab="details"]').evaluate(element => {
+      const bounds = selector => element.querySelector(selector).getBoundingClientRect();
+      return [bounds('.pills-lg').bottom <= bounds('.skills').top,
+        bounds('.tools').bottom <= bounds('.pw-sheet-traits').top,
+        bounds('.skills').right <= bounds('.pw-sheet-actions').left];
+    });
+    assert.deepEqual(columns, [true, true, true]);
+    assert.equal(await sheet.locator('.death-saves .death-save').getAttribute('data-type'), 'deathSave');
+    await actionPane.getByRole('button', { name: '反应', exact: true }).click();
+    assert(await actionPane.getByRole('button', { name: '攻击 长剑' }).isHidden());
+    await actionPane.getByRole('button', { name: '使用 防护结界' }).click();
+    await resources.getByText('1/3', { exact: true }).waitFor();
+    assert.equal(await skillStats.count(), 1);
+    assert.equal(await skillStats.locator('dd').last().textContent(), '17');
+    assert.equal(await concentrationSave.count(), 1);
+    assert.equal(await actionPane.getByRole('button', { name: '反应', exact: true }).getAttribute('aria-pressed'), 'true');
+    await sheet.evaluate(async () => {
+      const actor = { system: { spells: { spell1: { value: 2, max: 4 } } }, testUserPermission: () => false };
+      Object.assign(fixture.workspaceSheet, { document: actor, isEditable: false });
+      await fixture.workspaceSheet.renderFixture();
+    });
+    assert.equal(await sheet.locator('.pw-sheet-glance').count(), 0);
+    assert.equal(await actionPane.count(), 0);
+    assert.equal(await resources.count(), 0);
+    assert.equal(await skillStats.count(), 0);
+    assert.equal(await nativeLevelUp.count(), 0);
+    await sheet.evaluate(async node => {
+      node.querySelector('.sheet-header-buttons').remove();
+      fixture.workspaceSheet.isEditable = true;
+      await fixture.workspaceSheet.renderFixture();
+    });
+    assert.equal(await nativeLevelUp.count(), 0);
+    assert(await studioLevelUp.isVisible());
+    assert(await originateLevelUp.isVisible());
+    await sheet.evaluate(node => node.remove());
+    passed(viewport, '人物卡资源筛选、七项原生豁免、详情分类样式、模组升级入口及权限');
     const activeHostChrome = await hostChrome();
     const panelBorder = () => page.locator('#sidebar-content').evaluate(panel => {
       const style = getComputedStyle(panel);
@@ -561,10 +818,15 @@ try {
       if (i !== pages - 1) await key('next').click();
     }
     assert.equal(visibleIds.size, spells);
+    const expectedSpellOrder = await page.evaluate(() => [...fixture.mage.items.values()]
+      .filter(item => /^spell-\d+$/.test(item.id))
+      .sort((a, b) => a.system.level - b.system.level || a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id))
+      .map(item => 'tile:' + item.id));
+    assert.deepEqual([...visibleIds], expectedSpellOrder, 'Spell levels and same-level names stay ordered across page boundaries');
     assert(await key('next').isDisabled());
     await hud.locator('.pw-tile').first().press('PageUp');
     assert.equal(await key('next').isEnabled(), true);
-    passed(viewport, '八个分类、随内容调整行动栏宽度、动态分页遍历 ' + spells + ' 个法术');
+    passed(viewport, '八个分类、随内容调整行动栏宽度、按环级和名称分页遍历 ' + spells + ' 个法术');
 
     await page.locator('#left-toggle').click();
     await mapIcon(page.locator('#left-toggle'), 'panel-left-close');

@@ -383,6 +383,31 @@ messages.set('private-example', {
   id: 'private-example', type: 'attack', title: '不可显示的私人攻击', speaker, isContentVisible: false, visible: false
 });
 globalThis.Hooks = { once: (name, handler) => hook(name, handler, true), on: hook, callAll: emit };
+globalThis.Actor = class Actor { static documentName = 'Actor'; };
+class ActorSheetV2 extends EventTarget {
+  constructor(options) {
+    super();
+    Object.assign(this, options);
+  }
+  static *inheritanceChain() {
+    for (let cls = this; cls !== ActorSheetV2; cls = Object.getPrototypeOf(cls)) yield cls;
+    yield ActorSheetV2;
+  }
+  async _onRender() {}
+  async renderFixture() {
+    await this._onRender();
+    this.dispatchEvent(new Event('render'));
+    for (const cls of this.constructor.inheritanceChain()) emit('render' + cls.name, this, this.element);
+  }
+}
+class CharacterActorSheet extends ActorSheetV2 {}
+const actorSheetChoices = new Map([['dnd5e.CharacterActorSheet', { cls: CharacterActorSheet, makeDefault: true }]]);
+globalThis.dnd5e = { applications: { actor: { CharacterActorSheet } } };
+globalThis.foundry = { applications: { apps: { DocumentSheetConfig: {
+  registerSheet(documentClass, scope, cls, options) {
+    if (documentClass.documentName === 'Actor') actorSheetChoices.set(`${scope}.${cls.name}`, { cls, ...options });
+  }
+} } } };
 globalThis.canvas = { ready: true, scene: { id: 'fixture' }, clientCoordinatesFromCanvas: point => point, async animatePan(position) {
   calls.push({ name: 'animatePan', position });
 }, tokens: {
@@ -443,6 +468,16 @@ canvas.scene = scenes.get('fixture');
 canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
   user, modules: new Map([['player-workspace-demo', {}]]), combat: params.get('exploration') === '1' ? null : combat,
+  settings: {
+    entries: new Map(),
+    register(scope, key, options) { this.entries.set(`${scope}.${key}`, { ...options, value: options.default }); },
+    get(scope, key) { return this.entries.get(`${scope}.${key}`)?.value; },
+    set(scope, key, value) {
+      const entry = this.entries.get(`${scope}.${key}`);
+      entry.value = value;
+      entry.onChange?.(value);
+    }
+  },
   messages, version: '14.370', system: { id: 'dnd5e', version: systemVersion },
   world: { id: 'fixture' }, users: [
     user, { id: 'fixture-gm', isGM: true, active: true, color: '#9567c6' },
@@ -600,7 +635,7 @@ if (dasMode) {
   });
 }
 globalThis.fixture = {
-  calls, warnings, dialogs, mage, familiar, guard, ally, cleric, tokens, combat, emit,
+  calls, warnings, dialogs, mage, familiar, guard, ally, cleric, tokens, combat, emit, actorSheetChoices,
   setPartySize(size) {
     const members = [mage, ally];
     while (members.length < size) {

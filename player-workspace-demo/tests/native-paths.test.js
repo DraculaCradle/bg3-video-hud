@@ -58,6 +58,13 @@ test('shared passive resource pool and its consuming activity remain separate ro
   assert.equal(action.resourceCount, '2/5 次');
   assert.equal(action.rawKind, 'none');
   assert.equal(action.timing, 'hit');
+  const staff = { id: 'staff', name: '法杖充能', type: 'equipment', system: { uses: { spent: 2, max: 5 } } };
+  const hiddenPool = { ...staff, id: 'hidden', isHidden: true };
+  const withEquipment = { ...actor, items: [...actor.items, staff, hiddenPool] };
+  const sheetResources = resourceRows(withEquipment, rows, { includeAllItems: true });
+  assert.deepEqual(sheetResources.pools.map(({ id, count }) => [id, count.remaining, count.max]), [
+    ['pool:dice', 2, 5], ['pool:staff', 3, 5]
+  ]);
 });
 
 test('recharge uses current native recharge API and refuses a stale cooldown', async () => {

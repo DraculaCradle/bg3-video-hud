@@ -834,7 +834,17 @@ body.pw-workspace-theme:not(.dnd5e-flag-high-contrast)
         min-width: 0;
         color: var(--pw-parchment);
         font: 600 12px var(--pw-display);
+      }
+      & :is(.name, .pw-sheet-action-name) {
         overflow-wrap: anywhere;
+      }
+      & > .bonus {
+        flex: 0 0 auto;
+        inline-size: auto;
+        min-inline-size: 4ch;
+        white-space: nowrap;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
       }
       & :is(.passive, .pw-sheet-action-facts, .pw-sheet-action-empty) {
         color: var(--pw-muted);

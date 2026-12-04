@@ -1,0 +1,960 @@
+{
+  "chromium": "156.0.8078.79",
+  "environment": "Chromium with mock Foundry fixture",
+  "dnd5eFixture": "6.1.2",
+  "results": [
+    {
+      "viewport": "1280×720",
+      "spells": 120,
+      "categoryCounts": {
+        "Weapons": 2,
+        "Spells": 120,
+        "Features": 4,
+        "Resources": 2,
+        "Utility": 11,
+        "Checks": 33,
+        "Items": 1,
+        "linked": 0
+      },
+      "ordinary": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 872,
+          "height": 116,
+          "right": 888,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 900,
+          "y": 16,
+          "width": 364,
+          "height": 688,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 482.5,
+          "height": 74,
+          "right": 713.5,
+          "bottom": 697
+        },
+        "library": null,
+        "total": 2,
+        "identitySummaryFits": true,
+        "pages": 1,
+        "pageSize": 9,
+        "tiles": 2,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "empty": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 872,
+          "height": 116,
+          "right": 888,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 900,
+          "y": 16,
+          "width": 364,
+          "height": 688,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 482.5,
+          "height": 74,
+          "right": 713.5,
+          "bottom": 697
+        },
+        "library": null,
+        "total": 0,
+        "identitySummaryFits": true,
+        "pages": 1,
+        "pageSize": 9,
+        "tiles": 0,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "expanded": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 872,
+          "height": 116,
+          "right": 888,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 163,
+          "height": 102,
+          "right": 175,
+          "bottom": 162
+        },
+        "right": {
+          "x": 900,
+          "y": 16,
+          "width": 364,
+          "height": 688,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 454.5,
+          "height": 74,
+          "right": 685.5,
+          "bottom": 697
+        },
+        "library": null,
+        "total": 120,
+        "identitySummaryFits": true,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "collapsed": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 896,
+          "height": 116,
+          "right": 912,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 163,
+          "height": 102,
+          "right": 175,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1222,
+          "y": 16,
+          "width": 58,
+          "height": 688,
+          "right": 1280,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 478.5,
+          "height": 74,
+          "right": 709.5,
+          "bottom": 697
+        },
+        "library": null,
+        "total": 120,
+        "identitySummaryFits": true,
+        "pages": 14,
+        "pageSize": 9,
+        "tiles": 3,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "libraryView": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 872,
+          "height": 116,
+          "right": 888,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 900,
+          "y": 16,
+          "width": 364,
+          "height": 688,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 454.5,
+          "height": 74,
+          "right": 685.5,
+          "bottom": 697
+        },
+        "library": {
+          "x": 108,
+          "y": 165,
+          "width": 640,
+          "height": 410,
+          "right": 748,
+          "bottom": 575
+        },
+        "total": 120,
+        "identitySummaryFits": true,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "capture": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 872,
+          "height": 116,
+          "right": 888,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 900,
+          "y": 16,
+          "width": 364,
+          "height": 688,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 454.5,
+          "height": 74,
+          "right": 685.5,
+          "bottom": 697
+        },
+        "library": null,
+        "total": 120,
+        "identitySummaryFits": true,
+        "pages": 15,
+        "pageSize": 8,
+        "tiles": 8,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "dasView": {
+        "viewport": [
+          1280,
+          720
+        ],
+        "scrollWidth": 1280,
+        "dock": {
+          "x": 16,
+          "y": 587,
+          "width": 872,
+          "height": 116,
+          "right": 888,
+          "bottom": 703
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 900,
+          "y": 16,
+          "width": 364,
+          "height": 688,
+          "right": 1264,
+          "bottom": 704
+        },
+        "lane": {
+          "x": 231,
+          "y": 623,
+          "width": 482.5,
+          "height": 74,
+          "right": 713.5,
+          "bottom": 697
+        },
+        "library": null,
+        "total": 5,
+        "identitySummaryFits": true,
+        "pages": 1,
+        "pageSize": 9,
+        "tiles": 5,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "compactLibrary": {
+        "height": 352.75,
+        "maxGap": 0,
+        "rows": 4,
+        "clientHeight": 194,
+        "scrollHeight": 194
+      },
+      "scaledLayout": {
+        "deviceScaleFactor": 1.5,
+        "viewport": [
+          853,
+          480
+        ],
+        "nameFits": true,
+        "libraryFits": true
+      },
+      "sidebarEdges": {
+        "expandedGaps": [
+          16,
+          16,
+          16
+        ],
+        "collapsedPanel": 1280,
+        "collapsedGaps": [
+          16,
+          12,
+          16
+        ]
+      },
+      "sceneLayout": {
+        "trigger": {
+          "x": 16,
+          "y": 12,
+          "width": 348,
+          "height": 44,
+          "top": 12,
+          "right": 364,
+          "bottom": 56,
+          "left": 16
+        },
+        "levels": {
+          "x": 376,
+          "y": 12,
+          "width": 225.84375,
+          "height": 44,
+          "top": 12,
+          "right": 601.84375,
+          "bottom": 56,
+          "left": 376
+        },
+        "borderlessTrigger": true,
+        "nameEllipsized": true,
+        "caretFits": true
+      },
+      "toolbar": {
+        "full": [
+          {
+            "height": 516.53125,
+            "bottom": 576.53125,
+            "scrollHeight": 515,
+            "clientHeight": 515,
+            "scrollTop": 0,
+            "lastBottom": 570.53125,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 547.53125,
+            "bottom": 607.53125,
+            "scrollHeight": 546,
+            "clientHeight": 546,
+            "scrollTop": 0,
+            "lastBottom": 601.53125,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "short": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 515,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 570.53125,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 546,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 601.53125,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "scrolled": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 515,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 570.53125,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 546,
+            "clientHeight": 322,
+            "scrollTop": 224,
+            "lastBottom": 377.53125,
+            "scrollbarWidth": "thin"
+          }
+        ]
+      }
+    },
+    {
+      "viewport": "1920×1080",
+      "spells": 200,
+      "categoryCounts": {
+        "Weapons": 2,
+        "Spells": 200,
+        "Features": 4,
+        "Resources": 2,
+        "Utility": 11,
+        "Checks": 33,
+        "Items": 1,
+        "linked": 0
+      },
+      "ordinary": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 911.921875,
+          "height": 116,
+          "right": 927.921875,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1540,
+          "y": 16,
+          "width": 364,
+          "height": 1048,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 522.421875,
+          "height": 74,
+          "right": 753.421875,
+          "bottom": 1057
+        },
+        "library": null,
+        "total": 2,
+        "identitySummaryFits": true,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 2,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "empty": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 886.921875,
+          "height": 116,
+          "right": 902.921875,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1540,
+          "y": 16,
+          "width": 364,
+          "height": 1048,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 497.421875,
+          "height": 74,
+          "right": 728.421875,
+          "bottom": 1057
+        },
+        "library": null,
+        "total": 0,
+        "identitySummaryFits": true,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 0,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "expanded": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 1512,
+          "height": 116,
+          "right": 1528,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 163,
+          "height": 102,
+          "right": 175,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1540,
+          "y": 16,
+          "width": 364,
+          "height": 1048,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 1094.5,
+          "height": 74,
+          "right": 1325.5,
+          "bottom": 1057
+        },
+        "library": null,
+        "total": 200,
+        "identitySummaryFits": true,
+        "pages": 12,
+        "pageSize": 18,
+        "tiles": 18,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "collapsed": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 1536,
+          "height": 116,
+          "right": 1552,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 163,
+          "height": 102,
+          "right": 175,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1862,
+          "y": 16,
+          "width": 58,
+          "height": 1048,
+          "right": 1920,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 1118.5,
+          "height": 74,
+          "right": 1349.5,
+          "bottom": 1057
+        },
+        "library": null,
+        "total": 200,
+        "identitySummaryFits": true,
+        "pages": 11,
+        "pageSize": 19,
+        "tiles": 10,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "libraryView": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 1512,
+          "height": 116,
+          "right": 1528,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1540,
+          "y": 16,
+          "width": 364,
+          "height": 1048,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 1094.5,
+          "height": 74,
+          "right": 1325.5,
+          "bottom": 1057
+        },
+        "library": {
+          "x": 108,
+          "y": 525,
+          "width": 640,
+          "height": 410,
+          "right": 748,
+          "bottom": 935
+        },
+        "total": 200,
+        "identitySummaryFits": true,
+        "pages": 12,
+        "pageSize": 18,
+        "tiles": 18,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "capture": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 1512,
+          "height": 116,
+          "right": 1528,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1540,
+          "y": 16,
+          "width": 364,
+          "height": 1048,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 1094.5,
+          "height": 74,
+          "right": 1325.5,
+          "bottom": 1057
+        },
+        "library": {
+          "x": 108,
+          "y": 525,
+          "width": 640,
+          "height": 410,
+          "right": 748,
+          "bottom": 935
+        },
+        "total": 200,
+        "identitySummaryFits": true,
+        "pages": 12,
+        "pageSize": 18,
+        "tiles": 18,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "dasView": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scrollWidth": 1920,
+        "dock": {
+          "x": 16,
+          "y": 947,
+          "width": 911.921875,
+          "height": 116,
+          "right": 927.921875,
+          "bottom": 1063
+        },
+        "left": {
+          "x": 12,
+          "y": 60,
+          "width": 84,
+          "height": 102,
+          "right": 96,
+          "bottom": 162
+        },
+        "right": {
+          "x": 1540,
+          "y": 16,
+          "width": 364,
+          "height": 1048,
+          "right": 1904,
+          "bottom": 1064
+        },
+        "lane": {
+          "x": 231,
+          "y": 983,
+          "width": 522.421875,
+          "height": 74,
+          "right": 753.421875,
+          "bottom": 1057
+        },
+        "library": null,
+        "total": 5,
+        "identitySummaryFits": true,
+        "pages": 1,
+        "pageSize": 8,
+        "tiles": 5,
+        "singleRow": true,
+        "tilesFit": true,
+        "mapHit": "board"
+      },
+      "compactLibrary": {
+        "height": 352.75,
+        "maxGap": 0,
+        "rows": 4,
+        "clientHeight": 194,
+        "scrollHeight": 194
+      },
+      "scaledLayout": {
+        "deviceScaleFactor": 1.5,
+        "viewport": [
+          1280,
+          720
+        ],
+        "nameFits": true,
+        "libraryFits": true
+      },
+      "sidebarEdges": {
+        "expandedGaps": [
+          16,
+          16,
+          16
+        ],
+        "collapsedPanel": 1920,
+        "collapsedGaps": [
+          16,
+          12,
+          16
+        ]
+      },
+      "sceneLayout": {
+        "trigger": {
+          "x": 16,
+          "y": 12,
+          "width": 348,
+          "height": 44,
+          "top": 12,
+          "right": 364,
+          "bottom": 56,
+          "left": 16
+        },
+        "levels": {
+          "x": 376,
+          "y": 12,
+          "width": 225.84375,
+          "height": 44,
+          "top": 12,
+          "right": 601.84375,
+          "bottom": 56,
+          "left": 376
+        },
+        "borderlessTrigger": true,
+        "nameEllipsized": true,
+        "caretFits": true
+      },
+      "toolbar": {
+        "full": [
+          {
+            "height": 516.53125,
+            "bottom": 576.53125,
+            "scrollHeight": 515,
+            "clientHeight": 515,
+            "scrollTop": 0,
+            "lastBottom": 570.53125,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 547.53125,
+            "bottom": 607.53125,
+            "scrollHeight": 546,
+            "clientHeight": 546,
+            "scrollTop": 0,
+            "lastBottom": 601.53125,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "short": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 515,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 570.53125,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 546,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 601.53125,
+            "scrollbarWidth": "thin"
+          }
+        ],
+        "scrolled": [
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 515,
+            "clientHeight": 322,
+            "scrollTop": 0,
+            "lastBottom": 570.53125,
+            "scrollbarWidth": "thin"
+          },
+          {
+            "height": 324,
+            "bottom": 384,
+            "scrollHeight": 546,
+            "clientHeight": 322,
+            "scrollTop": 224,
+            "lastBottom": 377.53125,
+            "scrollbarWidth": "thin"
+          }
+        ]
+      }
+    }
+  ]
+}

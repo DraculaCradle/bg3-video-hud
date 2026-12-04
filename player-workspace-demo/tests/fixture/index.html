@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>战术工作台 Demo · Chromium 测试场景</title>
+<link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="/styles/workspace.css">
+<link rel="stylesheet" href="./fixture.css">
+<link rel="stylesheet" href="/styles/foundry-theme.css">
+<link rel="stylesheet" href="/styles/scene-control-icons.css">
+<link rel="stylesheet" href="/styles/party.css">
+<link rel="stylesheet" href="/styles/sidebar-icons.css">
+<link rel="stylesheet" href="/styles/actor-sheet.css">
+</head>
+<body class="foundry-host">
+<div id="board" aria-label="雨后修道院测试地图"></div>
+<nav id="scene-navigation" aria-label="场景导航">
+  <button id="scene-navigation-expand" type="button" data-action="toggleExpand" aria-label="展开场景列表" aria-expanded="false"><i class="fa-solid fa-chevron-down"></i></button>
+  <ul id="scene-navigation-viewed" class="scene-navigation-menu">
+    <li class="scene active view" data-action="viewScene" data-scene-id="fixture" tabindex="0">
+      <span class="scene-name">雨后修道院</span><i class="fa-solid fa-eye" aria-hidden="true"></i>
+    </li>
+  </ul>
+  <ul id="scene-navigation-inactive" class="scene-navigation-menu">
+    <li class="scene" data-action="viewScene" data-scene-id="undercrypt" tabindex="0"><span class="scene-name">地下圣骸厅</span></li>
+  </ul>
+</nav>
+<nav id="scene-controls" class="faded-ui" aria-label="模拟地图工具">
+  <menu id="scene-controls-controls">
+    <li><button id="left-toggle" type="button" data-action="toggleControls" aria-label="展开左栏"><i class="fa-solid fa-bars"></i></button></li>
+    <li><button class="ui-control layer" type="button" data-action="control" data-control="tokens" aria-pressed="true"><i class="fa-solid fa-user"></i><span>指示物</span></button></li>
+    <li><button class="ui-control layer" type="button" data-action="control" data-control="tiles" aria-pressed="false"><i class="fa-solid fa-layer-group"></i><span>图层</span></button></li>
+  </menu>
+  <menu id="scene-controls-tools">
+    <li><button class="ui-control tool" type="button" data-action="tool" data-tool="ruler" aria-label="测距" aria-pressed="false"><div><i class="fa-solid fa-ruler"></i></div><span>测距</span></button></li>
+    <li><button class="ui-control tool fa-solid fa-bullseye" type="button" data-action="tool" data-tool="target" aria-label="目标" aria-pressed="false"><span>目标</span></button></li>
+  </menu>
+</nav>
+<div id="ui-right">
+<aside id="sidebar" aria-label="模拟 Foundry 侧边栏">
+  <nav id="sidebar-tabs" class="faded-ui">
+    <menu>
+      <li><button class="ui-control active" type="button" aria-label="聊天" data-tab="chat"><i class="fa-solid fa-comment"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="战斗" data-tab="combat"><i class="fa-solid fa-crosshairs"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="场景目录" data-tab="scenes"><i class="fa-solid fa-map"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="放置物" data-tab="placeables"><i class="fa-solid fa-puzzle-piece"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="角色目录" data-tab="actors"><i class="fa-solid fa-users"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="物品目录" data-tab="items"><i class="fa-solid fa-briefcase"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="日志笔记" data-tab="journal"><i class="fa-solid fa-book-open"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="随机表" data-tab="tables"><i class="fa-solid fa-list"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="卡牌" data-tab="cards"><i class="fa-solid fa-clone"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="宏目录" data-tab="macros"><i class="fa-solid fa-code"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="播放列表" data-tab="playlists"><i class="fa-solid fa-music"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="合集包" data-tab="compendium"><i class="fa-solid fa-box-archive"></i></button></li>
+      <li><button class="ui-control" type="button" aria-label="设置" data-tab="settings"><i class="fa-solid fa-gear"></i></button></li>
+      <li><button id="right-toggle" class="ui-control" type="button" data-action="toggleState" aria-label="折叠右栏"><i class="fa-solid fa-angles-right"></i></button></li>
+    </menu>
+  </nav>
+  <div id="sidebar-content" class="expanded active-chat">
+    <section id="chat" class="tab sidebar-tab chat-sidebar">
+      <div class="chat-scroll">
+        <div class="chat-log">
+          <article class="chat-message">
+            <header class="message-header"><h4 class="message-sender">地下城主 GM</h4>
+              <div class="message-metadata"><time class="message-timestamp">21:04</time></div></header>
+            <div class="message-content"><p>暴雨刚歇，修道院中庭的青石板泛着湿冷的微光。古树阴影下，两尊石像守卫的眼眶燃起幽暗炭火。先攻已就绪，轮到璃安娜行动。</p></div>
+          </article>
+          <article class="chat-message" data-message-id="usage-example">
+            <header class="message-header"><h4 class="message-sender">璃安娜 · 银梧树守</h4></header>
+            <div class="message-content"><strong>火焰箭</strong>
+              <div class="dice-roll"><span class="dice-formula">1d20 + 9</span><strong class="dice-total">25</strong></div>
+              <p>戏法 · 塑能 · 120 尺射程，命中腐化石像守卫。</p>
+            </div>
+          </article>
+          <article class="chat-message whisper" data-message-id="attack-example">
+            <header class="message-header"><h4 class="message-sender">地下城主 GM</h4></header>
+            <div class="message-content"><strong>攻击掷骰</strong><small>原生聊天卡示例</small></div>
+          </article>
+        </div>
+      </div>
+      <form class="chat-form">
+        <button hidden type="button" class="jump-to-bottom">跳至最新消息</button>
+        <div id="chat-controls">
+          <div class="control-buttons">
+            <button class="ui-control" type="button" data-action="exportLog" aria-label="导出聊天"><i class="fa-solid fa-file-export"></i></button>
+            <button class="ui-control" type="button" data-action="flushLog" aria-label="清空聊天"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <div id="message-modes" class="split-button">
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="public" aria-label="公开掷骰" aria-pressed="true"><i class="fa-solid fa-globe"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="gm" aria-label="主持人掷骰" aria-pressed="false"><i class="fa-solid fa-user-secret"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="blind" aria-label="暗骰" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="self" aria-label="仅自己" aria-pressed="false"><i class="fa-solid fa-user"></i></button>
+            <button class="ui-control" type="button" data-action="messageMode" data-mode="ic" aria-label="角色扮演" aria-pressed="false"><i class="fa-solid fa-hat-wizard"></i></button>
+          </div>
+        </div>
+        <prose-mirror class="chat-input" id="chat-message">
+          <div class="menu-container"><menu>
+            <li><button type="button" data-action="format" class="ui-control" aria-label="格式">格式</button></li>
+            <li><button type="button" data-action="horizontal-rule" class="ui-control" aria-label="横线"><i class="fa-solid fa-minus"></i></button></li>
+            <li><button type="button" data-action="image" class="ui-control" aria-label="插入图片"><i class="fa-solid fa-image"></i></button></li>
+            <li><button type="button" data-action="link" class="ui-control" aria-label="链接"><i class="fa-solid fa-link"></i></button></li>
+            <li><button type="button" data-action="clear-formatting" class="ui-control" aria-label="清除格式"><i class="fa-solid fa-eraser"></i></button></li>
+            <li><button type="button" data-action="source-code" class="ui-control" aria-label="源代码"><i class="fa-solid fa-code"></i></button></li>
+          </menu></div>
+          <div class="editor-container"><div class="editor-content" role="textbox" aria-label="模拟聊天输入" contenteditable="true"></div></div>
+        </prose-mirror>
+      </form>
+    </section>
+    <section id="combat" class="tab sidebar-tab combat-sidebar" hidden>
+      <header class="combat-tracker-header">战斗遭遇</header>
+      <ol class="combat-tracker">
+        <li class="combatant" data-combatant-id="pending">
+          <img class="token-image" src="./portrait.webp" alt="">
+          <div class="token-name"><strong class="name">璃安娜</strong></div>
+          <div class="token-initiative"><button type="button" data-action="rollInitiative" aria-label="为璃安娜掷先攻"></button></div>
+        </li>
+        <li class="combatant active" data-combatant-id="rolled">
+          <img class="token-image" src="./portrait.webp" alt="">
+          <div class="token-name"><strong class="name">中庭石卫</strong></div>
+          <div class="token-initiative"><input type="number" value="17" aria-label="中庭石卫先攻"></div>
+        </li>
+        <li class="combatant" data-combatant-id="observer">
+          <img class="token-image" src="./portrait.webp" alt="">
+          <div class="token-name"><strong class="name">巡林盟友</strong></div>
+          <div class="token-initiative"></div>
+        </li>
+      </ol>
+    </section>
+    <section id="settings" class="tab sidebar-tab" hidden>
+      <h2>游戏设置</h2>
+      <button type="button" id="fixture-settings">配置设置</button>
+    </section>
+    <section id="scenes" class="tab sidebar-tab directory scenes-sidebar" hidden>
+      <header class="directory-header"><button type="button">创建场景</button><input type="search" placeholder="搜索场景"></header>
+      <ol class="directory-list">
+        <li class="directory-item entry scene active" data-entry-id="fixture">
+          <img src="./abbey.webp" alt=""><a class="entry-name" href="#">雨后修道院</a>
+        </li>
+        <li class="directory-item entry scene" data-entry-id="undercrypt"><a class="entry-name" href="#">地下圣骸厅</a></li>
+      </ol>
+    </section>
+    <section id="actors" class="tab sidebar-tab directory" hidden>
+      <header class="directory-header">
+        <div class="flexrow action-buttons">
+          <button type="button" data-action="createEntry"><i class="fa-solid fa-user" aria-hidden="true"></i><span>创建角色</span></button>
+          <button type="button" data-action="createFolder"><i class="fa-solid fa-folder" aria-hidden="true"></i><span>创建文件夹</span></button>
+          <button type="button" class="originate-create"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>创建角色 (Originate)</span></button>
+        </div>
+        <search><input type="search" placeholder="搜索角色"></search>
+      </header>
+    </section>
+  </div>
+</aside>
+</div>
+<aside id="chat-notifications" class="faded-ui" aria-label="模拟浮动聊天">
+  <div class="overflow" hidden>
+    <ol class="chat-log">
+      <li class="chat-message message" data-message-id="floating-example">
+        <header class="message-header"><h4 class="message-sender">Gamemaster</h4></header>
+        <div class="message-content"><p>24额外</p></div>
+      </li>
+    </ol>
+  </div>
+</aside>
+<div id="players" aria-label="模拟原生玩家列表">
+  <span class="player" data-user-id="fixture-user">玩家 · 璃安娜</span>
+  <span class="player" data-user-id="fixture-gm">主持人 · 灯火</span>
+</div>
+<div id="hotbar" aria-label="模拟原生快捷栏">1　2　3　4　5　6　7　8　9　0</div>
+<script type="module" src="./fixture.js"></script>
+</body>
+</html>

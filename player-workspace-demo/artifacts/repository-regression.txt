@@ -1,0 +1,642 @@
+
+> bg3-video-hud@0.1.25 check
+> node tools/check.mjs
+
+Manifest and 56 JavaScript files validated.
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> bg3-video-hud@0.1.25 test
+> node --test --test-isolation=none tests/*.test.js
+
+✔ item use preserves receiver/event and returns official result without local consumption (71.823176ms)
+✔ canceled official use returns no fabricated success and never retries another workflow (0.313329ms)
+✔ system error is propagated with no fallback or manual mutation (4.550029ms)
+✔ ownership is checked at action time, including revoked permission (3.364928ms)
+✔ deleted, foreign and unsupported items produce actionable errors (0.353796ms)
+✔ explicit activity delegates to current embedded activity only (1.64635ms)
+✔ rest delegates to official methods and preserves dialogs/cancellation (1.687919ms)
+✔ D&D5e 6.1 antimagic blocks a magical activity without consuming an action or resource (0.415877ms)
+✔ join handoff closes only its anonymous connection without emitting a document or auth event (3.177984ms)
+✔ authenticated, replaced, foreign-world or non-join clients are never disconnected (4.886793ms)
+✔ handoff refuses credential continuation when transport close is unconfirmed or context changes (25.860367ms)
+✔ native client uses full Chromium headless without arbitrary launch overrides (0.369617ms)
+✔ full Chromium retains the verified route policy and rejects unsupported routes (1.264669ms)
+✔ Foundry Chromium gate rejects the previous browser and unknown versions (0.553685ms)
+✔ Foundry Chromium gate accepts the minimum and newer pinned browsers (1.05959ms)
+✔ client inspection emits exactly one native clock read and exports only interface fingerprints (73.602845ms)
+✔ unexpected acknowledgement data and timeouts stay sanitized and never retry (46.147327ms)
+✔ foreign users and context changes block inspection without a document or status retry (12.764731ms)
+✔ CDP status correlation ignores unrelated frames and never exports payloads or socket IDs (271.176351ms)
+✔ control observer rejects other origins, lookalike paths and frames from unregistered sockets (16.220292ms)
+✔ client routes use only a fixed DNS rule and reject arbitrary hosts or browser arguments (42.806969ms)
+✔ loopback proof requires the canonical HTTPS origin, join path and an actual loopback peer on 443 (0.539377ms)
+✔ unverified local endpoints and TLS failures are rejected before a credential or account control is touched (0.541151ms)
+✔ local-route asset proofs fetch through the browser with redirects disabled and export only a hash (6.665686ms)
+✔ Foundry 14.370 accepts D&D5e 6.1.1 and prior supported stable versions (8.133475ms)
+✔ unsupported Foundry or system versions keep the native interface (0.210606ms)
+✔ formula previews support arithmetic and dice means without evaluating code or rolling dice (1.792109ms)
+✔ hit probability respects natural ones, criticals, advantage/disadvantage and unknown data (1.022578ms)
+✔ preview never exposes target AC-derived probabilities without OBSERVER permission (13.941632ms)
+✔ free casting sources encode native charges and short/long-rest recovery instead of a custom debit (1.908477ms)
+✔ invalid source quantities, recovery keys and wrong-actor edits are rejected without writes (10.367049ms)
+✔ source editor creates only an explicit marked native item and updates only owned managed fields (1.207032ms)
+✔ native free-cast options link native consumption exactly once; depleted or disabled sources fail (6.769368ms)
+✔ a selected free source replaces only the original personal charges and preserves material costs (4.334923ms)
+✔ canonical rays allocate repeats across range targets and use the native resource workflow once (66.955261ms)
+✔ a normal single-target attack coordinates native attack and damage after one activation (0.698881ms)
+✔ context loss while the final damage roll is open stops completion feedback without another native use (0.95171ms)
+✔ native scaled-clone preview is prepared once and never adds a second final-attribute preparation (0.362528ms)
+✔ native casting cancellation spends nothing and never creates a second use or rolls (0.661411ms)
+✔ cancelled ray stops remaining rolls while preserving a single native resource debit (5.426885ms)
+✔ native final upcast level changes the actual ray count without charging another slot (0.773817ms)
+✔ revocation between native attack and damage prevents additional calls without reusing the resource workflow (6.683596ms)
+✔ native misses skip damage and damage errors never trigger a second spell use (9.093685ms)
+✔ native attack mode and ammunition choices reach damage; an error retains its actual sequence position (0.979858ms)
+✔ extra attacks are explicit options; arbitrary multi-target data is not guessed to be multiple rays (35.831797ms)
+✔ turn ledger counts observed successful native uses, deduplicates and resets without document writes (0.730936ms)
+✔ magic missile distributes native single-dart damage with one resource use and no attack roll (2.776978ms)
+✔ enabled automation receives selected weapon targets once and retains ownership of subsequent rolls (9.144448ms)
+✔ portrait combines active native temporary effects and conditions once, excluding disabled/suppressed effects without mutation (4.678048ms)
+✔ native temporary collection is authoritative; fallback excludes passive effects but keeps distinct buffs sharing an icon (0.417545ms)
+✔ shows registered statuses and the current token overlay while ignoring two unresolved status IDs (0.444406ms)
+✔ passive and unidentifiable effects do not create portrait badges (5.491423ms)
+✔ ring overflow retains all names in a reachable badge and circular slots never overlap or leave the portrait bounds (11.782675ms)
+✔ the whole neighboring arc is centred over the portrait for odd, even and overflowing condition counts (1.740544ms)
+✔ SRD imports create two owned linked tokens without moving the existing token (4.769145ms)
+✔ a partial native import is recoverable using only the unique fixture marker (0.966568ms)
+✔ a partial token creation is cleaned without deleting existing scene contents (1.341877ms)
+✔ absence of an active scene creates and removes only a marked temporary scene (1.428895ms)
+✔ foreign token references block cleanup before any deletion (1.656205ms)
+✔ invalid saved users are rejected before deleting marked fixtures (1.3604ms)
+✔ cleanup is idempotent after an interrupted already-completed deletion (1.321488ms)
+✔ a different world or a non-test session prevents all fixture writes (1.512946ms)
+✔ missing rulebook packs fail without creating homemade replacement actors (2.946366ms)
+✔ a stalled source index times out before importing or mutating world documents (1.483213ms)
+✔ standard SRD monsters are selected before unrelated advanced hero profiles (0.913507ms)
+✔ an interruption after the first token deletion resumes only the marked cleanup (46.072172ms)
+✔ a completed deletion can restore saved layouts and clear a retained snapshot (15.048199ms)
+✔ unexplained missing fixture actors never discard an existing recovery snapshot (1.608118ms)
+✔ a foreign-world fixture journal cannot delete any current-world documents (1.163663ms)
+✔ normal recovery restores the actor snapshot before removing temporary documents (29.803403ms)
+✔ recovery-only removes a partial import without creating replacement documents (11.46607ms)
+✔ recovery-only preserves an unmarked actor snapshot when token metadata is missing (29.566438ms)
+✔ release acceptance rejects older installed versions and sanitizes non-version metadata (0.762733ms)
+✔ shared-instance guard permits only the exact world and test-account session set (0.203801ms)
+✔ a different world id or title is explicitly skipped (0.434011ms)
+✔ a non-test active user, disconnect or mismatched identity blocks deployment (0.136088ms)
+✔ missing discovery, wrong versions and disabled modules require a maintenance window (0.392565ms)
+✔ standalone safety retains system/version checks without requiring optional HUD modules (0.766488ms)
+✔ another active world is rejected before entering either account credential (0.290686ms)
+✔ Player1 submits its intentionally empty password, while GM still requires a Secret (0.42925ms)
+✔ an unconfirmed anonymous handoff stops before entering credentials and hides page errors (0.334471ms)
+✔ a missing V14 login form reports a controlled reason before entering credentials (0.262532ms)
+✔ the public world ID mismatch is reported before credentials and is never adopted (0.450402ms)
+✔ authentication or world initialization failure reports no password or page error (0.890936ms)
+✔ an already-active GM option is reported without submitting a login or kicking it (0.370522ms)
+✔ closing a test context logs out only its own authenticated account (0.894544ms)
+✔ native logout waits for navigation then verifies release after closing all authenticated sockets (0.422038ms)
+✔ unconfirmed native logout blocks a passing report while still closing our context (0.279646ms)
+✔ an account that remains active after our sockets close is never evicted (0.34823ms)
+✔ a logout failure preserves the original world/version guard failure for diagnosis (1.92243ms)
+✔ GM test pages receive a new cache key instead of reusing preflight module assets (1.99447ms)
+✔ four combat groups default to active entries while passive inventory is discoverable in editing (11.490347ms)
+✔ explicitly unequipped weapons default to hidden but remain editable (0.7961ms)
+✔ character records never enter combat groups or edit mode, including pinned and ordered legacy entries (0.454062ms)
+✔ only active granted feats remain visible and filtering never guesses from translated names (0.218424ms)
+✔ native free actions, reactions, linked spells and depleted active items remain while ammo and helpers are excluded (0.666068ms)
+✔ automatic widths reserve full icon columns and give the crowded category most space (0.552184ms)
+✔ a header minimum reserves pact filter space without changing counts, uniform tiles or the fixed total (0.222622ms)
+✔ three or more items reserve at least two columns even beside a much larger category or in a narrow budget (0.618803ms)
+✔ fixed total width is entirely whole square slots, including sparse actors and uneven screenshot counts (0.554651ms)
+✔ automatic layout keeps its full width for sparse, empty or crowded actors and rejects invalid geometry (0.36068ms)
+✔ only explicit new manual sizing overrides automatic layout; legacy ratios and unrelated preferences survive reads (0.638167ms)
+✔ custom order wins over system sort and does not mutate actor items (0.190007ms)
+✔ native hidden items and inactive dependent copies stay out of display and editing without document changes (0.882672ms)
+✔ cached cast spells follow native displayInSpellbook rather than hiding every cache or merging same-name sources (0.302431ms)
+✔ hidden/pinned/level filters compose and edit mode exposes every item (0.445361ms)
+✔ action filters recognize all activities, not only the first (0.458844ms)
+✔ reorder handles missing IDs, deduplicates and moves relative to target (0.424321ms)
+✔ malformed stored preferences are safely normalized (0.205948ms)
+✔ actor selection respects player ownership, GM permissions and missing canvas (0.461772ms)
+✔ HP/AC/resources tolerate missing attributes and preserve zero (0.222535ms)
+✔ slot pools display depleted regular slots and pact slots separately (0.287674ms)
+✔ pact-only pools preserve depleted and unknown counts without adding normal spell levels or mutating slots (0.441603ms)
+✔ spell tabs include known high-level spells even without slots (0.169327ms)
+✔ limited uses read modern spent and legacy value without consumption (0.155226ms)
+✔ explicit shown preferences expose default-passive entries without exposing records, native hidden documents or caches (0.667551ms)
+✔ preparation follows each spell method and source class, preserving cantrips, always, innate and independent known casting (0.710284ms)
+✔ legacy preparation and per-item native prepared states refresh visibility without changing spell source or resources (0.710368ms)
+✔ spells always ascend from cantrips to level nine, with stable custom order within each level and other item positions unchanged (0.898102ms)
+✔ layouts are isolated by user and full actor UUID including synthetic tokens (1.079046ms)
+✔ writes leave upstream flags, sibling actors and actor documents untouched (0.390839ms)
+✔ rapid edits serialize and survive a new store instance (0.414398ms)
+✔ a rejected flag write is reported and does not poison later saves (0.925539ms)
+✔ explicit display overrides persist per user and synthetic actor without changing other layouts (2.565817ms)
+✔ prepared weapon attack with blank target type requires one token; self, areas and enchantment retain precedence (0.396034ms)
+✔ blank-type weapon waits for map selection before native use; cancellation consumes nothing (6.567069ms)
+✔ column resizing retains unaffected column, positive minimum and user layout data (0.420414ms)
+✔ end turn invokes native combat only for matching owned current actor/token (0.329188ms)
+✔ reaction resource choice links one native source without changing owned spell or decrementing charges (0.637112ms)
+✔ reaction cancellation, stale context and depleted sources stop use before changing consumption (0.608399ms)
+✔ reaction hook ignores ordinary uses, other spells, other actors and foreign UUIDs (0.723293ms)
+✔ source deletion is limited to the owned marked source; foreign item/spell and revoked permission rejected (0.300728ms)
+✔ SRD magic missile allocates level+2 native single-dart damage rolls without an attack roll (0.6316ms)
+✔ save estimate uses failure probability without attack natural-one/twenty rules and respects privacy (0.319171ms)
+✔ automated helper activities are excluded from the manual chooser without hiding native public activities (0.4215ms)
+✔ live reporter excludes credentials, errors and attachments and never passes an unexecuted suite (197.512444ms)
+✔ source inspection sends only a scoped read and never returns document content (38.848475ms)
+✔ a foreign active session prevents source inspection before any query (0.534218ms)
+✔ wire callback shape is observed without interpreting or exposing an error-first payload (6.810596ms)
+✔ target plans read prepared data, separating self, single, multi, unlimited and native area (0.375098ms)
+✔ selection uses token centres, includes boundaries and works in reverse drag directions (0.740928ms)
+✔ hidden, fog-hidden, nonrendered, foreign-scene and other-floor tokens are excluded even for GM (0.417827ms)
+✔ native area is placed once; exact-use hook selects visible covered targets before native rolls (0.889039ms)
+✔ cancelled or rejected native area workflows never fabricate targets and always remove scoped hook (1.019646ms)
+✔ actor or scene changes prevent native subsequent rolls without closing native dialogs or redirecting the old use (1.076918ms)
+✔ area chat update errors are reported without retrying or consuming a second time (0.475261ms)
+✔ last-use consumption or automatic item deletion does not suppress area target selection (0.230345ms)
+✔ native activity chooser cancellation is respected before any selection or use (0.173241ms)
+✔ permission revoked while native activity chooser is open prevents the selected activity (1.842516ms)
+✔ changed scene or foreign activity result is rejected after native activity choice (1.942816ms)
+✔ native completion after cancellation stops subsequent actions and never replaces new-context targets (0.992215ms)
+✔ missing or foreign-scene area templates stop subsequent native rolls without fabricating a refund (0.282525ms)
+✔ empty area clears stale targets; revoked ownership prevents any area selection and subsequent roll (2.000468ms)
+ℹ tests 153
+ℹ suites 0
+ℹ pass 153
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1863.202537
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> bg3-video-hud@0.1.25 test:deploy
+> python3 -m unittest discover -s tests -p 'test_deploy.py' -v
+
+test_atomic_install_failure_restores_previous_module (test_deploy.DeploymentTests.test_atomic_install_failure_restores_previous_module) ... ok
+test_backup_failure_never_replaces_existing_module (test_deploy.DeploymentTests.test_backup_failure_never_replaces_existing_module) ... ok
+test_checksum_is_verified_before_any_write (test_deploy.DeploymentTests.test_checksum_is_verified_before_any_write) ... ok
+test_cli_accepts_data_directory_environment_variable_and_spaces (test_deploy.DeploymentTests.test_cli_accepts_data_directory_environment_variable_and_spaces) ... ok
+test_concurrent_deployment_is_rejected (test_deploy.DeploymentTests.test_concurrent_deployment_is_rejected) ... ok
+test_directory_permission_failure_leaves_original_intact (test_deploy.DeploymentTests.test_directory_permission_failure_leaves_original_intact) ... ok
+test_dry_run_creates_no_lock_stage_backup_or_target (test_deploy.DeploymentTests.test_dry_run_creates_no_lock_stage_backup_or_target) ... ok
+test_failed_first_install_removes_new_module (test_deploy.DeploymentTests.test_failed_first_install_removes_new_module) ... ok
+test_failed_rollback_retains_verified_backup_and_old_directory (test_deploy.DeploymentTests.test_failed_rollback_retains_verified_backup_and_old_directory) ... ok
+test_first_install_sets_readable_modes_and_leaves_neighbors_untouched (test_deploy.DeploymentTests.test_first_install_sets_readable_modes_and_leaves_neighbors_untouched) ... ok
+test_incomplete_frontend_or_wrong_manifest_does_not_replace_existing (test_deploy.DeploymentTests.test_incomplete_frontend_or_wrong_manifest_does_not_replace_existing) ... ok
+test_legacy_bg3_backup_can_be_verified_and_restored_after_standalone_upgrade (test_deploy.DeploymentTests.test_legacy_bg3_backup_can_be_verified_and_restored_after_standalone_upgrade) ... ok
+test_manual_rollback_backs_up_current_install_before_restoring (test_deploy.DeploymentTests.test_manual_rollback_backs_up_current_install_before_restoring) ... ok
+test_nested_backup_or_linked_target_is_rejected (test_deploy.DeploymentTests.test_nested_backup_or_linked_target_is_rejected) ... ok
+test_new_system_package_and_legacy_rollback_keep_version_checks (test_deploy.DeploymentTests.test_new_system_package_and_legacy_rollback_keep_version_checks) ... ok
+test_ownership_validation_requires_explicit_root_owner_for_first_install (test_deploy.DeploymentTests.test_ownership_validation_requires_explicit_root_owner_for_first_install) ... ok
+test_path_traversal_and_absolute_paths_are_rejected (test_deploy.DeploymentTests.test_path_traversal_and_absolute_paths_are_rejected) ... ok
+test_post_install_verification_failure_restores_exact_old_bytes (test_deploy.DeploymentTests.test_post_install_verification_failure_restores_exact_old_bytes) ... ok
+test_real_release_assets_checksums_and_frontend_deploy_together (test_deploy.DeploymentTests.test_real_release_assets_checksums_and_frontend_deploy_together) ... ok
+test_required_modules_cannot_be_silently_added_to_standalone_archive (test_deploy.DeploymentTests.test_required_modules_cannot_be_silently_added_to_standalone_archive) ... ok
+test_signal_after_old_directory_rename_rolls_back (test_deploy.DeploymentTests.test_signal_after_old_directory_rename_rolls_back) ... ok
+test_standalone_install_needs_no_bg3_modules (test_deploy.DeploymentTests.test_standalone_install_needs_no_bg3_modules) ... ok
+test_symlink_and_duplicate_archive_entries_are_rejected (test_deploy.DeploymentTests.test_symlink_and_duplicate_archive_entries_are_rejected) ... ok
+test_update_verifies_full_backup_and_preserves_ownership (test_deploy.DeploymentTests.test_update_verifies_full_backup_and_preserves_ownership) ... ok
+test_wrong_path_and_running_server_acknowledgment_fail_before_mutation (test_deploy.DeploymentTests.test_wrong_path_and_running_server_acknowledgment_fail_before_mutation) ... ok
+test_wrong_system_version_still_blocks_standalone_install (test_deploy.DeploymentTests.test_wrong_system_version_still_blocks_standalone_install) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 1.836s
+
+OK
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> bg3-video-hud@0.1.25 test:modstest-deploy
+> python3 -m unittest discover -s tests -p 'test_modstest_deploy.py' -v
+
+test_arbitrary_test_routes_are_rejected_without_echoing_the_value (test_modstest_deploy.ConfigurationPolicy.test_arbitrary_test_routes_are_rejected_without_echoing_the_value) ... ok
+test_client_inspection_needs_no_tokens_and_remains_read_only (test_modstest_deploy.ConfigurationPolicy.test_client_inspection_needs_no_tokens_and_remains_read_only) ... ok
+test_client_inspection_rejects_combined_write_recovery_or_document_modes (test_modstest_deploy.ConfigurationPolicy.test_client_inspection_rejects_combined_write_recovery_or_document_modes) ... ok
+test_deployment_forces_acceptance_modes_even_if_diagnostic_environment_is_inherited (test_modstest_deploy.ConfigurationPolicy.test_deployment_forces_acceptance_modes_even_if_diagnostic_environment_is_inherited) ... ok
+test_existing_instance_schema_preserves_both_disabled_gates (test_modstest_deploy.ConfigurationPolicy.test_existing_instance_schema_preserves_both_disabled_gates) ... ok
+test_file_deployment_cannot_take_over_pending_temporary_world_fixtures (test_modstest_deploy.ConfigurationPolicy.test_file_deployment_cannot_take_over_pending_temporary_world_fixtures) ... ok
+test_fixture_creation_requires_explicit_opt_in_and_does_not_reuse_existing_tokens (test_modstest_deploy.ConfigurationPolicy.test_fixture_creation_requires_explicit_opt_in_and_does_not_reuse_existing_tokens) ... ok
+test_old_instance_schema_is_not_silently_accepted (test_modstest_deploy.ConfigurationPolicy.test_old_instance_schema_is_not_silently_accepted) ... ok
+test_paths_cannot_point_at_other_modules_worlds_or_privileged_runner_state (test_modstest_deploy.ConfigurationPolicy.test_paths_cannot_point_at_other_modules_worlds_or_privileged_runner_state) ... ok
+test_read_only_source_inspection_suppresses_creation_and_recovery (test_modstest_deploy.ConfigurationPolicy.test_read_only_source_inspection_suppresses_creation_and_recovery) ... ok
+test_recovery_only_does_not_accept_malformed_provided_token_ids (test_modstest_deploy.ConfigurationPolicy.test_recovery_only_does_not_accept_malformed_provided_token_ids) ... ok
+test_recovery_only_needs_no_token_ids_and_overrides_creation (test_modstest_deploy.ConfigurationPolicy.test_recovery_only_needs_no_token_ids_and_overrides_creation) ... ok
+test_runner_owned_or_writable_configuration_is_rejected (test_modstest_deploy.ConfigurationPolicy.test_runner_owned_or_writable_configuration_is_rejected) ... ok
+test_test_routes_default_public_and_accept_only_fixed_loopback_option (test_modstest_deploy.ConfigurationPolicy.test_test_routes_default_public_and_accept_only_fixed_loopback_option) ... ok
+test_tests_only_metadata_does_not_require_deployment_enabled_or_player_secret (test_modstest_deploy.ConfigurationPolicy.test_tests_only_metadata_does_not_require_deployment_enabled_or_player_secret) ... ok
+test_tests_only_metadata_rejects_missing_or_duplicate_fixture_ids (test_modstest_deploy.ConfigurationPolicy.test_tests_only_metadata_rejects_missing_or_duplicate_fixture_ids) ... ok
+test_tests_only_metadata_rejects_snapshot_state_inside_checkout (test_modstest_deploy.ConfigurationPolicy.test_tests_only_metadata_rejects_snapshot_state_inside_checkout) ... ok
+test_timed_out_peer_cannot_supply_stale_reply_as_a_new_safety_check (test_modstest_deploy.ConfigurationPolicy.test_timed_out_peer_cannot_supply_stale_reply_as_a_new_safety_check) ... ok
+test_failed_fixture_cleanup_preserves_recovery_journal (test_modstest_deploy.GuardedWorkflow.test_failed_fixture_cleanup_preserves_recovery_journal) ... ok
+test_guard_denial_prevents_any_helper_call (test_modstest_deploy.GuardedWorkflow.test_guard_denial_prevents_any_helper_call) ... ok
+test_non_test_user_joining_mid_test_defers_all_further_file_writes (test_modstest_deploy.GuardedWorkflow.test_non_test_user_joining_mid_test_defers_all_further_file_writes) ... ok
+test_pass_keeps_guard_through_commit_without_service_commands (test_modstest_deploy.GuardedWorkflow.test_pass_keeps_guard_through_commit_without_service_commands) ... ok
+test_pending_recovery_is_guarded_and_does_not_start_another_deployment (test_modstest_deploy.GuardedWorkflow.test_pending_recovery_is_guarded_and_does_not_start_another_deployment) ... ok
+test_stale_registered_asset_list_needs_maintenance (test_modstest_deploy.GuardedWorkflow.test_stale_registered_asset_list_needs_maintenance) ... ok
+test_stale_server_manifest_needs_maintenance_before_preparing (test_modstest_deploy.GuardedWorkflow.test_stale_server_manifest_needs_maintenance_before_preparing) ... ok
+test_test_failure_rolls_back_and_cleans_up (test_modstest_deploy.GuardedWorkflow.test_test_failure_rolls_back_and_cleans_up) ... ok
+test_a_process_whose_owner_changed_is_not_read_or_reported (test_modstest_deploy.RunnerBrowserInventory.test_a_process_whose_owner_changed_is_not_read_or_reported) ... ok
+test_pinned_playwright_headless_shell_is_included_without_argument_leak (test_modstest_deploy.RunnerBrowserInventory.test_pinned_playwright_headless_shell_is_included_without_argument_leak) ... ok
+test_bad_checksum_rejected_before_staging (test_modstest_deploy.SharedInstanceFiles.test_bad_checksum_rejected_before_staging) ... ok
+test_commit_revalidates_backup_and_preserves_journal_if_corrupted (test_modstest_deploy.SharedInstanceFiles.test_commit_revalidates_backup_and_preserves_journal_if_corrupted) ... ok
+test_competing_lock_rejected (test_modstest_deploy.SharedInstanceFiles.test_competing_lock_rejected) ... ok
+test_corrupt_backup_blocks_rollback_and_retains_journal (test_modstest_deploy.SharedInstanceFiles.test_corrupt_backup_blocks_rollback_and_retains_journal) ... ok
+test_disabled_admin_gate_blocks_transaction (test_modstest_deploy.SharedInstanceFiles.test_disabled_admin_gate_blocks_transaction) ... ok
+test_hard_linked_file_is_rejected (test_modstest_deploy.SharedInstanceFiles.test_hard_linked_file_is_rejected) ... ok
+test_identical_content_activated_recovery_restores_original_inode (test_modstest_deploy.SharedInstanceFiles.test_identical_content_activated_recovery_restores_original_inode) ... ok
+test_identical_content_prepared_recovery_does_not_swap_original_inode (test_modstest_deploy.SharedInstanceFiles.test_identical_content_prepared_recovery_does_not_swap_original_inode) ... ok
+test_insufficient_space_rejected_before_backup (test_modstest_deploy.SharedInstanceFiles.test_insufficient_space_rejected_before_backup) ... ok
+test_interruption_between_exchange_and_journal_write_is_recoverable (test_modstest_deploy.SharedInstanceFiles.test_interruption_between_exchange_and_journal_write_is_recoverable) ... ok
+test_legacy_pending_transaction_can_restore_its_verified_backup (test_modstest_deploy.SharedInstanceFiles.test_legacy_pending_transaction_can_restore_its_verified_backup) ... ok
+test_legacy_to_standalone_manifest_change_still_requires_maintenance (test_modstest_deploy.SharedInstanceFiles.test_legacy_to_standalone_manifest_change_still_requires_maintenance) ... ok
+test_linked_target_rejected (test_modstest_deploy.SharedInstanceFiles.test_linked_target_rejected) ... ok
+test_manifest_or_version_change_needs_maintenance (test_modstest_deploy.SharedInstanceFiles.test_manifest_or_version_change_needs_maintenance) ... ok
+test_missing_installation_needs_maintenance (test_modstest_deploy.SharedInstanceFiles.test_missing_installation_needs_maintenance) ... ok
+test_pending_transaction_blocks_another_prepare (test_modstest_deploy.SharedInstanceFiles.test_pending_transaction_blocks_another_prepare) ... ok
+test_prepared_only_recovery_keeps_installation (test_modstest_deploy.SharedInstanceFiles.test_prepared_only_recovery_keeps_installation) ... ok
+test_real_atomic_exchange_commit_keeps_neighbors_and_verified_backup (test_modstest_deploy.SharedInstanceFiles.test_real_atomic_exchange_commit_keeps_neighbors_and_verified_backup) ... ok
+test_rollback_restores_bytes_directory_inode_and_mode (test_modstest_deploy.SharedInstanceFiles.test_rollback_restores_bytes_directory_inode_and_mode) ... ok
+test_target_edit_between_prepare_and_activate_is_rejected (test_modstest_deploy.SharedInstanceFiles.test_target_edit_between_prepare_and_activate_is_rejected) ... ok
+test_unknown_target_edit_is_never_overwritten_during_recovery (test_modstest_deploy.SharedInstanceFiles.test_unknown_target_edit_is_never_overwritten_during_recovery) ... ok
+test_unsafe_journal_path_cannot_escape_state (test_modstest_deploy.SharedInstanceFiles.test_unsafe_journal_path_cannot_escape_state) ... ok
+test_unsupported_atomic_exchange_does_not_replace_target (test_modstest_deploy.SharedInstanceFiles.test_unsupported_atomic_exchange_does_not_replace_target) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 1.243s
+
+OK
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+✔ DAS is optional, and Midi-QOL or upstream standby suppresses integration (2.518226ms)
+✔ movement and budget are read only for the selected owned token and never borrow a linked token movement (2.799788ms)
+✔ DAS targeting blocks overlapping launches and pending choices are scoped by actor and token (0.759616ms)
+✔ DAS content determines workflow without localized name matching, and works for passive entries (2.107982ms)
+✔ only an owned, visible DAS basic activity or the active GM path can execute a basic action (0.951639ms)
+✔ managed attack effects use the DAS workflow once and unknown manual effects use DAS native mode (3.688552ms)
+✔ unprepared ritual requires a live DAS full-mode verdict for the exact activity, and never sets consumption (2.388994ms)
+✔ the install manifest declares support for both requested dnd5e patch versions (215.687435ms)
+✔ ammunition counters follow the native weapon options and ignore hidden stock (0.548238ms)
+✔ an activity cannot bypass native visibility, ownership or manual eligibility (1.127214ms)
+✔ shared passive resource pool and its consuming activity remain separate rows (40.254706ms)
+✔ recharge uses current native recharge API and refuses a stale cooldown (0.775933ms)
+✔ checks use prepared native values and do not call actors without ownership (0.970725ms)
+✔ chat groups by native origin, handles incoming attacks, omits private and other-token records (0.663906ms)
+✔ native chat origin links older rolls and preserves independent usage records (0.291842ms)
+✔ old layout data and queued writes keep per-actor favorites and settings (5.27271ms)
+✔ party resources prefer the named native pools and use legacy counters only as a fallback (0.846058ms)
+✔ party placement avoids the toolbar and drawer with the full roster (0.440621ms)
+✔ party placement reduces to the handle in tight gaps and has no target when the map is covered (0.180946ms)
+✔ temporary HP stays separate from normal health (0.674319ms)
+✔ zero HP with temp HP is not shown as healed (0.203019ms)
+✔ large spell library, filters and independent action modes (5.467206ms)
+✔ owned actor item groups use real documents (0.616787ms)
+✔ action cost and attack-linked timing are independent classifications (0.372017ms)
+✔ item use preserves receiver/event and returns official result without local consumption (1.225262ms)
+✔ canceled official use returns no fabricated success and never retries another workflow (0.167612ms)
+✔ system error is propagated with no fallback or manual mutation (0.238171ms)
+✔ ownership is checked at action time, including revoked permission (0.287247ms)
+✔ deleted, foreign and unsupported items produce actionable errors (0.230183ms)
+✔ explicit activity delegates to current embedded activity only (0.359015ms)
+✔ rest delegates to official methods and preserves dialogs/cancellation (0.318963ms)
+✔ D&D5e 6.1 antimagic blocks a magical activity without consuming an action or resource (4.701624ms)
+✔ join handoff closes only its anonymous connection without emitting a document or auth event (0.634177ms)
+✔ authenticated, replaced, foreign-world or non-join clients are never disconnected (0.577184ms)
+✔ handoff refuses credential continuation when transport close is unconfirmed or context changes (42.61622ms)
+✔ native client uses full Chromium headless without arbitrary launch overrides (0.418275ms)
+✔ full Chromium retains the verified route policy and rejects unsupported routes (0.298116ms)
+✔ Foundry Chromium gate rejects the previous browser and unknown versions (4.914888ms)
+✔ Foundry Chromium gate accepts the minimum and newer pinned browsers (0.191114ms)
+✔ client inspection emits exactly one native clock read and exports only interface fingerprints (10.361975ms)
+✔ unexpected acknowledgement data and timeouts stay sanitized and never retry (37.747505ms)
+✔ foreign users and context changes block inspection without a document or status retry (2.228766ms)
+✔ CDP status correlation ignores unrelated frames and never exports payloads or socket IDs (2.166038ms)
+✔ control observer rejects other origins, lookalike paths and frames from unregistered sockets (1.229805ms)
+✔ client routes use only a fixed DNS rule and reject arbitrary hosts or browser arguments (0.468232ms)
+✔ loopback proof requires the canonical HTTPS origin, join path and an actual loopback peer on 443 (0.613825ms)
+✔ unverified local endpoints and TLS failures are rejected before a credential or account control is touched (0.948967ms)
+✔ local-route asset proofs fetch through the browser with redirects disabled and export only a hash (32.460266ms)
+✔ Foundry 14.370 accepts D&D5e 6.1.1 and prior supported stable versions (0.35298ms)
+✔ unsupported Foundry or system versions keep the native interface (0.310911ms)
+✔ formula previews support arithmetic and dice means without evaluating code or rolling dice (1.158573ms)
+✔ hit probability respects natural ones, criticals, advantage/disadvantage and unknown data (0.412503ms)
+✔ preview never exposes target AC-derived probabilities without OBSERVER permission (0.871536ms)
+✔ free casting sources encode native charges and short/long-rest recovery instead of a custom debit (0.871844ms)
+✔ invalid source quantities, recovery keys and wrong-actor edits are rejected without writes (0.953278ms)
+✔ source editor creates only an explicit marked native item and updates only owned managed fields (0.551924ms)
+✔ native free-cast options link native consumption exactly once; depleted or disabled sources fail (1.006978ms)
+✔ a selected free source replaces only the original personal charges and preserves material costs (0.440365ms)
+✔ canonical rays allocate repeats across range targets and use the native resource workflow once (6.743254ms)
+✔ a normal single-target attack coordinates native attack and damage after one activation (0.868872ms)
+✔ context loss while the final damage roll is open stops completion feedback without another native use (0.811344ms)
+✔ native scaled-clone preview is prepared once and never adds a second final-attribute preparation (0.323255ms)
+✔ native casting cancellation spends nothing and never creates a second use or rolls (0.579191ms)
+✔ cancelled ray stops remaining rolls while preserving a single native resource debit (0.763468ms)
+✔ native final upcast level changes the actual ray count without charging another slot (0.79235ms)
+✔ revocation between native attack and damage prevents additional calls without reusing the resource workflow (0.716906ms)
+✔ native misses skip damage and damage errors never trigger a second spell use (1.508759ms)
+✔ native attack mode and ammunition choices reach damage; an error retains its actual sequence position (1.038165ms)
+✔ extra attacks are explicit options; arbitrary multi-target data is not guessed to be multiple rays (0.511989ms)
+✔ turn ledger counts observed successful native uses, deduplicates and resets without document writes (0.519344ms)
+✔ magic missile distributes native single-dart damage with one resource use and no attack roll (0.815924ms)
+✔ enabled automation receives selected weapon targets once and retains ownership of subsequent rolls (0.788651ms)
+✔ portrait combines active native temporary effects and conditions once, excluding disabled/suppressed effects without mutation (1.601251ms)
+✔ native temporary collection is authoritative; fallback excludes passive effects but keeps distinct buffs sharing an icon (0.569705ms)
+✔ shows registered statuses and the current token overlay while ignoring two unresolved status IDs (0.553714ms)
+✔ passive and unidentifiable effects do not create portrait badges (0.76063ms)
+✔ ring overflow retains all names in a reachable badge and circular slots never overlap or leave the portrait bounds (0.774154ms)
+✔ the whole neighboring arc is centred over the portrait for odd, even and overflowing condition counts (0.754861ms)
+✔ SRD imports create two owned linked tokens without moving the existing token (7.73361ms)
+✔ a partial native import is recoverable using only the unique fixture marker (1.216736ms)
+✔ a partial token creation is cleaned without deleting existing scene contents (1.609965ms)
+✔ absence of an active scene creates and removes only a marked temporary scene (1.436141ms)
+✔ foreign token references block cleanup before any deletion (1.290528ms)
+✔ invalid saved users are rejected before deleting marked fixtures (1.131193ms)
+✔ cleanup is idempotent after an interrupted already-completed deletion (1.07357ms)
+✔ a different world or a non-test session prevents all fixture writes (0.551209ms)
+✔ missing rulebook packs fail without creating homemade replacement actors (0.78453ms)
+✔ a stalled source index times out before importing or mutating world documents (6.389506ms)
+✔ standard SRD monsters are selected before unrelated advanced hero profiles (33.331468ms)
+✔ an interruption after the first token deletion resumes only the marked cleanup (14.618919ms)
+✔ a completed deletion can restore saved layouts and clear a retained snapshot (7.987641ms)
+✔ unexplained missing fixture actors never discard an existing recovery snapshot (1.331884ms)
+✔ a foreign-world fixture journal cannot delete any current-world documents (2.465476ms)
+✔ normal recovery restores the actor snapshot before removing temporary documents (6.440745ms)
+✔ recovery-only removes a partial import without creating replacement documents (11.247175ms)
+✔ recovery-only preserves an unmarked actor snapshot when token metadata is missing (1.334106ms)
+✔ release acceptance rejects older installed versions and sanitizes non-version metadata (0.962713ms)
+✔ shared-instance guard permits only the exact world and test-account session set (0.960062ms)
+✔ a different world id or title is explicitly skipped (0.719139ms)
+✔ a non-test active user, disconnect or mismatched identity blocks deployment (0.334528ms)
+✔ missing discovery, wrong versions and disabled modules require a maintenance window (0.813025ms)
+✔ standalone safety retains system/version checks without requiring optional HUD modules (0.396082ms)
+✔ another active world is rejected before entering either account credential (0.423412ms)
+✔ Player1 submits its intentionally empty password, while GM still requires a Secret (1.127157ms)
+✔ an unconfirmed anonymous handoff stops before entering credentials and hides page errors (0.526551ms)
+✔ a missing V14 login form reports a controlled reason before entering credentials (0.450504ms)
+✔ the public world ID mismatch is reported before credentials and is never adopted (0.682786ms)
+✔ authentication or world initialization failure reports no password or page error (0.612748ms)
+✔ an already-active GM option is reported without submitting a login or kicking it (0.635644ms)
+✔ closing a test context logs out only its own authenticated account (0.75934ms)
+✔ native logout waits for navigation then verifies release after closing all authenticated sockets (0.666052ms)
+✔ unconfirmed native logout blocks a passing report while still closing our context (0.529524ms)
+✔ an account that remains active after our sockets close is never evicted (0.582336ms)
+✔ a logout failure preserves the original world/version guard failure for diagnosis (1.231281ms)
+✔ GM test pages receive a new cache key instead of reusing preflight module assets (0.650613ms)
+✔ four combat groups default to active entries while passive inventory is discoverable in editing (2.348291ms)
+✔ explicitly unequipped weapons default to hidden but remain editable (0.785672ms)
+✔ character records never enter combat groups or edit mode, including pinned and ordered legacy entries (1.291782ms)
+✔ only active granted feats remain visible and filtering never guesses from translated names (0.375681ms)
+✔ native free actions, reactions, linked spells and depleted active items remain while ammo and helpers are excluded (0.464572ms)
+✔ automatic widths reserve full icon columns and give the crowded category most space (0.605578ms)
+✔ a header minimum reserves pact filter space without changing counts, uniform tiles or the fixed total (0.315486ms)
+✔ three or more items reserve at least two columns even beside a much larger category or in a narrow budget (0.160513ms)
+✔ fixed total width is entirely whole square slots, including sparse actors and uneven screenshot counts (0.509918ms)
+✔ automatic layout keeps its full width for sparse, empty or crowded actors and rejects invalid geometry (0.73506ms)
+✔ only explicit new manual sizing overrides automatic layout; legacy ratios and unrelated preferences survive reads (0.421705ms)
+✔ custom order wins over system sort and does not mutate actor items (0.189643ms)
+✔ native hidden items and inactive dependent copies stay out of display and editing without document changes (0.533537ms)
+✔ cached cast spells follow native displayInSpellbook rather than hiding every cache or merging same-name sources (0.407036ms)
+✔ hidden/pinned/level filters compose and edit mode exposes every item (0.30533ms)
+✔ action filters recognize all activities, not only the first (19.894454ms)
+✔ reorder handles missing IDs, deduplicates and moves relative to target (0.369479ms)
+✔ malformed stored preferences are safely normalized (0.3451ms)
+✔ actor selection respects player ownership, GM permissions and missing canvas (0.424412ms)
+✔ HP/AC/resources tolerate missing attributes and preserve zero (0.319959ms)
+✔ slot pools display depleted regular slots and pact slots separately (0.619125ms)
+✔ pact-only pools preserve depleted and unknown counts without adding normal spell levels or mutating slots (0.543596ms)
+✔ spell tabs include known high-level spells even without slots (0.267811ms)
+✔ limited uses read modern spent and legacy value without consumption (0.320733ms)
+✔ explicit shown preferences expose default-passive entries without exposing records, native hidden documents or caches (0.958798ms)
+✔ preparation follows each spell method and source class, preserving cantrips, always, innate and independent known casting (0.88261ms)
+✔ legacy preparation and per-item native prepared states refresh visibility without changing spell source or resources (0.465052ms)
+✔ spells always ascend from cantrips to level nine, with stable custom order within each level and other item positions unchanged (0.817397ms)
+✔ layouts are isolated by user and full actor UUID including synthetic tokens (1.392987ms)
+✔ writes leave upstream flags, sibling actors and actor documents untouched (0.727069ms)
+✔ rapid edits serialize and survive a new store instance (1.307215ms)
+✔ a rejected flag write is reported and does not poison later saves (0.857985ms)
+✔ explicit display overrides persist per user and synthetic actor without changing other layouts (0.997478ms)
+✔ prepared weapon attack with blank target type requires one token; self, areas and enchantment retain precedence (0.692056ms)
+✔ blank-type weapon waits for map selection before native use; cancellation consumes nothing (3.675661ms)
+✔ column resizing retains unaffected column, positive minimum and user layout data (0.396344ms)
+✔ end turn invokes native combat only for matching owned current actor/token (0.595122ms)
+✔ reaction resource choice links one native source without changing owned spell or decrementing charges (0.900483ms)
+✔ reaction cancellation, stale context and depleted sources stop use before changing consumption (1.923508ms)
+✔ reaction hook ignores ordinary uses, other spells, other actors and foreign UUIDs (0.470109ms)
+✔ source deletion is limited to the owned marked source; foreign item/spell and revoked permission rejected (0.620564ms)
+✔ SRD magic missile allocates level+2 native single-dart damage rolls without an attack roll (0.315892ms)
+✔ save estimate uses failure probability without attack natural-one/twenty rules and respects privacy (0.525817ms)
+✔ automated helper activities are excluded from the manual chooser without hiding native public activities (0.954365ms)
+✔ live reporter excludes credentials, errors and attachments and never passes an unexecuted suite (111.938797ms)
+✔ source inspection sends only a scoped read and never returns document content (3.915573ms)
+✔ a foreign active session prevents source inspection before any query (0.809216ms)
+✔ wire callback shape is observed without interpreting or exposing an error-first payload (3.747503ms)
+✔ target plans read prepared data, separating self, single, multi, unlimited and native area (0.979864ms)
+✔ selection uses token centres, includes boundaries and works in reverse drag directions (0.610906ms)
+✔ hidden, fog-hidden, nonrendered, foreign-scene and other-floor tokens are excluded even for GM (0.837707ms)
+✔ native area is placed once; exact-use hook selects visible covered targets before native rolls (1.460147ms)
+✔ cancelled or rejected native area workflows never fabricate targets and always remove scoped hook (1.176564ms)
+✔ actor or scene changes prevent native subsequent rolls without closing native dialogs or redirecting the old use (0.801147ms)
+✔ area chat update errors are reported without retrying or consuming a second time (0.71424ms)
+✔ last-use consumption or automatic item deletion does not suppress area target selection (0.494171ms)
+✔ native activity chooser cancellation is respected before any selection or use (0.510819ms)
+✔ permission revoked while native activity chooser is open prevents the selected activity (0.50164ms)
+✔ changed scene or foreign activity result is rejected after native activity choice (0.586671ms)
+✔ native completion after cancellation stops subsequent actions and never replaces new-context targets (0.472898ms)
+✔ missing or foreign-scene area templates stop subsequent native rolls without fabricating a refund (0.526914ms)
+✔ empty area clears stale targets; revoked ownership prevents any area selection and subsequent roll (0.917951ms)
+Listing tests:
+  e2e/modstest.spec.mjs:19:1 › Gamemaster and Player1: HUD, shared-instance safety and fixture restoration
+Total: 1 test in 1 file
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+ModsTest browser: channel=chromium (full), Chromium=156.0.8078.79, WebGL2=true
+
+> bg3-video-hud@0.1.25 test:browser
+> node tools/browser-test.mjs
+
+Browser: Chrome/156.0.8078.79
+PASS active module automatically starts Player HUD despite legacy false; no settings or flag writes
+PASS scene control temporarily returns and resumes complete HUD without an activation setting
+PASS native effect and token hooks refresh portrait conditions without persistent writes
+PASS native actor resource updates refresh pact current/total and preserve keyboard focus without writes
+PASS native item preparation updates refresh only the current actor spell list and preserve user layout flags
+PASS native equipment updates refresh the weapons panel and unequipped weapons remain editable
+PASS standalone HUD needs no BG3 shell; optional HUDs may be disabled or present without writes
+PASS document strings render as text rather than executable HTML
+PASS a missing item image leaves a visible fallback and the full accessible name
+PASS item/resource changes rerender without losing selected actor
+PASS item click invokes official use; double clicks are blocked while pending
+PASS official cancellation does not report fabricated success or change slots
+PASS system exceptions surface to user and release busy state
+PASS late workflow errors do not write status onto a newly selected actor
+PASS rests use both official workflows
+PASS edit mode persists visibility, exposes hidden items and prevents item use
+PASS keyboard-accessible ordering moves up and down within group
+PASS drag reorders only actor-owned items in same group
+PASS pin and level filters compose, including cantrips
+PASS action/bonus/reaction controls filter without writing turn resources
+PASS unowned token selection restores original HUD, without assigned-PC fallback
+PASS permission revoked immediately before use prevents the action
+PASS scene teardown removes replacement; canvas ready restores it
+PASS missing actor stats and portrait are safe; actor switches reset edit/filters
+PASS D&D5e 6.1.1 antimagic blocks the HUD activity and native updates restore it
+PASS unsupported system fails open to original HUD
+PASS a render failure restores original HUD and reports the failure
+PASS an action-time render failure restores original and releases the busy lock
+PASS native toolbar return restores upstream display without overwriting preferences
+PASS scene tool reads current session state after native return
+PASS single target executes once after a map click, preserving pan/zoom/CSS offset and actor
+PASS multi target automatically selects visible token centres on reverse-drag release
+PASS empty or excessive ranges do not use skills, change targets or silently truncate the set
+PASS clicking empty space or dragging a single-target skill cannot execute it
+PASS permission revoked, item removed, hidden target or unavailable map coordinates block use
+PASS actor change clears selection listeners and does not overwrite new actor status
+PASS scene teardown and disabling remove only our transient selection overlay
+PASS HP bar and graphical slot markers represent real fixture values without writes
+PASS search filters one category, preserves focus/caret and does not mutate item/layout data
+PASS group bulk editing is a draft; cancel restores layout and saving commits only the user leaf
+PASS a concurrent layout edit blocks stale draft overwrite and preserves the other client value
+PASS native rich tooltip keeps formatted description and rejects executable HTML/links
+PASS single-activity attacks and cantrips skip redundant HUD confirmations
+PASS leveled spells retain source/slot choice; Escape cancels before native use
+PASS ambiguous activities remain explicit; native adapter options and allocation cancellation stay safe
+PASS activity and cast-level inline panels preserve return/cancel and pass native slot options
+PASS source editor explicitly creates native charges, edits marked sources and delegates a free use
+PASS normal attacks have a coordinated entry and native-only use bypasses custom repetition validation
+PASS manual allocation supports repeated targets, undo and exact confirmation without consuming
+PASS removed secondary operations have no menu, controls or dialog entry point
+PASS repeated arrow ordering follows the current unsaved draft and cancel discards every move
+PASS aim graphics project scene points to CSS pixels and protect non-observer target statistics
+PASS fallback VFX yields to installed animation modules and cleans its own effects
+PASS portrait ring replaces footer, shows active temporary conditions with full names, and switches with the selected token
+PASS independent pact squares match normal slot styling, track available counts and native updates without writes
+PASS condition overflow opens a readable full list with no More button, menu or replacement action strip
+PASS NPC spell grids, counts, levels and editors honor native hidden and cached spellbook visibility without deleting sources
+PASS character records stay excluded; editors list default-hidden items and bulk operations support explicit overrides
+PASS editor explicitly shows passive Sneak Attack and unprepared spells, saves only user layout, and reset restores defaults
+PASS multiclass spell visibility follows each native preparation source and updates without changing layout flags
+PASS spell grid and editor ascend by level, preserve same-level editing and reject cross-level drags without writes
+PASS transparent icons hide background initials while preserving bottom names; failures restore fallback and accessible names
+PASS automatic widths follow actor counts while total width stays fixed for sparse content, inventory updates and filters without writes
+PASS full-width allocation fills actual grid tracks without fractional right strips for screenshot counts, sparse actors and narrow sidebars
+PASS three-item groups keep two actual square icon columns with many spells and a narrow sidebar budget
+PASS reference structure separates portrait, four framed decks and circular native action controls
+PASS column keyboard resizing persists only own layout and resets without dropping hidden IDs
+PASS group editor is a separate scrollable popup; cancel and actor change discard draft
+PASS end turn cannot double advance or operate another token and native failure releases button
+PASS reaction resource modal returns explicit choice and cancels on scene/actor loss without native calls
+PASS source manager requires explicit delete confirmation and only deletes selected managed source
+PASS HUD fits 390x844 viewport with reachable controls and items
+PASS HUD fits 650x900 viewport with reachable controls and items
+PASS HUD fits 1024x576 viewport with reachable controls and items
+PASS HUD fits 1024x600 viewport with reachable controls and items
+PASS HUD fits 1280x600 viewport with reachable controls and items
+PASS HUD fits 1366x720 viewport with reachable controls and items
+PASS HUD fits 1440x900 viewport with reachable controls and items
+PASS HUD fits 3440x1440 viewport with reachable controls and items
+PASS HUD fits 2560x720 viewport with reachable controls and items
+PASS HUD fits 1280x720 at 100% effective viewport with reachable controls and items
+PASS HUD fits 1280x720 at 125% effective viewport with reachable controls and items
+PASS HUD fits 1280x720 at 150% effective viewport with reachable controls and items
+PASS HUD fits 1280x720 at 200% effective viewport with reachable controls and items
+PASS HUD fits 1366x768 at 100% effective viewport with reachable controls and items
+PASS HUD fits 1366x768 at 125% effective viewport with reachable controls and items
+PASS HUD fits 1366x768 at 150% effective viewport with reachable controls and items
+PASS HUD fits 1366x768 at 200% effective viewport with reachable controls and items
+PASS HUD fits 1920x1080 at 100% effective viewport with reachable controls and items
+PASS HUD fits 1920x1080 at 125% effective viewport with reachable controls and items
+PASS HUD fits 1920x1080 at 150% effective viewport with reachable controls and items
+PASS HUD fits 1920x1080 at 200% effective viewport with reachable controls and items
+PASS HUD fits 2560x1440 at 100% effective viewport with reachable controls and items
+PASS HUD fits 2560x1440 at 125% effective viewport with reachable controls and items
+PASS HUD fits 2560x1440 at 150% effective viewport with reachable controls and items
+PASS HUD fits 2560x1440 at 200% effective viewport with reachable controls and items
+PASS HUD fits 3840x2160 at 100% effective viewport with reachable controls and items
+PASS HUD fits 3840x2160 at 125% effective viewport with reachable controls and items
+PASS HUD fits 3840x2160 at 150% effective viewport with reachable controls and items
+PASS HUD fits 3840x2160 at 200% effective viewport with reachable controls and items
+PASS AC-only vitals centre the label in both wide and compact HUD layouts
+PASS native 720P to 4K sizes grow smoothly and stop growing beyond the cap
+PASS DPR-only change preserves CSS size instead of multiplying it twice
+PASS focused level-9 filter stays visible across live 4K to 200% 720P resizing without flag writes
+PASS 200% 720P effective viewport retains group editing, focus and independent native return
+PASS crowded 720P dock keeps fixed height and all four groups reachable by real wheel scrolling
+PASS high-level spell filters remain keyboard reachable without enlarging the 720P dock
+PASS 720P group editing stays outside the fixed-height HUD
+PASS focused item explanations survive the real browser input phase without executable HTML
+PASS real Enter key opens the focused group gear editor
+PASS real Enter reorders items and restores keyboard focus after rendering
+PASS real Tab reaches the group editor cancellation control
+PASS keyboard cancellation closes editing and native toolbar API return stays independent of HUD menus
+PASS choice dialogs fit 1280x720 DPR 1 without replacing or enlarging HUD lists
+PASS choice dialogs fit 1366x768 DPR 1 without replacing or enlarging HUD lists
+PASS choice dialogs fit 1920x1080 DPR 1 without replacing or enlarging HUD lists
+PASS choice dialogs fit 2560x1440 DPR 1 without replacing or enlarging HUD lists
+PASS choice dialogs fit 3840x2160 DPR 1 without replacing or enlarging HUD lists
+PASS choice dialogs fit 640x360 DPR 2 without replacing or enlarging HUD lists
+PASS choice dialogs fit 390x844 DPR 1 without replacing or enlarging HUD lists
+PASS spell slot card contents stay inside their borders and actions stay below the grid with theme button sizing
+PASS focused popup option remains visible after 4K to 200% 720P resize
+PASS trusted Tab stays in the choice dialog and Enter closes it before its consumer continues
+PASS nested source dialog Escape preserves parent; closing parent restores item focus
+PASS queued close and refresh cannot reopen dialogs; actor/token changes cancel safely
+PASS trusted divider drag and keyboard resize persist once; Escape restores without a write
+PASS third divider resizes features and spells without changing weapon or item widths
+PASS sidebar geometry changes reserve actual width and reopening restores a bounded dock
+PASS trusted group editor opens outside HUD and Escape discards checkbox changes
+PASS trusted map click targets once without controlling the clicked token
+PASS trusted drag with pointer capture selects the visible range and automatically delegates once
+PASS trusted Escape cancels a dragged selection with no use or target mutation
+PASS trusted targeting works at 200% effective 720P, DPR 2 and CSS-scaled canvas
+PASS unload removes temporary suppression
+PASS module activation automatically starts HUD in another world with no client setting
+PASS temporary native return survives refresh and token changes; tool resumes without flag writes
+PASS a fresh GM client automatically starts again after a previous session pause
+PASS automatic activation preserves Foundry and system version guards
+PASS GM can deselect all tokens with no assigned character, no warning and normal native HUD
+PASS Player OWNER sees HUD; denied ownership produces a safe status and warning without bypass
+140 passed, 0 failed
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> bg3-video-hud@0.1.25 package
+> npm run check && python3 tools/package.py
+
+
+> bg3-video-hud@0.1.25 check
+> node tools/check.mjs
+
+Manifest and 56 JavaScript files validated.
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+Validated bg3-video-hud.zip: 47 files, version 0.1.25
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

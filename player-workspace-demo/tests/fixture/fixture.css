@@ -1,0 +1,176 @@
+:root { color-scheme: dark; background: #151b17; font: 13px/1.45 system-ui, "Noto Sans CJK SC", sans-serif; color: #e8e8dc; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+#board { position: fixed; inset: 0; isolation: isolate; background: #343d2e url("./abbey.webp") center / cover no-repeat; }
+#board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, #e1dfb921 0 1px, transparent 1px 55px),
+    repeating-linear-gradient(90deg, #e1dfb91a 0 1px, transparent 1px 55px);
+  pointer-events: none;
+}
+/* Shrink-to-content and chat editor rules are exercised against V14-style host flex boxes. */
+@layer host {
+  .faded-ui { opacity: .4; }
+  #scene-navigation {
+    position: fixed;
+    z-index: 30;
+    left: 114px;
+    top: 12px;
+    width: 214px;
+    height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 28px;
+    pointer-events: none;
+  }
+  #scene-navigation-expand { position: absolute; top: 0; right: 0; pointer-events: auto; }
+  .scene-navigation-menu { list-style: none; margin: 0; padding: 0; }
+  .scene-navigation-menu .scene {
+    min-height: 30px;
+    padding: 4px 8px;
+    background: #29263d;
+    color: #dfd4e7;
+    pointer-events: auto;
+  }
+  #scene-navigation-inactive { flex: 1; visibility: hidden; }
+  #scene-navigation.expanded #scene-navigation-inactive { visibility: visible; }
+  #scene-controls {
+    position: fixed;
+    z-index: 30;
+    left: 12px;
+    top: 60px;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    height: calc(100vh - 123px);
+  }
+  #scene-controls.expanded { width: 148px; }
+  #scene-controls > menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  #scene-controls button, #sidebar-tabs button, #chat-controls button, #chat-message menu button {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    padding: 0 3px;
+    min-height: 28px;
+    border: 1px solid #494765;
+    border-radius: 4px;
+    background: #29263d;
+    color: #dfd4e7;
+  }
+  #scene-controls.expanded button { justify-content: start; padding-left: 8px; min-width: 55px; }
+  #scene-controls.expanded #scene-controls-controls button { width: 80px; }
+  #scene-controls:not(.expanded) span { display: none; }
+  #ui-right { position: fixed; z-index: 30; inset: 0 0 0 auto; width: max-content; pointer-events: none; }
+  #sidebar {
+    --sidebar-scroll-gutter: 12px;
+    --sidebar-full-width: calc(var(--sidebar-width, 244px) + var(--sidebar-scroll-gutter));
+    height: 100%;
+    display: flex;
+  }
+  #sidebar-tabs { width: 40px; flex: 0 0 40px; height: 100%; background: #18211b; }
+  #sidebar-tabs menu { height: 100%; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 4px; list-style: none; }
+  #sidebar-tabs menu li:last-child { margin-top: auto; }
+  #sidebar-content {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: var(--sidebar-full-width);
+    margin-right: calc(var(--sidebar-full-width) * -1);
+    pointer-events: auto;
+  }
+  #sidebar-content.expanded { margin-right: 0; margin-left: calc(var(--sidebar-scroll-gutter) * -1); }
+  #sidebar-content section:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #combat { padding: 6px; }
+  .combat-tracker { list-style: none; padding: 0; margin: 5px 0; }
+  .combatant { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px; }
+  .combatant .token-image { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; }
+  .combatant .token-name { flex: 1; }
+  .token-initiative { flex: 0 0 32px; display: grid; place-items: center; }
+  .token-initiative :is(button, input) { width: 100%; min-width: 0; text-align: center; }
+  .token-initiative button { background: url("./portrait.webp") center / contain no-repeat; }
+  .token-initiative input { background: var(--input-background-color, #29263d); color: var(--input-text-color, white); }
+  .scenes-sidebar .directory-list { list-style: none; padding: 0; margin: 0; }
+  .scenes-sidebar .scene { display: flex; position: relative; height: 100px; background: #1c1931; }
+  .scenes-sidebar .scene > img { width: 100%; height: 100%; object-fit: cover; }
+  .scenes-sidebar .scene .entry-name { position: absolute; inset: 0; text-align: center; place-content: center; }
+  #settings { background: #233056; padding: 10px; }
+  #settings button { color: #daf1ff; background: #304465; border: 1px solid #7f9fc4; }
+  #settings h2 { font-size: 13px; margin: 0 0 12px; color: #dccda8; }
+  #actors .directory-header { display: flex; flex-direction: column; gap: 8px; margin-block: 8px; }
+  #actors .action-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding-inline: 8px; }
+  #actors .action-buttons button {
+    display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 4px; min-height: 30px; font-size: 13px;
+  }
+  #actors search { padding-inline: 8px; }
+  #actors search input { width: 100%; }
+  .chat-scroll { flex: 1; overflow: auto; }
+  .chat-log { display: grid; gap: 5px; padding: 5px; }
+  .chat-log article {
+    --chat-message-background: #20243a;
+    padding: 8px;
+    background: var(--chat-message-background, #20243a);
+    border: 1px solid #5b597c;
+    border-bottom: 2px solid #9e88ea;
+    border-radius: 5px;
+  }
+  .chat-log .message-header { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .chat-log .message-header h4 { margin: 0; }
+  .chat-log .message-content p { margin: 4px 0 0; }
+  .chat-log .dice-roll { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+  .chat-log .dice-total { font-size: 17px; }
+  .chat-log small { display: block; color: #b9c2b3; font-size: 11px; }
+  .chat-form { position: relative; display: flex; flex-direction: column; gap: 5px; }
+  #chat-controls { display: flex; justify-content: space-between; }
+  #message-modes, .control-buttons { display: flex; gap: 4px; }
+  .split-button.vertical { writing-mode: tb; }
+  .control-buttons[hidden] { display: none; }
+  #chat-message { display: flex; flex-direction: column; gap: 4px; height: 140px; }
+  #chat-message menu { margin: 0; padding: 1px; display: flex; list-style: none; background: var(--menu-background, #302842); }
+  #chat-message > .editor-container { flex: 1; min-height: 0; border: 2px solid #494765; border-radius: 4px; background: #17162c; }
+  .editor-content { min-height: 100%; padding: 8px; }
+  #chat-message > .editor-container:not(:focus-within):has(.editor-content:empty)::after { content: "输入消息"; }
+  #chat-notifications { position: fixed; z-index: 30; right: 302px; bottom: 16px; }
+  #chat-notifications .overflow { grid-row: 1; }
+  #chat-notifications .chat-log { margin: 0; padding: 0 4px 5px; list-style: none; }
+  #chat-notifications .chat-message { padding: 8px; }
+  body:has(#sidebar-content:not(.expanded)) #chat-notifications { right: 66px; width: 290px; display: grid; }
+}
+#hotbar { position: fixed; bottom: 21px; left: 75px; padding: 8px 13px; background: #202923; border: 1px solid #6e7f64; border-radius: 6px; }
+#players { position: fixed; bottom: 24px; left: 16px; padding: 6px; }
+.map-token {
+  position: absolute;
+  padding: 0;
+  width: clamp(36px, 4.3vw, 63px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #36402f;
+  border: 2px solid #c2ad7e;
+  box-shadow: 0 4px 12px #070a078f;
+}
+.map-token img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.map-token[aria-pressed="true"] { outline: 2px solid #f1ce88; outline-offset: 3px; }
+.map-token.enemy { border-color: #bd7561; }
+.map-token[hidden] { display: none; }
+.map-token b { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); padding: 1px 5px; white-space: nowrap; background: #1b251be8; border: 1px solid #586850; border-radius: 3px; font-size: 10px; }
+/* Host button defaults that caused clipped tiles in the Foundry report. */
+.foundry-host button {
+  height: 28px;
+  max-height: 28px;
+  overflow: hidden;
+  white-space: nowrap;
+}

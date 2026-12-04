@@ -87,6 +87,14 @@ try {
         letter-spacing: 2px;
         transition: all 250ms ease;
       }
+      .dnd5e2.sheet.actor.character .sheet-body .tools > ul > li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .dnd5e2.sheet.actor.character .sheet-body .tools .ability { width: 30px; }
+      .dnd5e2.sheet.actor.character .sheet-body .tools .name { flex: 1; }
+      .dnd5e2.sheet.actor.character .sheet-body .tools .bonus { width: 20px; text-align: center; }
     ` });
     await page.evaluate(async () => {
       const abilitySaves = [['str', '力量', '+3'], ['dex', '敏捷', '+2'], ['con', '体质', '+1'],
@@ -122,7 +130,9 @@ try {
                   <li><a class="name">察觉</a><div class="bonus">+1</div></li>
                 </ul></filigree-box>
                 <filigree-box class="tools"><h3><i></i><span>工具</span></h3><ul>
-                  <li><a class="name">书法工具 Calligrapher's Supplies</a><div class="bonus">+2</div></li>
+                  <li><div class="ability">DEX</div><a class="name">书法工具 Calligrapher's Supplies</a><div class="bonus"><span class="sign">+</span>10</div></li>
+                  <li><div class="ability">CHA</div><a class="name">风笛</a><div class="bonus"><span class="sign">−</span>12</div></li>
+                  <li><div class="ability">CHA</div><a class="name">鲁特琴</a><div class="bonus"><span class="sign">+</span>2</div></li>
                 </ul></filigree-box>
               </div>
               <div class="right"><div class="top"><filigree-box class="saves"><h3>豁免检定</h3>
@@ -425,6 +435,24 @@ try {
     assert.deepEqual(sectionStyle[0].slice(1, 3), ['14px', '600']);
     assert.deepEqual(sectionStyle[0].slice(5, 9), ['6px', '3px', 'solid', '1px']);
     for (const style of sectionStyle.slice(1)) assert.deepEqual(style, sectionStyle[0]);
+    const toolBonuses = await sheet.locator('.tools li').evaluateAll(rows => rows.map(row => {
+      const bonus = row.querySelector('.bonus');
+      const range = document.createRange();
+      range.selectNodeContents(bonus);
+      const textRects = [...range.getClientRects()];
+      const name = row.querySelector('.name').getBoundingClientRect();
+      const box = bonus.getBoundingClientRect();
+      return {
+        value: bonus.textContent,
+        singleLine: textRects.every(rect => Math.abs(rect.top - textRects[0].top) < 1),
+        fits: textRects.every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1)
+          && name.right <= box.left,
+        right: Math.max(...textRects.map(rect => rect.right))
+      };
+    }));
+    assert.deepEqual(toolBonuses.map(({ value }) => value), ['+10', '−12', '+2']);
+    assert(toolBonuses.every(bonus => bonus.singleLine && bonus.fits
+      && Math.abs(bonus.right - toolBonuses[0].right) < 1), JSON.stringify(toolBonuses));
     const concentrationBox = await concentrationPanel.boundingBox();
     const actionHeading = await actionPane.getByRole('heading', { name: '行动与施法' }).boundingBox();
     assert(concentrationBox.y + concentrationBox.height <= actionHeading.y);

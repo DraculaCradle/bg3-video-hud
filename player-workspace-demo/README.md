@@ -1,4 +1,4 @@
-# 战术工作台 v1.0.11
+# 战术工作台 v1.0.12
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/pl
 
 ### 手动安装
 
-下载 [v1.0.11 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.11/player-workspace-demo-v1.0.11.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.0.12 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.12/player-workspace-demo-v1.0.12.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ## 操作
 

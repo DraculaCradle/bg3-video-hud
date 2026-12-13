@@ -1,0 +1,93 @@
+<div class="rpg-body">
+  <header class="rpg-top">
+    <div class="rpg-identity">
+      <div class="rpg-avatar">头像</div>
+      <div class="rpg-name">
+        <div><strong title="{{name}}">{{name}}</strong> <span>□ 激励</span></div>
+        <small>种族 · 职业 · 等级</small>
+      </div>
+      <div class="rpg-hp"><b>HP　— / —</b><span>临时 —</span><div></div></div>
+      {{#each stats}}<div class="rpg-stat">{{this}}<b>—</b></div>{{/each}}
+      <span class="rpg-version">布局测试　{{version}}</span>
+    </div>
+    <div class="rpg-status">
+      <b>力竭　—</b>
+      <span><b>死亡豁免</b>　成功 ○ ○ ○　失败 ○ ○ ○</span>
+      <span class="rpg-rest">短休</span><span class="rpg-rest">长休</span>
+      <span>状态效果　—</span>
+    </div>
+  </header>
+  <div class="rpg-columns">
+    <aside class="rpg-abilities" aria-label="六大属性">
+      {{#each abilities}}
+      <div class="rpg-ability">
+        <div><b>{{label}} <small>{{code}}</small></b><span>—</span></div>
+        <div><strong>—</strong><span>豁免　—</span></div>
+      </div>
+      {{/each}}
+    </aside>
+    <section class="rpg-equipment" aria-label="装备纸娃娃">
+      <div class="rpg-heading">装备纸娃娃 <small>14 个固定槽位</small></div>
+      <div class="rpg-doll">
+        <div class="rpg-side">{{#each slots.left}}<div class="rpg-slot">{{this}}</div>{{/each}}</div>
+        <div class="rpg-center">
+          <div class="rpg-portrait">
+            <svg viewBox="0 0 100 170" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="50" cy="24" r="13"/>
+              <path d="M30 42H70L78 88L68 90L66 105H34L32 90L22 88Z M35 105H47L44 162H32Z M53 105H65L68 162H56Z"/>
+            </svg>
+            <small>角色立绘 / 剪影</small>
+          </div>
+          <div class="rpg-attunement">同调槽位　◇　— / —</div>
+          <div class="rpg-hands">{{#each slots.hands}}<div class="rpg-slot">{{this}}</div>{{/each}}</div>
+        </div>
+        <div class="rpg-side">{{#each slots.right}}<div class="rpg-slot">{{this}}</div>{{/each}}</div>
+      </div>
+      <div class="rpg-floating">
+        <b>无槽位 / 悬浮装备</b>
+        <div>{{#each floating}}<span></span>{{/each}}<span>＋</span></div>
+      </div>
+      <div class="rpg-senses"><span>感官　—</span><span>被动察觉　—</span><span>抗性　—</span></div>
+    </section>
+    <section class="rpg-pages" aria-label="角色详情">
+      <nav class="rpg-nav" aria-label="人物卡页签">
+        {{#each pages}}
+        <button type="button" data-action="rpgPage" data-page="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
+        {{/each}}
+      </nav>
+      <section data-rpg-panel="actions" {{#unless active.actions}}hidden{{/unless}}>
+        <div class="rpg-block"><b>战斗动作</b><p>动作　/　附赠动作　/　反应</p></div>
+        <div class="rpg-heading">技能检定 <small>18 项技能</small></div>
+        <div class="rpg-skills">{{#each skills}}<div>{{this}}<span>—</span></div>{{/each}}</div>
+      </section>
+      <section data-rpg-panel="inventory" {{#unless active.inventory}}hidden{{/unless}}>
+        <div class="rpg-bags"><b>全部</b><span>随身 / 未装袋</span></div>
+        <div class="rpg-heading">物品 <small>数量　—</small></div>
+        <div class="rpg-grid" aria-label="背包网格">{{#each cells}}<div></div>{{/each}}</div>
+        <footer class="rpg-wallet">
+          <div><b>角色货币</b>{{#each currencies}}<span>{{this}}　—</span>{{/each}}</div>
+          <div><b>总负重</b><span>— / —</span><div></div></div>
+        </footer>
+      </section>
+      <section data-rpg-panel="features" {{#unless active.features}}hidden{{/unless}}>
+        <div class="rpg-heading">特性与专长</div>
+        {{#each featureGroups}}<div class="rpg-block"><b>{{this}}</b></div>{{/each}}
+      </section>
+      <section data-rpg-panel="spells" {{#unless active.spells}}hidden{{/unless}}>
+        <div class="rpg-heading">施法属性　— <span>法术豁免 DC　—</span><span>法术攻击　—</span></div>
+        <div class="rpg-block"><b>法术位</b></div>
+        <div class="rpg-block"><b>戏法</b></div>
+        <div class="rpg-block"><b>环级法术</b></div>
+      </section>
+      <section data-rpg-panel="traits" {{#unless active.traits}}hidden{{/unless}}>
+        <div class="rpg-block"><b>角色特殊特质</b></div>
+        <div class="rpg-block"><b>重击阈值与全局加值</b><p>攻击　/　伤害　/　法术豁免 DC　/　豁免检定　/　技能检定</p></div>
+      </section>
+      <section data-rpg-panel="background" {{#unless active.background}}hidden{{/unless}}>
+        <div class="rpg-block"><b>语言与熟练项</b><p>语言　/　护甲　/　武器　/　工具</p></div>
+        <div class="rpg-notes">{{#each biography}}<div class="rpg-block"><b>{{this}}</b></div>{{/each}}</div>
+        <div class="rpg-block"><b>冒险笔记</b></div>
+      </section>
+    </section>
+  </div>
+</div>

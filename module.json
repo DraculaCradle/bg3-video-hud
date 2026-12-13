@@ -1,0 +1,17 @@
+{
+  "id": "rpg-character-sheet",
+  "title": "RPG Character Sheet · 三栏人物卡",
+  "description": "适用于 D&D 5e 的可选 PC 人物卡。0.1.0 为黑白布局测试版，支持表单切换和六页导航。",
+  "version": "0.1.0",
+  "url": "https://github.com/DraculaCradle/bg3-video-hud/tree/rpg-character-sheet",
+  "manifest": "https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/rpg-character-sheet/module.json",
+  "download": "https://github.com/DraculaCradle/bg3-video-hud/releases/download/rpg-character-sheet-v0.1.0/rpg-character-sheet-0.1.0.zip",
+  "compatibility": { "minimum": "14.370", "verified": "14.371", "maximum": "14" },
+  "relationships": {
+    "systems": [
+      { "id": "dnd5e", "type": "system", "compatibility": { "minimum": "6.1.2", "verified": "6.1.2" } }
+    ]
+  },
+  "esmodules": ["scripts/sheet.mjs"],
+  "styles": ["styles/sheet.css"]
+}

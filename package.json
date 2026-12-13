@@ -1,0 +1,13 @@
+{
+  "devDependencies": {
+    "handlebars": "^4.7.10",
+    "playwright": "^1.61.1"
+  },
+  "name": "rpg-character-sheet",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "pack": "node scripts/package.mjs"
+  },
+  "private": true
+}

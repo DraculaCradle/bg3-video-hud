@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# Local design reference, excluded from public releases
+/docs/fvtt_dnd5e_wireframe.html

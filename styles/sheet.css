@@ -1,0 +1,162 @@
+/* Leave Foundry's window header, menus and other sheets alone. */
+.rpg-sheet .window-content {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.rpg-sheet .rpg-body {
+  --line: 1px solid #292929;
+  --soft: #f5f5f5;
+  flex: 1 1 0;
+  width: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  color: #161616;
+  background: #fff;
+  font: 12px/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  text-shadow: none;
+  color-scheme: light;
+}
+.rpg-sheet .rpg-body, .rpg-sheet .rpg-body * {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+.rpg-sheet .rpg-body small { font: 11px/1.35 system-ui, sans-serif; color: #555; }
+.rpg-sheet .rpg-top { background: var(--soft); padding: 7px 10px; border-bottom: 2px solid #222; }
+.rpg-sheet :is(.rpg-identity, .rpg-status, .rpg-name > div, .rpg-heading, .rpg-ability > div, .rpg-senses, .rpg-skills > div, .rpg-wallet > div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rpg-sheet .rpg-avatar, .rpg-sheet .rpg-stat, .rpg-sheet .rpg-hp {
+  border: var(--line);
+  background: white;
+  height: 48px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 11px;
+}
+.rpg-sheet .rpg-avatar { width: 48px; border-style: dashed; }
+.rpg-sheet .rpg-name { flex: 1; }
+.rpg-sheet .rpg-name > div { justify-content: flex-start; }
+.rpg-sheet .rpg-name strong { font-size: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rpg-sheet .rpg-name span { white-space: nowrap; flex-shrink: 0; font-size: 11px; }
+.rpg-sheet .rpg-hp { width: 21%; padding: 6px 10px; grid-template-columns: 1fr auto; text-align: left; gap: 5px; }
+.rpg-sheet .rpg-hp > div, .rpg-sheet .rpg-wallet > div > div {
+  height: 8px;
+  border: 1px solid #777;
+  background: #eee;
+  grid-column: 1 / -1;
+  flex: 1;
+}
+.rpg-sheet .rpg-stat { width: 63px; }
+.rpg-sheet .rpg-stat b { font-size: 15px; }
+.rpg-sheet .rpg-version { margin-left: 12px; padding: 5px 9px; background: #222; color: white; font-size: 11px; }
+.rpg-sheet .rpg-status { justify-content: flex-start; gap: 14px; font-size: 11px; margin-top: 6px; }
+.rpg-sheet .rpg-status > :last-child { margin-left: auto; }
+.rpg-sheet .rpg-rest { padding: 2px 9px; border: 1px solid #999; color: #555; background: white; }
+
+.rpg-sheet .rpg-columns {
+  display: grid;
+  grid-template-columns: 132px 362px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+}
+.rpg-sheet .rpg-abilities, .rpg-sheet .rpg-side {
+  display: grid;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.rpg-sheet .rpg-ability {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: var(--line);
+  background: var(--soft);
+  padding: 7px;
+}
+.rpg-sheet .rpg-ability b { font-size: 14px; }
+.rpg-sheet .rpg-ability strong { font-size: 20px; }
+.rpg-sheet .rpg-ability span { background: white; padding: 2px 7px; border: 1px solid #999; white-space: nowrap; }
+.rpg-sheet .rpg-equipment, .rpg-sheet .rpg-pages {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--line);
+}
+.rpg-sheet .rpg-equipment { gap: 6px; padding: 7px; }
+.rpg-sheet .rpg-heading { padding-bottom: 4px; border-bottom: var(--line); font-weight: 700; flex: none; }
+.rpg-sheet .rpg-doll { display: grid; grid-template-columns: 58px 1fr 58px; flex: 1; gap: 6px; }
+.rpg-sheet .rpg-slot, .rpg-sheet .rpg-portrait, .rpg-sheet .rpg-floating span {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  border: var(--line);
+  font-size: 11px;
+}
+.rpg-sheet .rpg-center { display: grid; grid-template-rows: minmax(0, 1fr) auto 52px; gap: 5px; }
+.rpg-sheet .rpg-portrait { grid-template-rows: minmax(0, 1fr) auto; border: 1px dashed #777; padding: 7px; }
+.rpg-sheet .rpg-portrait svg { height: 93%; width: 100%; color: #555; }
+.rpg-sheet .rpg-attunement { text-align: center; padding: 3px; border: var(--line); font-size: 11px; }
+.rpg-sheet .rpg-hands, .rpg-sheet .rpg-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rpg-sheet .rpg-floating { padding: 5px 7px; border: var(--line); font-size: 11px; }
+.rpg-sheet .rpg-floating > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 4px; }
+.rpg-sheet .rpg-floating span { height: 38px; border: 1px dashed #999; }
+.rpg-sheet .rpg-senses { font-size: 11px; padding: 4px 6px; background: var(--soft); border: var(--line); }
+
+.rpg-sheet .rpg-nav { display: grid; grid-template-columns: repeat(6, 1fr); flex: none; border-bottom: var(--line); }
+.rpg-sheet .rpg-nav button {
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  font: 600 12px/1.25 system-ui, sans-serif;
+  background: var(--soft);
+  color: #161616;
+  border: none;
+  border-right: var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  cursor: pointer;
+}
+.rpg-sheet .rpg-nav button:last-child { border-right: none; }
+.rpg-sheet .rpg-nav button:hover { background: #ddd; }
+.rpg-sheet .rpg-nav button[aria-pressed="true"], .rpg-sheet .rpg-bags b { background: #161616; color: white; }
+.rpg-sheet .rpg-nav button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.rpg-sheet [data-rpg-panel]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  overflow: auto;
+}
+.rpg-sheet [data-rpg-panel] > * { flex: none; }
+.rpg-sheet [data-rpg-panel="inventory"]:not([hidden]) { overflow: hidden; }
+.rpg-sheet .rpg-bags { display: flex; gap: 6px; align-items: center; }
+.rpg-sheet .rpg-bags > * { padding: 4px 12px; border: var(--line); }
+.rpg-sheet [data-rpg-panel] .rpg-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px;
+  overflow-y: auto;
+}
+.rpg-sheet .rpg-grid > div { aspect-ratio: 1; border: 1px dashed #999; }
+.rpg-sheet .rpg-wallet { padding: 8px; border: var(--line); background: var(--soft); white-space: nowrap; }
+.rpg-sheet .rpg-wallet > div { justify-content: flex-start; gap: 16px; }
+.rpg-sheet .rpg-wallet > div + div { margin-top: 7px; }
+.rpg-sheet .rpg-block { min-height: 72px; border: 1px solid #999; padding: 9px; background: var(--soft); }
+.rpg-sheet .rpg-block p { margin: 8px 0 0; color: #555; }
+.rpg-sheet .rpg-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.rpg-sheet .rpg-skills > div { padding: 8px; border: 1px solid #999; }

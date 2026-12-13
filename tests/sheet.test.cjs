@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const Handlebars = require("handlebars");
 const { chromium } = require("playwright");
-const {sample} = require("./actor.cjs");
+const {sample, adventurer} = require("./actor.cjs");
 const manifest = require("../module.json");
 
 // Simulate Foundry's registration and action dispatch, without a world or license.
@@ -67,7 +67,22 @@ test("PC registration, layout, navigation and window isolation", async t => {
   rpgRoll.call(sheet,event,{dataset:{roll:"save",ability:"cha"}});
   rpgRest.call(sheet,event,{dataset:{rest:"long"}});
   assert.equal(calls.length,5);
+  const { rpgItem, rpgEdit } = Sheet.DEFAULT_OPTIONS.actions;
+  const spell = sheet.document.items.find(i=>i.type==="spell");
+  Object.assign(spell.system,{canPrepare:true,level:1,prepared:0});
+  spell.use=()=>calls.push("unexpected use");
+  spell.update=()=>calls.push("unexpected update");
+  for(const operation of ["use","prepare"]) {
+    rpgItem.call(sheet,event,{dataset:{operation,id:spell.id}});
+  }
+  await rpgEdit.call(sheet,event,{dataset:{edit:"save"}});
   sheet.document.isOwner=true;
+  spell.system.prepared=2;
+  rpgItem.call(sheet,event,{dataset:{operation:"prepare",id:spell.id}});
+  rpgItem.call(sheet,event,{dataset:{operation:"use",id:spell.id,activity:"missing"}});
+  sheet.document.hiddenItems=new Set([spell.id]);
+  rpgItem.call(sheet,event,{dataset:{operation:"use",id:spell.id}});
+  assert.equal(calls.length,5);
   const other = new Sheet("很长的角色名称".repeat(16) + "<img src=x>");
   const executablePath = process.env.CHROMIUM_PATH ||
     (fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
@@ -79,7 +94,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   // Use the shipped action handler in the browser with a small mock window.
   await page.route("http://rpg.test/**",route => {
     const path = new URL(route.request().url()).pathname.slice(1);
-    if (["scripts/sheet.mjs","scripts/character.mjs"].includes(path)) return route.fulfill({ path,contentType:"text/javascript" });
+    if (["scripts/sheet.mjs","scripts/character.mjs","scripts/pages.mjs"].includes(path)) return route.fulfill({ path,contentType:"text/javascript" });
     return route.fulfill({body:"<html></html>",contentType:"text/html"});
   });
   await page.goto("http://rpg.test/");
@@ -101,15 +116,38 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.deepEqual(await baseline(), before);
   await page.addScriptTag({ content: `
     window.CONFIG = ${JSON.stringify(CONFIG)};
+    Object.assign(CONFIG.DND5E,{
+      tools:{flute:{label:"长笛"}},armorProficiencies:{lgt:"轻甲",med:"中甲",hvy:"重甲",shl:"盾牌"},
+      weaponProficiencies:{sim:"简易武器",mar:"军用武器"},
+      characterFlags:Object.fromEntries(["强壮体格","警觉","万事通","幸运","卓越运动员","工具专精"].map((name,i)=>[
+        ["powerfulBuild","initiativeAlert","jackOfAllTrades","halflingLucky","remarkableAthlete","toolExpertise"][i],{name,type:Boolean}
+      ]))
+    });
+    CONFIG.DND5E.characterFlags.weaponCriticalThreshold={name:"武器重击阈值",type:Number,placeholder:20};
     window.Actor = class {};
     window.game = {user:{isGM:false},settings:{get:()=>true},system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])};
     window.foundry = {applications:{
+      ux:{TextEditor:{implementation:{enrichHTML:async html=>html}}},
       api: {HandlebarsApplicationMixin: Base => Base},
       sheets:{ActorSheetV2:class { async _prepareContext() {return {};} }},
       apps:{DocumentSheetConfig:{registerSheet(type, id, Class) {
         window.sheet = new Class();
         sheet.element = document.querySelector("form");
-        sheet.document = ${JSON.stringify(sample())};
+        sheet.document = ${JSON.stringify(adventurer())};
+        window.calls=[];
+        sheet.document.rollSkill=({skill})=>calls.push(skill);
+        sheet.document.rollToolCheck=({tool})=>calls.push(tool);
+        sheet.document.update=async changes=>calls.push(changes);
+        for(const item of sheet.document.items) {
+          item.use=()=>calls.push("use:"+item.id);
+          item.update=async changes=>calls.push(changes);
+          item.sheet={render:()=>calls.push("open:"+item.id)};
+          if (item.id==="次元袋") {
+            item.system.properties=new Set(["weightlessContents"]);
+            item.system.computeCapacity=async()=>({value:12,max:500,units:"lb"});
+          }
+          for (const activity of item.system.activities??[]) activity.use=()=>calls.push("act:"+activity.id);
+        }
         sheet.render = async () => {
           sheet.element.querySelector(".window-content").innerHTML = await renderTemplate(await sheet._prepareContext());
         };
@@ -127,7 +165,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   const visible = page.locator("[data-rpg-panel]:visible");
   assert.equal(await visible.getAttribute("data-rpg-panel"), "inventory");
   assert.deepEqual(await page.locator(".rpg-columns > *").evaluateAll(nodes => nodes.map(n=>n.offsetWidth)), [132,362,632]);
-  for (const [selector, count] of Object.entries({ ".rpg-ability":6,".rpg-slot":14,".rpg-grid > div":24,".rpg-nav button":6,".rpg-skills > div":18 })) {
+  for (const [selector, count] of Object.entries({ ".rpg-ability":6,".rpg-slot":14,".rpg-grid > div":24,".rpg-nav button":6 })) {
     assert.equal(await page.locator(selector).count(),count);
   }
   const cells = await page.locator(".rpg-grid > div").evaluateAll(nodes => nodes.map(n => [n.offsetTop,n.offsetWidth,n.offsetHeight]));
@@ -155,18 +193,68 @@ test("PC registration, layout, navigation and window isolation", async t => {
   for (const id of ["features","background","inventory","actions","traits","spells"]) {
     const button = page.locator('[data-page="'+id+'"]');
     await button.click({timeout:2500});
+    await page.waitForSelector('[data-rpg-panel="'+id+'"]',{timeout:2500});
+    await snapshot(id === "inventory" ? "container" : id);
     assert.equal(await visible.getAttribute("data-rpg-panel"), id);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.equal(await page.locator('.rpg-nav [aria-pressed="true"]').count(),1);
     assert.deepEqual(await page.locator(".rpg-body, .rpg-columns, .rpg-pages, .rpg-equipment, [data-rpg-panel]:visible").evaluateAll(
-      nodes => nodes.filter(n=>n.scrollHeight>n.clientHeight+1 || n.scrollWidth>n.clientWidth+1).map(n=>n.className)),[]);
-    if (id === "actions") await snapshot("actions");
+      nodes => nodes.filter(n=>n.scrollHeight>n.clientHeight+1 || n.scrollWidth>n.clientWidth+1).map(n=>[n.className,n.dataset.rpgPanel,n.scrollHeight,n.clientHeight,n.scrollWidth,n.clientWidth])),[]);
+    if (id === "actions") assert.equal(await page.locator(".rpg-skills").first().locator("> div").count(),18);
+    const click = selector=>page.locator(selector).click({timeout:2000});
+    if(id==="actions"){
+      await click('[data-key="prc"]');
+      await click('[data-key="flute"]');
+      await click('[data-activity="拳击"]');
+      assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["prc","flute","act:拳击"]);
+    }
+    if(id==="inventory"){
+      await click('[data-operation="use"][data-id="治疗药水"]');
+      await click('[data-operation="open"][data-id="治疗药水"]');
+      assert.deepEqual(await page.evaluate(()=>calls.slice(-2)),["use:治疗药水","open:治疗药水"]);
+    }
+    if(id==="features"){
+      assert.equal(await page.locator(".rpg-feature").count(),4);
+      await click('[data-operation="use"][data-id="神圣感知"]');
+      assert.equal(await page.evaluate(()=>calls.at(-1)),"use:神圣感知");
+    }
+    if(id==="spells"){
+      await click('[data-operation="use"][data-id="祝福术"]');
+      await click('[data-operation="prepare"][data-id="虔诚护盾"]');
+      assert.deepEqual(await page.evaluate(()=>calls.slice(-2)),["use:祝福术",{"system.prepared":1}]);
+      assert.equal(await page.locator('[data-operation="prepare"][data-id="援助术"]').count(),0);
+    }
+    if(id==="traits"||id==="background"){
+      await click('[data-edit="start"]');
+      await page.waitForSelector('[data-edit="save"]',{timeout:2000});
+      if(id==="traits"){
+        const count=await page.evaluate(()=>calls.length);
+        await page.locator('[data-rpg-field="system.rolls.attack.mwak.bonus"]').fill("cancel");
+        await click('[data-edit="cancel"]');
+        await page.waitForSelector('[data-edit="start"]',{timeout:2000});
+        assert.equal(await page.evaluate(()=>calls.length),count);
+        await click('[data-edit="start"]');
+        await page.waitForSelector('[data-edit="save"]',{timeout:2000});
+        assert.equal(await page.locator('[data-rpg-field="system.rolls.attack.mwak.bonus"]').inputValue(),"+1");
+        await click('[data-rpg-field="flags.dnd5e.powerfulBuild"]');
+        await page.locator('[data-rpg-field="system.rolls.attack.mwak.bonus"]').fill("1d4");
+      } else {
+        await page.locator('[data-rpg-field="system.details.bond"]').fill("新羁绊");
+        await page.locator("prose-mirror").evaluate(el=>el.value="<p>新笔记</p>");
+      }
+      await click('[data-edit="save"]');
+      await page.waitForSelector('[data-edit="start"]',{timeout:2000});
+      assert.deepEqual(await page.evaluate(()=>calls.at(-1)),id==="traits"
+        ? {"flags.dnd5e.-=powerfulBuild":null,"system.rolls.attack.mwak.bonus":"1d4"}
+        : {"system.details.bond":"新羁绊","system.details.biography.value":"<p>新笔记</p>"});
+    }
   }
   const refreshed = await page.evaluate(() => sheet._prepareContext());
   assert.equal(refreshed.active.spells,true);
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html, render(refreshed));
   assert.equal(await visible.getAttribute("data-rpg-panel"),"spells");
   await page.locator('[data-page="inventory"]').press("Enter");
+  await page.waitForSelector('[data-rpg-panel="inventory"]',{timeout:2500});
   assert.equal(await visible.getAttribute("data-rpg-panel"),"inventory");
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await other._prepareContext()));
   assert.equal(await visible.getAttribute("data-rpg-panel"), "inventory");

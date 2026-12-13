@@ -263,3 +263,105 @@
 .rpg-sheet .rpg-grid span { grid-area: 1/2; }
 .rpg-sheet .rpg-grid img { grid-area: 2/1/3/-1; justify-self: center; height: 100%; max-width: 100%; object-fit: contain; }
 .rpg-sheet .rpg-grid b { grid-area: 3/1/4/-1; text-align: center; }
+
+/* Sheet details. Only the selected page is rendered. */
+.rpg-sheet [data-rpg-panel] { overflow-wrap: anywhere; scrollbar-width: thin; }
+.rpg-sheet [data-rpg-panel] button {
+  width: auto;
+  height: 24px;
+  border: 1px solid #777;
+  padding: 1px 8px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rpg-sheet .rpg-body [data-rpg-panel] button[aria-pressed="true"] { background: #161616; color: #fff; }
+.rpg-sheet .rpg-body [data-rpg-panel] button.rpg-item-name {
+  display: block;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  font-weight: bold;
+  font-size: 12px;
+  background: transparent;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rpg-sheet .rpg-body [data-rpg-panel] button.rpg-item-name:enabled:hover {
+  color: #111;
+  text-decoration: underline;
+}
+.rpg-sheet .rpg-row, .rpg-sheet .rpg-container-info, .rpg-sheet .rpg-slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px;
+}
+.rpg-sheet .rpg-row + .rpg-row, .rpg-sheet .rpg-feature + .rpg-feature { border-top: 1px solid #ddd; }
+.rpg-sheet .rpg-row > div { flex: 1; }
+.rpg-sheet .rpg-row small { display: block; }
+.rpg-sheet .rpg-row > small { flex: none; }
+.rpg-sheet .rpg-tag { flex: 0 0 58px; text-align: center; font-size: 11px; background: #eee; padding: 3px; }
+.rpg-sheet [data-rpg-panel] .rpg-action-list {
+  flex: 1 1 auto;
+  min-height: 105px;
+  max-height: 260px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.rpg-sheet .rpg-action-list .rpg-row { padding-block: 3px; }
+.rpg-sheet .rpg-action-list .rpg-row > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rpg-sheet .rpg-action-list .rpg-row button { max-width: 100%; }
+.rpg-sheet .rpg-skills > div { padding: 0; }
+.rpg-sheet .rpg-skills button {
+  width: 100%;
+  height: 27px;
+  display: grid;
+  grid-template-columns: 43px 1fr auto;
+  gap: 4px;
+  border: none;
+  text-align: left;
+}
+.rpg-sheet .rpg-skills button b { overflow: hidden; text-overflow: ellipsis; }
+.rpg-sheet .rpg-skills button strong { font-size: 13px; }
+.rpg-sheet .rpg-casting { display: grid; gap: 6px; }
+.rpg-sheet .rpg-slots, .rpg-sheet .rpg-container-info { background: var(--soft); flex-wrap: wrap; }
+.rpg-sheet .rpg-slots span { font-size: 11px; padding: 2px 5px; border: 1px solid #999; background: white; }
+.rpg-sheet .rpg-body .rpg-grid button.rpg-cell-icon {
+  grid-area: 2/1/3/-1;
+  width: 100%;
+  height: 100%;
+  padding: 1px;
+  border: none;
+  background: transparent;
+}
+.rpg-sheet .rpg-body .rpg-grid button.rpg-cell-icon:enabled:hover { background: #ddd; color: black; }
+.rpg-sheet .rpg-body .rpg-grid button.rpg-item-name {
+  grid-area: 3/1/4/-1;
+  max-width: 100%;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+.rpg-sheet .rpg-description { font-size: 12px; padding: 0 4px 6px; line-height: 1.55; }
+.rpg-sheet .rpg-description :is(p,ul,ol) { margin: 3px 0; }
+.rpg-sheet .rpg-description :is(table,img) { max-width: 100%; }
+.rpg-sheet .rpg-description :is(h1,h2,h3,h4,h5,h6) { font-size: 13px; color: inherit; margin: 4px 0; }
+.rpg-sheet .rpg-options, .rpg-sheet .rpg-bonuses { display: grid; gap: 5px 12px; grid-template-columns: repeat(2,1fr); }
+.rpg-sheet .rpg-options label, .rpg-sheet .rpg-bonuses label { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.rpg-sheet .rpg-bonuses label { justify-content: space-between; }
+.rpg-sheet .rpg-options input[type="checkbox"] { appearance: auto; width: 14px; height: 14px; accent-color: #111; margin: 2px; }
+.rpg-sheet .rpg-options input[type="checkbox"]::before, .rpg-sheet .rpg-options input[type="checkbox"]::after { content: none; }
+.rpg-sheet .rpg-bonuses input, .rpg-sheet .rpg-notes textarea {
+  background: white; color: #111; border: 1px solid #999; border-radius: 0; padding: 2px 5px; font: inherit;
+}
+.rpg-sheet .rpg-bonuses input { width: 104px; flex: none; height: 23px; }
+.rpg-sheet .rpg-bonuses input:disabled { background: var(--soft); opacity: 1; }
+.rpg-sheet .rpg-profs > div { display: grid; grid-template-columns: 56px 1fr; padding: 4px; border-bottom: 1px dotted #aaa; }
+.rpg-sheet .rpg-notes textarea { display: block; width: 100%; height: 54px; resize: vertical; }
+.rpg-sheet .rpg-notes p { white-space: pre-wrap; color: #222; }
+.rpg-sheet [data-rpg-panel] prose-mirror { min-height: 180px; border: 1px solid #999; }

@@ -58,7 +58,7 @@ const physicalTypes = new Set(["weapon", "equipment", "tool", "loot", "consumabl
 
 // 2014 and 2024 both use Weapon documents, with different weapon subtypes.
 // Restrict this exception to inventory presentation; actions still use the original Item.
-function isUnarmedStrike(item) {
+export function isUnarmedStrike(item) {
   if (item.type !== "weapon") return false;
   const { identifier, type } = item.system;
   if ([identifier, type?.baseItem].some(id => /^unarmed[-_ ]?strike$/i.test(id ?? ""))) return true;
@@ -69,22 +69,46 @@ function isUnarmedStrike(item) {
   return /^(?:徒手打[击擊](?:UnarmedStrike)?|UnarmedStrike(?:徒手打[击擊])?)$/i.test(name);
 }
 
-function possessions(actor, bag, isGM) {
-  const worn = [], carried = [], containers = new Map();
-  for (const item of actor.items ?? []) {
-    const data = item.system;
-    if (!data || actor.hiddenItems?.has(item.id)) continue;
+// Do not expose hidden contents through "all", actions, or a nested container.
+export function visibleItems(actor) {
+  if (actor.limited) return new Map();
+  const items = new Map(Array.from(actor.items ?? [], item => [item.id, item]));
+  const visible = new Map();
+  for (const item of items.values()) {
+    if (!item.system || actor.hiddenItems?.has(item.id) || item.isHidden) continue;
     const origin = item.dependentOrigin;
     if (origin?.active === false && origin.parent !== item) continue;
+    let parent = items.get(item.system.container);
+    const seen = new Set();
+    while (parent && !seen.has(parent.id) && parent.system?.canViewContents !== false
+      && !parent.isHidden && !actor.hiddenItems?.has(parent.id)) {
+      seen.add(parent.id);
+      parent = items.get(parent.system.container);
+    }
+    if (!parent) visible.set(item.id, item);
+  }
+  return visible;
+}
+
+export function usableActivities(item) {
+  if (item.canUse === false) return [];
+  return Array.from(item.system.activities ?? []).filter(a => a.canUse !== false && !a.isHidden);
+}
+
+function possessions(actor, bag, isGM, items) {
+  const worn = [], carried = [], containers = new Map();
+  for (const item of items.values()) {
+    const data = item.system;
     if (!(data.isPhysical ?? physicalTypes.has(item.type)) || isUnarmedStrike(item)) continue;
     const concealed = !isGM && data.identified === false;
     const view = {
+      usable: !concealed && usableActivities(item).length > 0,
       id: item.id, name: concealed ? data.unidentified?.name || "未鉴定物品" : item.name,
       img: item.img, type: item.type, kind: data.type?.value,
       attuned: !concealed && data.attuned, quantity: data.quantity ?? 1, container: data.container
     };
     // A worn container is still a destination; its contents have their own equipped states.
-    if (item.type === "container") containers.set(item.id, view.name);
+    if (item.type === "container" && data.canViewContents !== false) containers.set(item.id, view.name);
     if (data.equipped === true) worn.push(view);
     else carried.push(view);
   }
@@ -103,10 +127,10 @@ function possessions(actor, bag, isGM) {
   }
   const count = cells.length;
   while (cells.length < (Math.ceil(count / 8) + 2) * 8) cells.push(null);
-  return { ...equipment(worn, actor.flags?.[MODULE_ID]), bags, count, cells };
+  return { ...equipment(worn, actor.flags?.[MODULE_ID]), bags, count, cells, currentBag: current.id };
 }
 
-function signed(n) {
+export function signed(n) {
   return Number.isFinite(n) ? (n >= 0 ? "+" : "") + n : "—";
 }
 function distance(n, units) {
@@ -140,7 +164,7 @@ function dots(n) {
   return [1, 2, 3].map(i => n >= i ? "●" : "○").join(" ");
 }
 
-export function characterData(actor, bag, config, isGM) {
+export function characterData(actor, bag, config, isGM, items = visibleItems(actor)) {
   const identity = { name: actor.name, img: actor.img, limited: actor.limited };
   if (actor.limited) return identity;
   const system = actor.system ?? {};
@@ -188,6 +212,6 @@ export function characterData(actor, bag, config, isGM) {
       label: key.toUpperCase(), value: system.currency?.[key] ?? 0
     })),
     weight: { value: encumbrance.value ?? "—", max: capacity ?? "—", pct: percentage(encumbrance.value, capacity) },
-    ...possessions(actor, bag, isGM)
+    ...possessions(actor, bag, isGM, items)
   };
 }

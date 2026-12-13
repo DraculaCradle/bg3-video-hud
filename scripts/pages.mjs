@@ -1,0 +1,239 @@
+import { abilities, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
+
+const skillNames = {
+  ath:"运动", acr:"特技", slt:"巧手", ste:"隐匿", arc:"奥秘", his:"历史", inv:"调查", nat:"自然", rel:"宗教",
+  ani:"驯兽", ins:"洞悉", med:"医药", prc:"察觉", sur:"生存", dec:"欺瞒", itm:"威吓", prf:"表演", per:"游说"
+};
+const activations = { action:"动作", bonus:"附赠动作", reaction:"反应" };
+const join = values => values.filter(x => typeof x === "string" && x.length).join(" · ");
+const byName = (a,b) => a.name.localeCompare(b.name,"zh-Hans",{numeric:true});
+const keysOf = obj => Object.keys(obj ?? {});
+
+function checks(actor, config) {
+  const system = actor.system ?? {};
+  const rows = (keys, type) => keys.map(key => {
+    const entry = system[type]?.[key];
+    const rank = entry?.value ?? 0;
+    const ability = entry?.ability ?? config[type]?.[key]?.ability;
+    return {
+      key, code: ability?.toUpperCase(), total:signed(entry?.total), missing:!entry,
+      mark: rank >= 2 ? "◆" : rank >= 1 ? "●" : rank > 0 ? "◐" : "○",
+      label: type === "skills" ? skillNames[key] ?? config.skills?.[key]?.label ?? key
+        : traitName("tool",key,config.tools)
+    };
+  });
+  return {
+    skills: rows([...new Set([...keysOf(skillNames), ...keysOf(system.skills)])], "skills"),
+    tools: rows(keysOf(system.tools), "tools")
+  };
+}
+
+function uses(data) {
+  const u = data?.uses;
+  if (!(u?.max > 0)) return "";
+  return "剩余 " + (u.value ?? Math.max(0,u.max-(u.spent ?? 0))) + "/" + u.max;
+}
+
+function actionRows(items, isGM) {
+  const rows = [];
+  for (const item of items.values()) {
+    const s = item.system;
+    if ((!isGM && s.identified === false) || item.flags?.dnd5e?.cachedFor) continue;
+    if (item.type === "spell" && s.canPrepare && !s.prepared && s.level > 0) continue;
+    const activities = usableActivities(item);
+    const unarmed = isUnarmedStrike(item);
+    for (const a of activities) {
+      const type = a.activation?.type || s.activation?.type || (unarmed ? "action" : "");
+      if (!Object.hasOwn(activations, type)) continue;
+      const labels = a.labels ?? {};
+      const roll = Number.isFinite(labels.modifier) ? signed(labels.modifier) : labels.toHit;
+      const damage = labels.damage?.map?.(part => part.label).filter(Boolean).join(" + ");
+      rows.push({
+        id:item.id, activity:a.id, type, tag:activations[type],
+        name:activities.length > 1 && a.name && a.name !== item.name ? item.name + " · " + a.name : item.name,
+        verb:item.type === "spell" ? "施放" : a.type === "attack" ? "攻击" : "使用",
+        info:join([roll && "命中 " + roll, damage, labels.range || item.labels?.range, uses(a) || uses(s)])
+      });
+    }
+  }
+  const order = keysOf(activations);
+  return rows.sort((a,b) => order.indexOf(a.type)-order.indexOf(b.type) || byName(a,b));
+}
+
+export function canPrepare(item) {
+  return item.type === "spell" && item.system.canPrepare && item.system.level > 0
+    && item.system.prepared !== 2 && !item.flags?.dnd5e?.cachedFor;
+}
+
+function spellbook(actor, items, config) {
+  const {attributes:a={}, spells={}, abilities:stats={}} = actor.system ?? {};
+  const casters = [];
+  for (const cls of Object.values(actor.spellcastingClasses ?? {})) {
+    const sc = cls.spellcasting;
+    if (sc?.ability) casters.push({
+      label:cls.name, ability:abilities[sc.ability] ?? sc.ability,
+      dc:sc.save ?? stats[sc.ability]?.dc ?? "—", attack:signed(sc.attack ?? stats[sc.ability]?.attack?.value)
+    });
+  }
+  if (!casters.length) casters.push({
+    ability:abilities[a.spellcasting] || a.spell?.abilityLabel || "—",
+    dc:a.spellcasting ? a.spell?.dc ?? stats[a.spellcasting]?.dc ?? "—" : "—",
+    attack:a.spellcasting ? signed(a.spell?.attack ?? stats[a.spellcasting]?.attack?.value) : "—"
+  });
+  const slots=[];
+  for (const [key,slot] of Object.entries(spells)) {
+    if (!slot || key === "spell0") continue;
+    const max=slot.override ?? slot.max ?? 0;
+    if (!(max > 0 || slot.value > 0)) continue;
+    const level = /^spell([1-9])$/.exec(key)?.[1];
+    const label = level ? level+"环" : key === "pact" ? "契约 " + (slot.level ?? "") + "环"
+      : config.spellcasting?.[key]?.label ?? key;
+    slots.push({label, order:Number(level ?? 10), max, value:slot.value ?? 0});
+  }
+  const groups = new Map();
+  for (const item of items.values()) {
+    if (item.type !== "spell") continue;
+    const s=item.system;
+    if (item.flags?.dnd5e?.cachedFor && !s.linkedActivity?.displayInSpellbook) continue;
+    const level=Number(s.level ?? 0);
+    if (!groups.has(level)) groups.set(level,[]);
+    const labels = item.labels ?? {};
+    const prep = s.prepared === 2 ? "始终准备" : canPrepare(item) ? s.prepared ? "已准备" : "未准备" : "";
+    const concentration = s.properties?.has?.("concentration") || s.duration?.concentration;
+    groups.get(level).push({
+      id:item.id, name:item.name, prep, canPrepare:canPrepare(item), prepared:!!s.prepared,
+      usable:item.canUse !== false && typeof item.use === "function",
+      info:join([labels.activation || activations[s.activation?.type],labels.range,labels.duration,
+        concentration && "专注",s.properties?.has?.("ritual") && "仪式",uses(s)])
+    });
+  }
+  return {
+    casters, spellSlots:slots.sort((a,b)=>a.order-b.order),
+    spellGroups:Array.from(groups,([level,list])=>({
+      level, label:level ? level+" 环" : "戏法", spells:list.sort(byName)
+    })).sort((a,b)=>a.level-b.level)
+  };
+}
+
+async function enrich(value, document, owner) {
+  if (!value) return "";
+  return foundry.applications.ux.TextEditor.implementation.enrichHTML(value,{
+    relativeTo:document, secrets:!!owner
+  });
+}
+
+async function features(items, isGM) {
+  const groups = { class:"职业特性",race:"种族特质",background:"背景特性",feat:"专长",other:"其他特性" };
+  const entries = [];
+  for (const item of items.values()) {
+    if (item.type !== "feat" || (!isGM && item.system.identified === false)) continue;
+    const s=item.system;
+    const root=s.advancementRootItem;
+    const source = root && root.id !== item.id ? root.type : s.type?.value;
+    const group = source === "subclass" ? "class" : source === "species" ? "race"
+      : Object.hasOwn(groups,source) ? source : "other";
+    entries.push({ group, item });
+  }
+  const rows = await Promise.all(entries.map(async ({group,item}) => ({
+    group, id:item.id, name:item.name, info:uses(item.system), usable:usableActivities(item).length>0,
+    description:await enrich(item.system.description?.value,item,item.isOwner)
+  })));
+  return Object.entries(groups).map(([key,label])=>({
+    label, rows:rows.filter(r=>r.group===key).sort(byName)
+  })).filter(group=>group.rows.length);
+}
+
+function traitName(trait,key,config) {
+  const data=config?.[key];
+  return globalThis.dnd5e?.documents?.Trait?.keyLabel?.(key,{trait})
+    ?? data?.label ?? (typeof data === "string" ? data : key);
+}
+
+function proficiencies(system,config) {
+  const traits=system.traits ?? {};
+  const list=(key, settings) => {
+    const data=traits[key];
+    return [...Array.from(data?.value ?? [], k=>traitName(key.replace(/Prof$/, ""),k,settings)),data?.custom].filter(Boolean).join("、");
+  };
+  const languages = traits.languages?.labels;
+  const tools = keysOf(system.tools).filter(k=>system.tools[k].value>0).map(k=>traitName("tool",k,config.tools));
+  return [
+    ["语言",languages ? [...(languages.languages ?? []),...(languages.ranged ?? [])].join("、") : list("languages",config.languages)],
+    ["护甲",list("armorProf",config.armorProficiencies)],["武器",list("weaponProf",config.weaponProficiencies)],
+    ["工具",tools.join("、")]
+  ].map(([label,value])=>({label,value:value || "—"}));
+}
+
+const personality = {trait:"性格", ideal:"理念", bond:"羁绊", flaw:"缺陷"};
+const bonuses = {
+  "bonuses.spell.dc":"法术豁免 DC", "rolls.attack.bonus":"所有攻击",
+  "rolls.ability.check.bonus":"属性检定", "rolls.ability.save.bonus":"豁免检定",
+  "rolls.ability.skill.bonus":"技能检定", "rolls.ability.tool.bonus":"工具检定"
+};
+for (const [key,name] of Object.entries({mwak:"近战武器",rwak:"远程武器",msak:"近战法术",rsak:"远程法术"})) {
+  bonuses["rolls.attack."+key+".bonus"]=name+"攻击";
+  bonuses["rolls.damage."+key+".bonus"]=name+"伤害";
+}
+
+// Construct the edit allowlist from native configuration, never from arbitrary DOM paths.
+export function editFields(actor,page,config,editing) {
+  const source=editing && actor._source ? actor._source : actor;
+  if (page === "background") {
+    const details=source.system?.details ?? {};
+    return [...Object.entries(personality).map(([key,label])=>({
+      label,path:"system.details."+key,value:details[key] ?? "",kind:"text"
+    })),{path:"system.details.biography.value",value:details.biography?.value ?? "",kind:"html"}];
+  }
+  if (page !== "traits") return [];
+  const fields=[];
+  for (const [key,cfg] of Object.entries(config.characterFlags ?? {})) {
+    const value=source.flags?.dnd5e?.[key];
+    if ((cfg.deprecated && !value) || ![Boolean,Number].includes(cfg.type)) continue;
+    const toggle=cfg.type===Boolean;
+    fields.push({
+      label:cfg.name, hint:cfg.hint, path:"flags.dnd5e."+key, toggle, kind:toggle?"checkbox":"number",
+      value:toggle ? !!value : value ?? "", placeholder:cfg.placeholder ?? ""
+    });
+  }
+  for (const [key,label] of Object.entries(bonuses)) {
+    const value=key.split(".").reduce((obj,k)=>obj?.[k],source.system);
+    fields.push({label,path:"system."+key,value:value ?? "",kind:"text"});
+  }
+  return fields;
+}
+
+async function containerData(item, isGM) {
+  if (item?.type !== "container" || item.system.canViewContents === false) return {};
+  const s=item.system;
+  const capacity=await s.computeCapacity?.();
+  if (capacity?.hidden) return {};
+  const max=capacity?.max;
+  const coins=Object.entries(s.currency ?? {}).filter(([,n])=>n>0).map(([k,n])=>k.toUpperCase()+" "+n);
+  return {container:{
+    name:!isGM && s.identified === false ? s.unidentified?.name || "未鉴定物品" : item.name,
+    id:item.id, coins:coins.join(" · "),
+    weightless:s.properties?.has?.("weightlessContents"),
+    capacity:Number.isFinite(max) ? capacity.value+" / "+max+" "+(capacity.units ?? "") : "不限"
+  }};
+}
+
+export async function pageData(actor,items,page,bag,config,isGM,editing) {
+  if (actor.limited) return {};
+  switch (page) {
+    case "actions": return {...checks(actor,config), actions:actionRows(items,isGM)};
+    case "inventory": return containerData(items.get(bag), isGM);
+    case "features": return {featureGroups:await features(items,isGM)};
+    case "spells": return spellbook(actor,items,config);
+    case "traits": {
+      const fields=editFields(actor,page,config,editing);
+      return {toggles:fields.filter(f=>f.toggle),bonuses:fields.filter(f=>!f.toggle)};
+    }
+    case "background": {
+      const fields=editFields(actor,page,config,editing);
+      const notes=fields.pop();
+      return {proficiencies:proficiencies(actor.system ?? {},config), biography:fields,
+        notes:editing ? notes.value : await enrich(notes.value,actor,actor.isOwner),uuid:actor.uuid};
+    }
+    default: return {};
+  }
+}

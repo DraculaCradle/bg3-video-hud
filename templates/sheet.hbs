@@ -1,3 +1,20 @@
+{{#*inline "itemName"}}
+  <button type="button" class="rpg-item-name" data-action="rpgItem" data-operation="open" data-id="{{id}}" title="查看 {{name}}">{{name}}</button>
+{{/inline}}
+{{#*inline "checkRow"}}
+  <div>
+    <button type="button" data-action="rpgRoll" data-roll="{{roll}}" data-key="{{key}}" title="{{label}}" {{#unless @root.canAct}}disabled{{/unless}} {{#if missing}}disabled{{/if}}>
+      <span>{{mark}} {{code}}</span><b>{{label}}</b><strong>{{total}}</strong>
+    </button>
+  </div>
+{{/inline}}
+{{#*inline "editControls"}}
+  {{#if canAct}}<div>
+    {{#if editing}}<button type="button" data-action="rpgEdit" data-edit="cancel">取消</button>
+    <button type="button" data-action="rpgEdit" data-edit="save">保存</button>
+    {{else}}<button type="button" data-action="rpgEdit" data-edit="start">编辑</button>{{/if}}
+  </div>{{/if}}
+{{/inline}}
 {{#*inline "rpgSlot"}}
   <div class="rpg-slot" data-slot="{{key}}" {{#if item}}data-item-id="{{item.id}}" title="{{item.name}}"{{/if}}>
     <span>{{label}}</span>
@@ -87,26 +104,52 @@
     <section class="rpg-pages" aria-label="角色详情">
       <nav class="rpg-nav" aria-label="人物卡页签">
         {{#each pages}}
-        <button type="button" data-action="rpgPage" data-page="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
+        <button type="button" data-action="rpgPage" {{#if @root.editing}}disabled{{/if}} data-page="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
         {{/each}}
       </nav>
-      <section data-rpg-panel="actions" {{#unless active.actions}}hidden{{/unless}}>
-        <div class="rpg-block"><b>战斗动作</b><p>动作　/　附赠动作　/　反应</p></div>
-        <div class="rpg-heading">技能检定 <small>18 项技能</small></div>
-        <div class="rpg-skills">{{#each skills}}<div>{{this}}<span>—</span></div>{{/each}}</div>
+      {{#if active.actions}}
+      <section data-rpg-panel="actions">
+        <div class="rpg-heading">战斗动作 <small>动作 / 附赠动作 / 反应</small></div>
+        <div class="rpg-action-list">
+          {{#each actions}}
+          <div class="rpg-row">
+            <span class="rpg-tag">{{tag}}</span>
+            <div>{{> itemName}}{{#if info}}<small>{{info}}</small>{{/if}}</div>
+            {{#if @root.canAct}}<button type="button" data-action="rpgItem" data-operation="use" data-id="{{id}}" data-activity="{{activity}}">{{verb}}</button>{{/if}}
+          </div>
+          {{else}}<small>暂无可用战斗动作</small>{{/each}}
+        </div>
+        <div class="rpg-heading">技能检定 <small>○ 未熟练　◐ 半熟练　● 熟练　◆ 专精</small></div>
+        <div class="rpg-skills">{{#each skills}}{{> checkRow roll="skill"}}{{/each}}</div>
+        {{#if tools.length}}
+        <div class="rpg-heading">工具检定</div>
+        <div class="rpg-skills">{{#each tools}}{{> checkRow roll="tool"}}{{/each}}</div>
+        {{/if}}
       </section>
-      <section data-rpg-panel="inventory" {{#unless active.inventory}}hidden{{/unless}}>
+      {{/if}}
+      {{#if active.inventory}}
+      <section data-rpg-panel="inventory">
         <div class="rpg-bags">
           {{#each bags}}<button type="button" data-action="rpgBag" data-bag="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{name}}">{{name}}</button>{{/each}}
         </div>
+        {{#if container}}
+          <div class="rpg-container-info">
+            {{> itemName container}}<span>容量 {{container.capacity}}</span>
+            {{#if container.weightless}}<span>内容物无重</span>{{/if}}<small>{{container.coins}}</small>
+          </div>
+        {{/if}}
         <div class="rpg-heading">物品 <small>未装备　{{count}} 项</small></div>
         <div class="rpg-grid" aria-label="背包网格">
           {{#each cells}}
           {{#if this}}
             <div data-item-id="{{id}}" title="{{name}} × {{quantity}} · {{bag}}">
               {{#if badge}}<small>{{badge}}</small>{{/if}}<span>×{{quantity}}</span>
-              {{#if img}}<img src="{{img}}" alt="" loading="lazy">{{/if}}
-              <b>{{name}}</b>
+              <button type="button" class="rpg-cell-icon" data-action="rpgItem" data-id="{{id}}"
+                {{#if usable}} {{#if @root.canAct}}data-operation="use" title="使用 {{name}}"{{else}}data-operation="open" title="查看 {{name}}"{{/if}}
+                {{else}}data-operation="open" title="查看 {{name}}"{{/if}}>
+                {{#if img}}<img src="{{img}}" alt="" loading="lazy">{{else}}◇{{/if}}
+              </button>
+              {{> itemName}}
             </div>
           {{else}}<div></div>{{/if}}
           {{/each}}
@@ -116,25 +159,89 @@
           <div><b>总负重</b><span>{{weight.value}} / {{weight.max}}</span><div><i style="width:{{weight.pct}}%"></i></div></div>
         </footer>
       </section>
-      <section data-rpg-panel="features" {{#unless active.features}}hidden{{/unless}}>
-        <div class="rpg-heading">特性与专长</div>
-        {{#each featureGroups}}<div class="rpg-block"><b>{{this}}</b></div>{{/each}}
+      {{/if}}
+      {{#if active.features}}
+      <section data-rpg-panel="features">
+        {{#each featureGroups}}
+        <div class="rpg-heading">{{label}} <small>{{rows.length}} 项</small></div>
+        <div>
+          {{#each rows}}
+          <div class="rpg-feature">
+            <div class="rpg-row">
+              <div>{{> itemName}}</div><small>{{info}}</small>
+              {{#if usable}}{{#if @root.canAct}}<button type="button" data-action="rpgItem" data-operation="use" data-id="{{id}}">使用</button>{{/if}}{{/if}}
+            </div>
+            {{#if description}}<div class="rpg-description">{{{description}}}</div>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+        {{else}}<small>该角色尚无特性或专长</small>{{/each}}
       </section>
-      <section data-rpg-panel="spells" {{#unless active.spells}}hidden{{/unless}}>
-        <div class="rpg-heading">施法属性　— <span>法术豁免 DC　—</span><span>法术攻击　—</span></div>
-        <div class="rpg-block"><b>法术位</b></div>
-        <div class="rpg-block"><b>戏法</b></div>
-        <div class="rpg-block"><b>环级法术</b></div>
+      {{/if}}
+      {{#if active.spells}}
+      <section data-rpg-panel="spells">
+        <div class="rpg-casting">
+          {{#each casters}}
+          <div class="rpg-heading"><span>{{label}}　施法属性 {{ability}}</span><span>法术豁免 DC {{dc}}</span><span>法术攻击 {{attack}}</span></div>
+          {{/each}}
+          <div class="rpg-slots"><b>法术位</b>
+            {{#each spellSlots}}<span>{{label}}　{{value}} / {{max}}</span>{{else}}<small>无</small>{{/each}}
+          </div>
+        </div>
+        {{#each spellGroups}}
+          <div class="rpg-heading">{{label}} <small>{{spells.length}} 项</small></div>
+          <div>
+            {{#each spells}}
+            <div class="rpg-row">
+              <div>{{> itemName}}{{#if info}}<small>{{info}}</small>{{/if}}</div>
+              {{#if canPrepare}}
+                <button type="button" data-action="rpgItem" data-operation="prepare" data-id="{{id}}" aria-pressed="{{#if prepared}}true{{else}}false{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}>{{prep}}</button>
+              {{else}}<small>{{prep}}</small>{{/if}}
+              {{#if usable}}{{#if @root.canAct}}<button type="button" data-action="rpgItem" data-operation="use" data-id="{{id}}">施放</button>{{/if}}{{/if}}
+            </div>
+            {{/each}}
+          </div>
+        {{else}}<small>该角色尚未学习法术</small>{{/each}}
       </section>
-      <section data-rpg-panel="traits" {{#unless active.traits}}hidden{{/unless}}>
-        <div class="rpg-block"><b>角色特殊特质</b></div>
-        <div class="rpg-block"><b>重击阈值与全局加值</b><p>攻击　/　伤害　/　法术豁免 DC　/　豁免检定　/　技能检定</p></div>
+      {{/if}}
+      {{#if active.traits}}
+      <section data-rpg-panel="traits">
+        <div class="rpg-heading">角色特殊特质 {{> editControls}}</div>
+        <div class="rpg-options">
+          {{#each toggles}}
+          <label title="{{hint}}"><input type="checkbox" data-rpg-field="{{path}}" {{#if value}}checked{{/if}} {{#unless @root.editing}}disabled{{/unless}}>{{label}}</label>
+          {{/each}}
+        </div>
+        <div class="rpg-heading">重击阈值与全局加值</div>
+        <div class="rpg-bonuses">
+          {{#each bonuses}}
+          <label title="{{hint}}">{{label}}<input type="{{kind}}" data-rpg-field="{{path}}" value="{{value}}" placeholder="{{placeholder}}" {{#unless @root.editing}}disabled{{/unless}}></label>
+          {{/each}}
+        </div>
       </section>
-      <section data-rpg-panel="background" {{#unless active.background}}hidden{{/unless}}>
-        <div class="rpg-block"><b>语言与熟练项</b><p>语言　/　护甲　/　武器　/　工具</p></div>
-        <div class="rpg-notes">{{#each biography}}<div class="rpg-block"><b>{{this}}</b></div>{{/each}}</div>
-        <div class="rpg-block"><b>冒险笔记</b></div>
+      {{/if}}
+      {{#if active.background}}
+      <section data-rpg-panel="background">
+        <div class="rpg-heading">语言与熟练项 {{> editControls}}</div>
+        <div class="rpg-profs">
+          {{#each proficiencies}}<div><b>{{label}}</b><span>{{value}}</span></div>{{/each}}
+        </div>
+        <div class="rpg-notes">
+          {{#each biography}}
+          <div class="rpg-block"><b>{{label}}</b>
+            {{#if @root.editing}}<textarea aria-label="{{label}}" data-rpg-field="{{path}}">{{value}}</textarea>
+            {{else}}<p>{{#if value}}{{value}}{{else}}—{{/if}}</p>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+        <div class="rpg-heading">冒险笔记</div>
+        {{#if editing}}
+        <prose-mirror data-rpg-field="system.details.biography.value" name="system.details.biography.value" value="{{notes}}" document-uuid="{{uuid}}"></prose-mirror>
+        {{else}}
+        <div class="rpg-description">{{#if notes}}{{{notes}}}{{else}}<small>暂无笔记</small>{{/if}}</div>
+        {{/if}}
       </section>
+      {{/if}}
     </section>
   </div>
   {{/if}}

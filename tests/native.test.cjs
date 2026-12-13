@@ -1,0 +1,128 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {sample,item,adventurer}=require("./actor.cjs");
+const {characterData,visibleItems,isBag}=require("../scripts/character.mjs");
+const {moveItem}=require("../scripts/transfer.mjs");
+const {pageData,canPrepare,editFields}=require("../scripts/pages.mjs");
+const {configure,controls,dasAdapter,handleEffect,toggleFavorite,sceneToken}=require("../scripts/native.mjs");
+
+test("pouches never accept drops and viewing existing contents is non-destructive",async()=>{
+  const actor=sample();
+  for (const name of ["钱袋","钱包 Pouch","法术材料包","Component Pouch"]) assert.equal(isBag(item(name,"container")),false);
+  const pouch=item("改名的钱包","container");
+  pouch._stats={compendiumSource:"Compendium.dnd5e.equipment24.Item.phbagPouch000000"};
+  pouch.system.currency={gp:17};
+  const real=item("钱包","container");
+  real.system.identifier="bag-of-holding";
+  const component=item("Materials","container");
+  component.system.identifier="component-pouch";
+  actor.items.push(pouch,component,real,item("珍珠","loot",false,null,pouch.id));
+  const previous=structuredClone(actor);
+  const data=characterData(actor,"all",{},false);
+  assert.equal(data.bags.some(b=>b.id===pouch.id||b.id===component.id),false);
+  assert.equal(data.bags.some(b=>b.id===real.id),true);
+  assert.equal(data.cells.find(c=>c?.id==="珍珠").bag,pouch.name);
+  assert.equal(data.cells.find(c=>c?.id===pouch.id).containerId,undefined);
+  await assert.rejects(moveItem(actor,"绳索",{bag:pouch.id}),/无法放入/);
+  assert.deepEqual(actor,previous);
+});
+
+test("native thresholds, multiclass dice, XP, creature type and all appearance fields",()=>{
+  const actor=sample();
+  actor.classes.bard={name:"吟游诗人",system:{levels:2}};
+  actor.system.attributes.hd={value:4,max:9,bySize:{d10:2,d8:2}};
+  actor.system.details.type={value:"humanoid",subtype:"矮人"};
+  actor.system.details.xp={value:50200,pct:27,max:64000};
+  for(const [value,tier] of [[39,"轻载"],[40,"中载"],[93,"中载"],[94,"重载"],[271,"超载"]]){
+    Object.assign(actor.system.attributes.encumbrance,{value,mod:2,thresholds:{encumbered:39,heavilyEncumbered:93}});
+    const d=characterData(actor,"all",{creatureTypes:{humanoid:{label:"类人"}}},false);
+    assert.equal(d.weight.tier,tier);
+    assert.equal(d.weight.mod,2);
+    assert.equal(d.hd.dice.length,2);
+    assert.equal(d.level,9);
+    assert.equal(d.xp.pct,27);
+    assert.equal(d.creature,"类人 · 矮人");
+  }
+  const fields=editFields(actor,"background",{},true);
+  for(const key of ["gender","age","height","weight","alignment","faith","eyes","skin","hair","appearance"]) {
+    assert.ok(fields.some(f=>f.path==="system.details."+key));
+  }
+});
+
+test("empty levels retain slots, cantrips never prepare, selected spell DC and live slot values",async()=>{
+  const actor=adventurer();
+  actor.system.spells.spell3={value:2,max:2};
+  const spell=actor.items.find(i=>i.name==="虔诚护盾");
+  spell.system.activities[0].save={ability:new Set(["wis"]),dc:{value:16}};
+  spell.labels.target="1 生物";
+  spell.system.properties=new Set(["concentration"]);
+  const read=async()=>(await pageData(actor,visibleItems(actor),"spells","all",{},false)).spellGroups;
+  const groups=await read();
+  assert.equal(groups[0].slots.length,0);
+  assert.equal(groups[0].spells[0].canPrepare,false);
+  assert.deepEqual(groups[2].slots.map(s=>s.key),["spell2","pact"]);
+  assert.equal(groups[3].spells.length,0);
+  const row=groups[1].spells.find(s=>s.id===spell.id);
+  assert.ok(row.canPrepare && row.concentration);
+  assert.equal(row.roll,"WIS 16");
+  assert.equal(row.target,"1 生物");
+  actor.system.spells.pact.value=0;
+  assert.equal((await read())[2].slots[1].value,0);
+  spell.flags={dnd5e:{cachedFor:"activity"}};
+  assert.equal(canPrepare(spell),false);
+  spell.flags={};
+  spell.hasRecharge=true;
+  assert.equal(canPrepare(spell),false);
+});
+
+test("linked and unlinked tokens, native configuration, permission changes and favorite removal",async()=>{
+  const actor=sample(), calls=[];
+  const token={id:"a",sheet:{render:()=>calls.push("scene")}};
+  global.game={user:{isGM:false}};
+  global.dnd5e={applications:{actor:{}}};
+  global.canvas={tokens:{controlled:[{actor,document:token},{actor,document:{id:"b"}}]}};
+  assert.equal(sceneToken(actor),null);
+  actor.token=token;
+  assert.equal(sceneToken(actor),token);
+  await configure(actor,{},{dataset:{config:"token",id:"a"}});
+  actor.system.favorites=[{type:"item",id:".Item.晨曦战盔"}];
+  actor.system.hasFavorite=id=>actor.system.favorites.some(f=>f.id===id);
+  actor.system.removeFavorite=id=>calls.push(id);
+  await toggleFavorite(actor,actor.items[0]);
+  actor.isOwner=false;
+  await toggleFavorite(actor,actor.items[0]);
+  await configure(actor,{},{dataset:{config:"token",id:"a"}});
+  assert.deepEqual(calls,["scene",".Item.晨曦战盔"]);
+});
+
+test("effects respect concealment, concentration, immunity, exhaustion limits and ownership",async()=>{
+  const actor=sample(), calls=[];
+  global.CONFIG={DND5E:{conditionTypes:{exhaustion:{levels:6},poisoned:{}}}};
+  actor.system.traits.ci={value:new Set(["poisoned"])};
+  actor.system.conditions.exhaustion=6;
+  actor.toggleStatusEffect=(id,{levels}={})=>calls.push([id,levels]);
+  const effect={id:"focus",type:"condition",deleteDialog:()=>calls.push("confirm")};
+  actor.effects=[effect,{id:"secret",isConcealed:true,deleteDialog:effect.deleteDialog}];
+  actor.concentration={effects:new Set([effect])};
+  actor.endConcentration=e=>calls.push(e.id);
+  await handleEffect(actor,{operation:"delete",id:"focus"});
+  await handleEffect(actor,{operation:"delete",id:"secret"});
+  await handleEffect(actor,{operation:"end",id:"focus"});
+  for(const id of ["exhaustion","poisoned"]) await handleEffect(actor,{operation:"condition",id});
+  await handleEffect(actor,{operation:"condition",id:"exhaustion",delta:"-1"});
+  actor.isOwner=false;
+  await handleEffect(actor,{operation:"end",id:"focus"});
+  assert.deepEqual(calls,["focus",["exhaustion",-1]]);
+});
+
+test("DAS optional adapter uses extension classification and never invents a badge",async()=>{
+  const actor=sample(),doc=actor.items[0];
+  global.game={user:{isGM:false},modules:new Map()};
+  assert.equal(await dasAdapter(),undefined);
+  global.game.user.isGM=true;
+  assert.equal(await dasAdapter(),undefined);
+  assert.equal(controls(actor,doc).badge,undefined);
+  assert.equal(controls(actor,doc,{automationOfItem(){throw Error()}}).badge,undefined);
+  const badge=controls(actor,doc,{automationOfItem:()=>({level:"rule",rules:["test"]}),reportOf:()=>({note:"说明"})}).badge;
+  assert.deepEqual([badge.label,badge.hint,badge.reported,badge.note],["DAS","test",true,"说明"]);
+});

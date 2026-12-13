@@ -1,7 +1,7 @@
-import { fits, gearItem, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
+import { fits, gearItem, isBag, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
 
 function validateBag(actor, item, bag) {
-  if (bag?.type !== "container" || bag.system.canViewContents === false || bag.isOwner === false) {
+  if (!isBag(bag) || bag.isOwner === false) {
     throw new Error("无法放入这个容器。");
   }
   // Check both the new ancestors and the deepest item already inside the moving bag.
@@ -30,7 +30,7 @@ function validateBag(actor, item, bag) {
 // Dropping on an empty grid cell appends, without changing the container.
 async function reorder(actor, items, item, bag, targetId) {
   const list = Array.from(items.values()).filter(i => isPossession(i) && !i.system.equipped
-    && (bag === "all" || (i.system.container || "loose") === bag))
+    && (bag === "all" || (isBag(items.get(i.system.container)) ? i.system.container : "loose") === bag))
     .sort((a,b) => (a.sort ?? 0) - (b.sort ?? 0));
   const target = targetId === null ? list.at(-1) : items.get(targetId);
   if (!list.includes(item) || !list.includes(target) || target === item) return;
@@ -91,7 +91,10 @@ export async function moveItem(actor, id, { slot, bag, sortTarget }) {
       if (source && fits(other, source.key)) slots[source.key] = other.id;
       else if (!view.reserve.some(p => p.item.id === id)) update(items.get(other.id), { equipped:false });
     }
-    if (slot === "slotless") floating.add(id);
+    if (slot === "slotless") {
+      for (const other of view.floating) if (other.id !== id && fits(other,"slotless")) floating.add(other.id);
+      floating.add(id);
+    }
     else slots[slot] = id;
     if (!item.system.equipped) patch.equipped = true;
   } else if (bag) {

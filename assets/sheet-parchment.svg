@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 48" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="paper">
+      <stop stop-color="#cbbb98"/>
+      <stop offset=".17" stop-color="#e5d8ba"/>
+      <stop offset=".65" stop-color="#e7dcc2"/>
+      <stop offset="1" stop-color="#c6b38e"/>
+    </linearGradient>
+    <filter id="bristles" x="-2%" y="-14%" width="104%" height="128%">
+      <feTurbulence type="fractalNoise" baseFrequency=".019 .36" numOctaves="3" seed="13"/>
+      <feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#bristles)">
+    <path fill="url(#paper)" d="M26 7Q270 1 512 4T933 7L938 36Q713 46 482 43T24 42Z"/>
+    <path fill="none" stroke="#dfd0ae" stroke-width="3" stroke-linecap="round" d="M8 12H90M20 17H110M5 25H98M13 34H121M859 13H945M882 19H952M885 30H947M846 39H937"/>
+    <path fill="none" stroke="#f3e8cc" stroke-opacity=".56" stroke-width="1.5" stroke-linecap="round" d="M45 10H280M381 8H621M700 13H926M102 38H355M478 40H739M779 35H908"/>
+  </g>
+</svg>

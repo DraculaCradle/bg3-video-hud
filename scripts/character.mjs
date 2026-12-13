@@ -158,6 +158,34 @@ export function wornPositions(actor, items) {
   return equipment(worn, actor.flags?.[MODULE_ID]);
 }
 
+// These packs contain dnd5e Container documents for ordinary accessories.
+const pouchSources = new Set(["phbagComponentPo","phbagPouch000000","eZGmdOhaTWMicXPW","9bWTRRDym06PzSAf","dQaOdm9dbVN0RZYP"]);
+export function isBag(item) {
+  if (item?.type !== "container" || item.system.canViewContents === false) return false;
+  const source = item._stats?.compendiumSource ?? "";
+  if (source.startsWith("Compendium.dnd5e.") && pouchSources.has(source.split(".").at(-1))) return false;
+  const id = item.system.identifier?.toLowerCase().replace(/[ _-]/g,"");
+  if (id && /^[a-z0-9]+$/.test(id)) return !["pouch","coinpouch","componentpouch","wallet"].includes(id);
+  const name = (item.name ?? "").normalize("NFKC").replace(/[ ()·/-]/g,"").toLowerCase();
+  return !/^(?:钱袋|钱包|錢袋|錢包|施法材料包|法术材料包|法術材料包|材料包)?(?:coinpouch|pouch|componentpouch|wallet)?$/.test(name);
+}
+
+function loadData(system, config) {
+  const e = system.attributes?.encumbrance ?? {};
+  const max = e.max ?? e.thresholds?.maximum;
+  const value = e.value;
+  const mid = e.thresholds?.encumbered ?? max/3;
+  const heavy = e.thresholds?.heavilyEncumbered ?? max*2/3;
+  const size = system.traits?.size;
+  return {
+    value:value ?? "—", max:max ?? "—", pct:percentage(value,max),
+    mid:percentage(mid,max), heavy:percentage(heavy,max),
+    thresholds:Number.isFinite(heavy) ? "中载 > " + mid + " · 重载 > " + heavy + " · 最大 " + max : "",
+    tier:!Number.isFinite(value) || !Number.isFinite(max) ? "—" : value>max ? "超载" : value>heavy ? "重载" : value>mid ? "中载" : "轻载",
+    str:system.abilities?.str?.value ?? "—", size:config.actorSizes?.[size]?.label ?? size ?? "—", mod:e.mod ?? 1
+  };
+}
+
 function possessions(actor, bag, isGM, items) {
   const worn = [], carried = [], containers = new Map();
   for (const item of items.values()) {
@@ -171,7 +199,7 @@ function possessions(actor, bag, isGM, items) {
       attuned: !concealed && data.attuned, quantity: data.quantity ?? 1, container: data.container
     };
     // A worn container is still a destination; its contents have their own equipped states.
-    if (item.type === "container" && data.canViewContents !== false) containers.set(item.id, view.name);
+    if (isBag(item)) containers.set(item.id, view.name);
     if (data.equipped === true) worn.push(view);
     else carried.push(view);
   }
@@ -186,7 +214,7 @@ function possessions(actor, bag, isGM, items) {
     const parent = containers.has(item.container) ? item.container : "loose";
     if (current.id !== "all" && current.id !== parent) continue;
     if (containers.has(item.id)) item.containerId = item.id;
-    item.bag = containers.get(parent) ?? "随身";
+    item.bag = containers.get(parent) ?? (item.container && items.get(item.container) ? displayName(items.get(item.container), isGM) : "随身");
     item.badge = current.id === "all" ? Array.from(item.bag)[0] : null;
     cells.push(item);
   }
@@ -234,7 +262,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
   if (actor.limited) return identity;
   const system = actor.system ?? {};
   const { attributes: a = {}, details = {} } = system;
-  const { hp = {}, movement = {}, senses = {}, encumbrance = {} } = a;
+  const { hp = {}, movement = {}, senses = {} } = a;
   const max = hp.effectiveMax ?? hp.max;
   const classes = Object.values(actor.classes ?? {}).sort((a,b) => b.system.levels - a.system.levels);
   const summary = [details.race?.name,
@@ -246,11 +274,22 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
   const dr = system.traits?.dr;
   const resistances = Array.from(dr?.value ?? [], k => config.damageTypes?.[k]?.label ?? k);
   const effects = Array.from(actor.appliedEffects ?? actor.effects ?? [])
-    .filter(e => !e.disabled && !e.isSuppressed && e.active !== false && e.name)
+    .filter(e => !e.isConcealed && !e.disabled && !e.isSuppressed && e.active !== false && e.name)
     .map(e => e.name);
-  const capacity = encumbrance.max ?? encumbrance.thresholds?.maximum;
+  const level = details.level ?? classes.reduce((total,c)=>total+(c.system.levels ?? 0),0);
+  const xp = details.xp ?? {};
+  const type = details.type ?? {};
+  const hd = a.hd ?? {};
+  const origins = ["race","background"].map(key=>{
+    const doc = items.get(details[key]?.id) ?? Array.from(items.values()).find(i=>i.type===key);
+    return { key, id:doc?.id, label:key==="race"?"种族":"背景", name:doc?.name ?? details[key]?.name ?? "未选择" };
+  });
   return {
-    ...identity,
+    ...identity, level, origins,
+    creature:[type.value==="custom" ? type.custom : config.creatureTypes?.[type.value]?.label ?? type.value,type.subtype].filter(Boolean).join(" · ") || "—",
+    xp:{value:xp.value ?? 0, max:xp.max===Infinity ? "满级" : xp.max ?? "—", pct:Math.max(0,Math.min(100,xp.pct ?? percentage(xp.value-xp.min,xp.max-xp.min)))},
+    hd:{value:hd.value ?? 0,max:hd.max ?? level, dice:Object.entries(hd.bySize ?? {}).map(([die,count])=>({die,count}))},
+    tokenImg:actor.token?.texture?.src ?? actor.prototypeToken?.texture?.src ?? actor.img,
     summary: summary.filter(Boolean).join(" · ") || "—",
     inspiration: a.inspiration, exhaustion: system.conditions?.exhaustion ?? 0,
     hp: { value: hp.value ?? "—", max: max ?? "—", temp: hp.temp ?? 0, pct: percentage(hp.value, max) },
@@ -276,7 +315,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     currencies: ["pp", "gp", "ep", "sp", "cp"].map(key => ({
       label: key.toUpperCase(), value: system.currency?.[key] ?? 0
     })),
-    weight: { value: encumbrance.value ?? "—", max: capacity ?? "—", pct: percentage(encumbrance.value, capacity) },
+    weight: loadData(system, config),
     ...possessions(actor, bag, isGM, items)
   };
 }

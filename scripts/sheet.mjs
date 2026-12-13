@@ -1,17 +1,48 @@
+import { canAct, configure, controls, dasReport, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite } from "./native.mjs";
 import { abilities, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
-import { activations, canPrepare, editFields, pageData } from "./pages.mjs";
+import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
 
 const pages = {
   actions: "技能与动作",
   inventory: "背包",
   features: "特性",
   spells: "法术书",
+  effects: "效应",
   traits: "特殊选项",
   background: "背景与笔记"
 };
-function canAct(actor) {
-  return actor.isOwner && !actor.limited && !actor.pack;
+const searchable = new Set(["inventory","actions","features","spells","effects"]);
+
+function searchPanel(root, text) {
+  const normalize = value=>value.normalize("NFKC").toLowerCase().replace(/\s/g,"");
+  const query = normalize(text);
+  let count = 0;
+  for (const row of root.querySelectorAll("[data-match]")) {
+    const name = normalize(row.dataset.match);
+    let start = 0;
+    for (const ch of query) {
+      const index = name.indexOf(ch,start);
+      if (index<0) { start=-1; break; }
+      start = index+ch.length;
+    }
+    row.hidden = start<0;
+    if (!row.hidden) count++;
+  }
+  for (const group of root.querySelectorAll("[data-search-group]")) {
+    group.hidden = !!query && !group.querySelector("[data-match]:not([hidden])");
+  }
+  const empty = root.querySelector(".rpg-no-results");
+  if (empty) empty.hidden = !query || count>0;
+  const grid = root.querySelector(".rpg-grid");
+  if (grid) {
+    let blanks = (8-count%8)%8+16;
+    const cells = grid.querySelectorAll(":scope > div:not([data-item-id])");
+    for (let i=cells.length; i<blanks; i++) grid.append(grid.ownerDocument.createElement("div"));
+    cells.forEach((cell,i)=>{ cell.hidden = i>=blanks; });
+    const label = root.querySelector("[data-result-count]");
+    if (label) label.textContent = count;
+  }
 }
 
 function canRest(actor) {
@@ -54,6 +85,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     sheetConfig: true,
     form: { submitOnChange: false, closeOnSubmit: false },
     actions: {
+      rpgConfigure: RPGCharacterSheet.#configure,
+      rpgEffect: RPGCharacterSheet.#effect,
+      rpgClear: RPGCharacterSheet.#clear,
       rpgLock: RPGCharacterSheet.#lock,
       rpgFilter: RPGCharacterSheet.#filter,
       rpgPage: RPGCharacterSheet.#changePage,
@@ -74,7 +108,8 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   #bag = "all";
   #editing = false;
   #unlocked = false;
-  #filters = new Set();
+  #filterType = "all";
+  #queries = new Map();
   #moving = false;
   #cancelDrag;
 
@@ -86,11 +121,32 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
 
   static #filter(_event, button) {
     const type = button.dataset.filter;
-    if (type === "all") this.#filters.clear();
-    else if (Object.hasOwn(activations, type)) {
-      if (!this.#filters.delete(type)) this.#filters.add(type);
-    }
+    if (type !== "all" && !Object.hasOwn(activations,type)) return;
+    this.#filterType = type;
     return this.render();
+  }
+
+  static #configure(event, button) {
+    if (this.#unlocked && !this.#editing) return configure(this.document,event,button);
+  }
+
+  static #effect(_event, button) {
+    if (button.dataset.operation==="delete" && !this.#unlocked) return;
+    return handleEffect(this.document,button.dataset);
+  }
+
+  static #clear() {
+    const input = this.element.querySelector(".rpg-search input");
+    input.value = "";
+    this.#queries.delete(this.#page);
+    searchPanel(this.element,"");
+    input.focus();
+  }
+
+  _onRender(context,options) {
+    super._onRender(context,options);
+    const text = this.#queries.get(this.#page);
+    if (text) searchPanel(this.element,text);
   }
 
   _onClose(options) {
@@ -102,6 +158,42 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    root.addEventListener("input", event=>{
+      if (!event.target.matches(".rpg-search input")) return;
+      this.#queries.set(this.#page,event.target.value);
+      searchPanel(root,event.target.value);
+    });
+    root.addEventListener("contextmenu",event=>{
+      const cell = event.target.closest(".rpg-equipment [data-item-id],.rpg-grid [data-item-id]");
+      if (!cell || this.#editing) return;
+      event.preventDefault();
+      RPGCharacterSheet.#item.call(this,event,cell.querySelector(".rpg-quick") ??
+        {dataset:{id:cell.dataset.itemId,operation:"more"}});
+    });
+    root.addEventListener("click", async event=>{
+      const toggle = event.target.closest("[data-expand]");
+      if (!toggle) return;
+      const detail = toggle.closest(".rpg-entry").querySelector(".rpg-description");
+      detail.hidden = !detail.hidden;
+      toggle.setAttribute("aria-expanded",String(!detail.hidden));
+      // Enrich a long spell or feature only when opened, once per render.
+      if (detail.hidden || detail.dataset.loaded) return;
+      const actor = this.document;
+      const items = visibleItems(actor);
+      const effect = this.#page==="effects";
+      const doc = (effect ? effectDocuments(actor,items) : items).get(toggle.dataset.expand);
+      if (!doc || actor.limited || (!game.user.isGM && doc.system?.identified===false)) return;
+      const value = effect ? doc.description : doc.system.description?.value;
+      if (!value) return;
+      detail.dataset.loaded="true";
+      try {
+        const html = await enrich(value,doc,doc.isOwner);
+        if (root.contains(detail) && !actor.limited) detail.innerHTML=html;
+      } catch {
+        delete detail.dataset.loaded;
+        detail.textContent="无法载入说明，请点击名称查看原生条目。";
+      }
+    });
     // Handle only gestures begun on this sheet. A click on the item's
     // button must still reach Foundry, and a drag must never activate it.
     let drag, movedPointer;
@@ -141,7 +233,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       movedPointer = null;
       if (event.button !== 0 || !event.isPrimary || this.#moving || this.#editing || !canAct(this.document)) return;
       const source = event.target.closest("[data-rpg-movable]");
-      if (!source) return;
+      if (!source || event.target.closest(".rpg-quick")) return;
       clear();
       drag = { source, pointer:event.pointerId, x:event.clientX, y:event.clientY };
     }, true);
@@ -197,6 +289,10 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
           slot, bag, sortTarget:reorder ? target.dataset.itemId ?? null : undefined
         });
         await this.render();
+        if (slot==="slotless") {
+          const strip = root.querySelector(".rpg-floating > div");
+          if (strip) strip.scrollLeft = strip.scrollWidth;
+        }
       } catch (error) {
         ui.notifications.warn(error.message);
       } finally {
@@ -210,22 +306,37 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const actor = this.document;
     const items = visibleItems(actor);
     const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items);
+    const token = !actor.limited && sceneToken(actor);
+    if (token) {
+      data.tokenImg = token.texture?.src ?? data.tokenImg;
+      data.sceneToken = token.id;
+    }
     if (!canAct(actor)) this.#unlocked = this.#editing = false;
     if (!actor.limited) this.#bag = data.currentBag;
     const editing = this.#editing;
     const page = this.#page;
     const content = await pageData(actor, items, page, data.currentBag, CONFIG.DND5E, game.user.isGM, editing);
-    if (content.actions && this.#filters.size) {
-      content.actions = content.actions.filter(row => this.#filters.has(row.type));
+    if (content.actions && this.#filterType!=="all") {
+      content.actions = content.actions.filter(row => row.type===this.#filterType);
+    }
+    if (page==="inventory") {
+      for (const cell of data.cells ?? []) if (cell) {
+        const {badge,...actions} = controls(actor,items.get(cell.id),content.das);
+        Object.assign(cell,actions,{badgeInfo:badge});
+      }
+      delete content.das;
     }
     return {
       ...context,
       unlocked:this.#unlocked,
       actorUuid:actor.uuid,
+      noXP:game.settings.get("dnd5e","levelingMode")==="noxp",
+      search:searchable.has(page) ? pages[page] : "",
+      query:this.#queries.get(page) ?? "",
       canMove:canAct(actor) && !editing,
       acTooltip:await shieldTooltip(actor, items),
       filters:Object.entries({all:"全部", ...activations}).map(([id,label]) => ({
-        id, label, active:id === "all" ? !this.#filters.size : this.#filters.has(id)
+        id, label, active:id === this.#filterType
       })),
       ...data, ...content, editing,
       canAct: canAct(this.document),
@@ -236,14 +347,41 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     };
   }
 
-  static #item(event, button) {
+  static async #item(event, button) {
     const actor = this.document;
-    const { id, operation, activity } = button.dataset;
+    const { id, activity } = button.dataset;
+    let {operation} = button.dataset;
     const item = visibleItems(actor).get(id);
     if (!item) return;
-    if (operation === "open") return item.sheet.render({ force: true });
+    if (this.#editing) return;
+    if (operation === "more") {
+      const actions = {open:"查看详情"};
+      if (canAct(actor) && item.isOwner!==false) {
+        if (item.displayCard) actions.share="发送到聊天";
+        if (actor.system.addFavorite) actions.favorite=controls(actor,item).favorite ? "取消收藏" : "收藏";
+        if (this.#unlocked) {
+          actions.edit="编辑";
+          if (item.canDelete!==false && !item.flags?.dnd5e?.cachedFor) actions.delete="删除";
+        }
+        if (button.dataset.das) actions.das="DAS 问题标记";
+      }
+      operation=await foundry.applications.api.DialogV2.wait({
+        window:{title:displayName(item,game.user.isGM)},content:"",rejectClose:false,
+        buttons:Object.entries(actions).map(([action,label])=>({action,label,callback:()=>action}))
+      });
+      if (!operation || !visibleItems(actor).has(id)) return;
+    }
+    if (operation === "open") return openItem(item);
     if (!canAct(actor) || item.isOwner === false) return;
-    if (operation === "prepare" && this.#unlocked && canPrepare(item)) {
+    if (operation==="edit" && this.#unlocked) return openItem(item,true);
+    if (operation==="delete" && this.#unlocked && item.canDelete!==false && !item.flags?.dnd5e?.cachedFor) return item.deleteDialog();
+    if (operation==="favorite") return toggleFavorite(actor,item);
+    if (operation==="share") return item.displayCard?.();
+    if (operation==="das") {
+      await dasReport(item);
+      return this.render();
+    }
+    if (operation === "prepare" && canPrepare(item)) {
       return item.update({ "system.prepared": Number(!item.system.prepared) });
     }
     if (operation !== "use" || item.canUse === false || (!game.user.isGM && item.system.identified === false)) return;
@@ -286,6 +424,12 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     }
     if (roll === "tool" && Object.hasOwn(actor.system.tools ?? {}, button.dataset.key)) {
       return actor.rollToolCheck({ event, tool:button.dataset.key });
+    }
+    if (roll==="concentration") return actor.rollConcentration({event});
+    if (roll==="hitDie") {
+      const denomination = this.element.querySelector("[data-hd]")?.value;
+      if (denomination && actor.system.attributes.hd.bySize[denomination]>0) return actor.rollHitDie({denomination,event});
+      return actor.rollHitDie({event});
     }
     if (roll === "initiative") return actor.rollInitiativeDialog({ event });
     if (roll === "death") return actor.rollDeathSave({ event, legacy: false });

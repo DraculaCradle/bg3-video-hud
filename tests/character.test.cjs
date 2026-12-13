@@ -68,3 +68,40 @@ test("6.1.2 native derived values and zero HP",()=>{
   assert.equal(view(actor).hp.value,0);
   assert.equal(view({}).cells.length,16);
 });
+
+test("unarmed strikes stay on the actor but never occupy a cell or equipment slot", () => {
+  const legacy = item("自定义名称", "weapon", false, "simpleM", "背包");
+  legacy.system.identifier = "unarmed-strike";
+  const modern = item("改名的动作", "weapon", true, "natural");
+  modern._stats = {compendiumSource:"Compendium.dnd5e.equipment24.Item.phbUnarmedStrike"};
+  const actor = {
+    items: [legacy, modern, item("徒手打击", "weapon"), item("徒手打擊（Unarmed Strike）", "weapon",true),
+      item("Unarmed Strike","weapon"), item("徒手打击手套","equipment"), item("背包","container"),
+      item("利爪","weapon",false,"natural"),item("木棒","weapon",true,"simpleM")],
+    flags:{[MODULE_ID]:{paperDoll:{mainHand:modern.id},slotless:["徒手打击"]}}
+  };
+  const original = structuredClone(actor);
+  assert.deepEqual(ids(view(actor).cells), ["徒手打击手套","背包","利爪"]);
+  assert.equal(view(actor).count, 3);
+  assert.equal(view(actor,"背包").count, 0);
+  assert.deepEqual(worn(view(actor)), ["木棒"]);
+  assert.deepEqual(actor,original);
+});
+
+test("movement shows actual nonzero modes, zero walk, hover and native units", () => {
+  const actor = sample();
+  const movement = actor.system.attributes.movement;
+  const modes = () => view(actor).stats.filter(s => s.mode);
+  assert.equal(modes()[0].label,"移速");
+  movement.speeds={ walk:0, fly:18, swim:9.5, climb:0, burrow:3, jump:10 };
+  movement.units="m";
+  movement.hover=true;
+  assert.deepEqual(modes().map(m=>[m.label,m.value]),[
+    ["步行","0 m"], ["飞行·悬浮","18 m"], ["游泳","9.5 m"], ["掘穴","3 m"]
+  ]);
+  assert.ok(modes().every(m=>m.detail.includes("飞行·悬浮 18 m")));
+  movement.speeds={fly:12};
+  assert.equal(modes()[0].label,"飞行·悬浮");
+  movement.speeds={walk:0,fly:0,swim:0};
+  assert.equal(modes()[0].value,"0 m");
+});

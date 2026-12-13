@@ -56,6 +56,19 @@ function equipment(items, flags) {
 
 const physicalTypes = new Set(["weapon", "equipment", "tool", "loot", "consumable", "container"]);
 
+// 2014 and 2024 both use Weapon documents, with different weapon subtypes.
+// Restrict this exception to inventory presentation; actions still use the original Item.
+function isUnarmedStrike(item) {
+  if (item.type !== "weapon") return false;
+  const { identifier, type } = item.system;
+  if ([identifier, type?.baseItem].some(id => /^unarmed[-_ ]?strike$/i.test(id ?? ""))) return true;
+  const source = item._stats?.compendiumSource ?? "";
+  if (/^Compendium\.dnd5e\.[^.]+\.Item\.(?:phbUnarmedStrike|dmgUnarmedStrike|phbmnkUnarmedStr|phbbrbUnarmedStr|GsuvwoekKZatfKwF|eGxoNmSMWKNzChCO)$/.test(source)) return true;
+  // Imported characters can lack both an identifier and a compendium reference.
+  const name = item.name?.normalize("NFKC").replace(/[\s()·/\-]/g, "");
+  return /^(?:徒手打[击擊](?:UnarmedStrike)?|UnarmedStrike(?:徒手打[击擊])?)$/i.test(name);
+}
+
 function possessions(actor, bag, isGM) {
   const worn = [], carried = [], containers = new Map();
   for (const item of actor.items ?? []) {
@@ -63,7 +76,7 @@ function possessions(actor, bag, isGM) {
     if (!data || actor.hiddenItems?.has(item.id)) continue;
     const origin = item.dependentOrigin;
     if (origin?.active === false && origin.parent !== item) continue;
-    if (!(data.isPhysical ?? physicalTypes.has(item.type))) continue;
+    if (!(data.isPhysical ?? physicalTypes.has(item.type)) || isUnarmedStrike(item)) continue;
     const concealed = !isGM && data.identified === false;
     const view = {
       id: item.id, name: concealed ? data.unidentified?.name || "未鉴定物品" : item.name,
@@ -99,6 +112,27 @@ function signed(n) {
 function distance(n, units) {
   return Number.isFinite(n) ? [n, units].filter(v => v != null).join(" ") : "—";
 }
+const speedLabels = { walk: "步行", fly: "飞行", swim: "游泳", climb: "攀爬", burrow: "掘穴" };
+
+function movementStats({ speeds = {}, units, hover }, types = {}) {
+  const keys = new Set([...Object.keys(speedLabels), ...Object.keys(types)]);
+  const modes = [];
+  for (const key of keys) {
+    if (types[key]?.hidden || key === "jump") continue;
+    const speed = speeds[key];
+    if (!Number.isFinite(speed) || (key !== "walk" && speed <= 0)) continue;
+    const label = key === "fly" && hover ? "飞行·悬浮" : speedLabels[key] ?? types[key]?.label ?? key;
+    modes.push({ mode: key, label, value: distance(speed, units) });
+  }
+  if (!modes.length) return [{ label: "移速", value: "—" }];
+  const detail = modes.map(m => m.label + " " + m.value).join(" · ");
+  if (modes.length === 1 && modes[0].mode === "walk") modes[0].label = "移速";
+  // Keep the standard five modes visible even if another module registers more.
+  const visible = modes.slice(0, 5);
+  if (modes.length > 5) visible[4].label += " +" + (modes.length - 5);
+  return visible.map(m => ({ ...m, detail }));
+}
+
 function percentage(value, max) {
   return max > 0 && Number.isFinite(value) ? Math.min(100, Math.max(0, value * 100 / max)) : 0;
 }
@@ -135,7 +169,7 @@ export function characterData(actor, bag, config, isGM) {
     effects, stats: [
       {label:"护甲 AC", value:a.ac?.value ?? "—"},
       {label:"先攻", value:signed(a.init?.total), roll:"initiative"},
-      {label:"移速", value:distance(movement.speeds?.walk, movement.units)},
+      ...movementStats(movement, config.movementTypes),
       {label:"熟练", value:signed(a.prof)}
     ],
     abilities: Object.entries(abilities).map(([key, label]) => {

@@ -58,6 +58,17 @@
 }
 .rpg-sheet .rpg-stat { width: 63px; }
 .rpg-sheet .rpg-stat b { font-size: 15px; }
+.rpg-sheet .rpg-stat[data-speed] {
+  flex: none;
+  width: auto;
+  min-width: 63px;
+  max-width: 84px;
+  padding: 0 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rpg-sheet .rpg-stat[data-speed] b { overflow: hidden; text-overflow: ellipsis; }
 .rpg-sheet .rpg-version { margin-left: 12px; padding: 5px 9px; background: #222; color: white; font-size: 11px; }
 .rpg-sheet .rpg-status { justify-content: flex-start; gap: 14px; font-size: 11px; margin-top: 6px; }
 .rpg-sheet .rpg-status > :last-child { margin-left: auto; }

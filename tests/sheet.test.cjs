@@ -137,6 +137,14 @@ test("PC registration, layout, navigation and window isolation", async t => {
     if (process.env.CAPTURE_DIR) await page.screenshot({path:process.env.CAPTURE_DIR + "/" + id + ".png"});
   };
   await snapshot("inventory");
+  sheet.document.system.attributes.movement.speeds = {walk:30, fly:60, swim:20, climb:0};
+  sheet.document.items.push({id:"strike",type:"weapon",name:"徒手打击",system:{identifier:"unarmed-strike"}});
+  await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await sheet._prepareContext()));
+  assert.deepEqual(await page.locator("[data-speed]").allTextContents(),["步行30 ft","飞行60 ft","游泳20 ft"]);
+  assert.equal(await page.locator('[data-speed="swim"]').getAttribute("title"),"步行 30 ft · 飞行 60 ft · 游泳 20 ft");
+  assert.equal(await page.locator('[data-item-id="strike"]').count(),0);
+  await snapshot("speeds");
+  if (process.env.CAPTURE_DIR) await page.locator(".rpg-top").screenshot({path:process.env.CAPTURE_DIR + "/movement.png"});
   assert.equal(await page.locator(".rpg-floating [data-item-id]").count(),3);
   assert.equal(await page.locator(".rpg-grid [data-item-id]").count(),6);
   await page.locator('[data-roll="save"][data-ability="cha"]').click();
@@ -174,9 +182,13 @@ test("PC registration, layout, navigation and window isolation", async t => {
   });
   packed.effects = Array.from({length:40}, (_,i)=>({name:"状态效果"+i}));
   packed.system.currency.gp=123456789;
+  packed.name = "超长角色名".repeat(20);
+  packed.system.attributes.movement={speeds:{walk:30, fly:120, swim:30, climb:20, burrow:15},units:"ft",hover:true};
   other.document=packed;
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await other._prepareContext()));
   await page.locator(".rpg-portrait img").evaluate(img=>img.decode());
+  assert.equal(await page.locator("[data-speed]").count(),5);
+  assert.ok(await page.locator(".rpg-identity, [data-speed], [data-speed] b").evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth)));
   const layout = await page.evaluate(()=>{
     const get = sel=>document.querySelector(sel);
     const grid=get(".rpg-grid");

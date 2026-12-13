@@ -4,7 +4,7 @@ const {sample,item} = require("./actor.cjs");
 const {characterData, MODULE_ID} = require("../scripts/character.mjs");
 const view = (actor, bag="all") => characterData(actor, bag, {}, false);
 const ids = arr => arr.filter(Boolean).map(x=>x.id);
-const worn = v => ids(Object.values(v.slots).flat().map(s=>s.item).concat(v.floating));
+const worn = v => ids(Object.values(v.slots).flat().concat(v.reserve).map(s=>s.item).concat(v.floating));
 
 test("equipped and carried remain disjoint across all bags, including worn containers", () => {
   const actor=sample();
@@ -33,8 +33,9 @@ test("duplicate, stale, explicit and overflowing slot assignments never lose or 
   actor.items.push(item("备用剑","weapon",true),item("护腕","equipment",true,"wondrous"));
   const v=view(actor);
   assert.deepEqual(ids(v.slots.hands.map(s=>s.item)),["逐光长剑","圣徽鸢盾"]);
+  assert.deepEqual(v.reserve.map(p=>p.item.name),["备用剑"]);
   assert.deepEqual(ids(v.slots.right.map(s=>s.item)),["守护指环","二号戒"]);
-  for(const name of ["艾恩石","幸运石","魔法纹身","护腕","一号戒","三号戒","备用剑"]) assert.ok(ids(v.floating).includes(name));
+  for(const name of ["艾恩石","幸运石","魔法纹身","护腕","一号戒","三号戒"]) assert.ok(ids(v.floating).includes(name));
   assert.deepEqual(worn(v).sort(),ids(actor.items.filter(i=>i.system.equipped)).sort());
   assert.ok(ids(v.cells).includes("火把"));
 });
@@ -104,4 +105,35 @@ test("movement shows actual nonzero modes, zero walk, hover and native units", (
   assert.equal(modes()[0].label,"飞行·悬浮");
   movement.speeds={walk:0,fly:0,swim:0};
   assert.equal(modes()[0].value,"0 m");
+});
+
+test("Akra: mace and real shield take hands, crossbow shows its own ammunition, spell stays out",()=>{
+  const bow=item("轻弩","weapon",true,"simpleR");
+  Object.assign(bow.system,{ammunition:{type:"crossbowBolt"},activities:[{id:"attack"}]});
+  const bolts=item("弩矢","consumable",false,"ammo");
+  bolts.img="bolts.webp";
+  bolts.system.type.subtype="crossbowBolt";
+  bolts.system.quantity=20;
+  const magic=structuredClone(bolts);
+  magic.id="magic";
+  magic.system.quantity=3;
+  const spell=item("护盾术","spell",true,"shield");
+  spell.system.isPhysical=true;
+  const shield=item("护盾术shield Shield","equipment",true,"shield");
+  const actor={items:[bow,spell,shield,item("硬头锤","weapon",true,"simpleM"),
+    item("箭矢","consumable",false,"ammo"),bolts,magic],flags:{[MODULE_ID]:{slotless:["硬头锤"]}}};
+  const v=view(actor);
+  assert.deepEqual(v.slots.hands.map(p=>p.item.name),["硬头锤","盾牌 Shield"]);
+  assert.equal(v.floating.length,0);
+  assert.deepEqual(v.reserve.map(p=>p.label),["远程"]);
+  assert.deepEqual(v.reserve[0].item.ammo,{img:"bolts.webp",count:20,label:"弩矢"});
+  assert.equal(shield.name,"护盾术shield Shield");
+  bow.flags={dnd5e:{last:{attack:{ammunition:"magic"}}}};
+  bow.system.ammunitionOptions=[{value:bolts.id},{value:magic.id}];
+  assert.equal(view(actor).reserve[0].item.ammo.count,3);
+  magic.system.quantity=0;
+  assert.equal(view(actor).reserve[0].item.ammo.count,0);
+  actor.hiddenItems=new Set([magic.id,bolts.id]);
+  bow.system.equipped=false;
+  assert.equal(view(actor).cells[0].ammo.label,"无匹配弹药");
 });

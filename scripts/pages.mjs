@@ -1,10 +1,10 @@
-import { abilities, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
+import { abilities, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
   ath:"运动", acr:"特技", slt:"巧手", ste:"隐匿", arc:"奥秘", his:"历史", inv:"调查", nat:"自然", rel:"宗教",
   ani:"驯兽", ins:"洞悉", med:"医药", prc:"察觉", sur:"生存", dec:"欺瞒", itm:"威吓", prf:"表演", per:"游说"
 };
-const activations = { action:"动作", bonus:"附赠动作", reaction:"反应" };
+export const activations = { action:"动作", bonus:"附赠动作", reaction:"反应" };
 const join = values => values.filter(x => typeof x === "string" && x.length).join(" · ");
 const byName = (a,b) => a.name.localeCompare(b.name,"zh-Hans",{numeric:true});
 const keysOf = obj => Object.keys(obj ?? {});
@@ -42,6 +42,7 @@ function actionRows(items, isGM) {
     if (item.type === "spell" && s.canPrepare && !s.prepared && s.level > 0) continue;
     const activities = usableActivities(item);
     const unarmed = isUnarmedStrike(item);
+    const name = displayName(item, isGM);
     for (const a of activities) {
       const type = a.activation?.type || s.activation?.type || (unarmed ? "action" : "");
       if (!Object.hasOwn(activations, type)) continue;
@@ -50,7 +51,7 @@ function actionRows(items, isGM) {
       const damage = labels.damage?.map?.(part => part.label).filter(Boolean).join(" + ");
       rows.push({
         id:item.id, activity:a.id, type, tag:activations[type],
-        name:activities.length > 1 && a.name && a.name !== item.name ? item.name + " · " + a.name : item.name,
+        name:activities.length > 1 && a.name && a.name !== item.name ? name + " · " + a.name : name,
         verb:item.type === "spell" ? "施放" : a.type === "attack" ? "攻击" : "使用",
         info:join([roll && "命中 " + roll, damage, labels.range || item.labels?.range, uses(a) || uses(s)])
       });
@@ -122,11 +123,30 @@ async function enrich(value, document, owner) {
   });
 }
 
+// Imported basic actions are often untyped Feat documents. Keep their Activities,
+// but never use a partial name match that could hide a class feature.
+const basics = new Set([
+  "help","dash","hide","improvisedweapon","dodge","search","disengage","ready","utilize",
+  "useanobject","influence","study","attack","grapple","shove","unarmedstrike","magic",
+  "帮助","协助","冲刺","疾走","躲藏","隐藏","临时武器","闪避","搜索","搜寻",
+  "脱离战斗","撤离","撤退","脱离","预备","准备","准备动作","使用物件","使用物品","使用物体","利用","影响","研究","攻击","擒抱","推撞","徒手打击","魔法"
+]);
+function basicAction(item) {
+  const s=item.system;
+  if (["action","basic","basicAction"].includes(s.type?.value)) return true;
+  if (["feat","class","background","race","species"].includes(s.type?.value)
+    || ["race","background","class","subclass"].includes(s.advancementRootItem?.type)) return false;
+  const normalize = value => value?.toLowerCase().replace(/[\s_()（）-]/g,"");
+  if (basics.has(normalize(s.identifier)) || basics.has(normalize(item.name))) return true;
+  const parts = item.name.match(/^([\u3400-\u9fff]+)\s*[(（]?([a-z -]+)[)）]?$/i);
+  return parts && basics.has(parts[1]) && basics.has(normalize(parts[2]));
+}
+
 async function features(items, isGM) {
   const groups = { class:"职业特性",race:"种族特质",background:"背景特性",feat:"专长",other:"其他特性" };
   const entries = [];
   for (const item of items.values()) {
-    if (item.type !== "feat" || (!isGM && item.system.identified === false)) continue;
+    if (item.type !== "feat" || basicAction(item) || (!isGM && item.system.identified === false)) continue;
     const s=item.system;
     const root=s.advancementRootItem;
     const source = root && root.id !== item.id ? root.type : s.type?.value;

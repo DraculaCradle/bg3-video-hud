@@ -66,3 +66,14 @@ test("native special trait configuration, edit source and limited access",async(
   actor.limited=true;
   for(const page of ["inventory","actions","features","spells","traits","background"]) assert.deepEqual(await read(actor,page),{});
 });
+
+test("common actions only appear in combat, while sourced and similarly named features remain",async()=>{
+  const names=["帮助","冲刺","躲藏","临时武器","闪避","搜索","脱离战斗","预备","使用物品","Help","冲刺 (Dash)"];
+  const actor={items:names.map(name=>item(name,"feat"))};
+  actor.items.push(item("职业能力","feat",false,"class"),item("灵巧冲刺","feat"),item("特殊动作","feat",false,"action"));
+  actor.items.at(-3).system.identifier="dash";
+  for(const doc of actor.items) doc.system.activities=[{id:"use",activation:{type:"action"}}];
+  assert.equal((await read(actor,"actions")).actions.length,actor.items.length);
+  const {featureGroups}=await read(actor,"features");
+  assert.deepEqual(featureGroups.flatMap(g=>g.rows.map(r=>r.name)),["职业能力","灵巧冲刺"]);
+});

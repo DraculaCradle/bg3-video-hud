@@ -94,7 +94,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   // Use the shipped action handler in the browser with a small mock window.
   await page.route("http://rpg.test/**",route => {
     const path = new URL(route.request().url()).pathname.slice(1);
-    if (["scripts/sheet.mjs","scripts/character.mjs","scripts/pages.mjs"].includes(path)) return route.fulfill({ path,contentType:"text/javascript" });
+    if (["scripts/sheet.mjs","scripts/character.mjs","scripts/pages.mjs", "scripts/transfer.mjs"].includes(path)) return route.fulfill({ path,contentType:"text/javascript" });
     return route.fulfill({body:"<html></html>",contentType:"text/html"});
   });
   await page.goto("http://rpg.test/");
@@ -129,15 +129,29 @@ test("PC registration, layout, navigation and window isolation", async t => {
     window.foundry = {applications:{
       ux:{TextEditor:{implementation:{enrichHTML:async html=>html}}},
       api: {HandlebarsApplicationMixin: Base => Base},
-      sheets:{ActorSheetV2:class { async _prepareContext() {return {};} }},
+      sheets:{ActorSheetV2:class { _onFirstRender() {} async _prepareContext() {return {};} }},
       apps:{DocumentSheetConfig:{registerSheet(type, id, Class) {
         window.sheet = new Class();
         sheet.element = document.querySelector("form");
         sheet.document = ${JSON.stringify(adventurer())};
         window.calls=[];
+        sheet.document.uuid="Actor.pc";
+        sheet._onFirstRender();
+        window.ui={notifications:{warn:msg=>{throw Error(msg)}}};
         sheet.document.rollSkill=({skill})=>calls.push(skill);
         sheet.document.rollToolCheck=({tool})=>calls.push(tool);
-        sheet.document.update=async changes=>calls.push(changes);
+        sheet.document.update=async changes=>{
+          calls.push(changes);
+          for (const [key,value] of Object.entries(changes)) {
+            if(key.startsWith("flags.rpg-character-sheet.")) sheet.document.flags["rpg-character-sheet"][key.split(".").at(-1)]=value;
+          }
+        };
+        sheet.document.updateEmbeddedDocuments=async (_,changes)=>{
+          for (const {_id,...delta} of changes) {
+            const item=sheet.document.items.find(i=>i.id===_id);
+            for(const [key,value] of Object.entries(delta)) item.system[key.slice(7)]=value;
+          }
+        };
         for(const item of sheet.document.items) {
           item.use=()=>calls.push("use:"+item.id);
           item.update=async changes=>calls.push(changes);
@@ -190,6 +204,16 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.locator('[data-bag="次元袋"]').click();
   await page.waitForSelector('[data-bag="次元袋"][aria-pressed="true"]',{timeout:2000});
   assert.deepEqual(await page.locator(".rpg-grid [data-item-id]").evaluateAll(ns=>ns.map(n=>n.dataset.itemId)),["治疗药水"]);
+  assert.equal(await page.locator('[draggable=true]').count(),0);
+  await page.locator('[data-action=rpgLock]').click();
+  await page.waitForSelector('[draggable=true]',{timeout:2000});
+  const ac = page.locator('[data-attribution="attributes.ac"]');
+  await ac.hover();
+  assert.deepEqual(await ac.evaluate(el=>{
+    const tooltip=document.createElement("div");
+    tooltip.innerHTML=el.dataset.tooltipHtml;
+    return [el.dataset.tooltipClass,tooltip.querySelector(".loading").dataset.uuid,el.dataset.attributionCaption];
+  }),["property-attribution","Actor.pc","AC"]);
   for (const id of ["features","background","inventory","actions","traits","spells"]) {
     const button = page.locator('[data-page="'+id+'"]');
     await button.click({timeout:2500});
@@ -203,6 +227,17 @@ test("PC registration, layout, navigation and window isolation", async t => {
     if (id === "actions") assert.equal(await page.locator(".rpg-skills").first().locator("> div").count(),18);
     const click = selector=>page.locator(selector).click({timeout:2000});
     if(id==="actions"){
+      const filter=async type=>{
+        await click('[data-filter="'+type+'"]');
+        await page.waitForSelector('[data-filter="'+type+'"][aria-pressed=true]',{timeout:2000});
+        return page.locator('.rpg-tag').allTextContents();
+      };
+      assert.deepEqual(await filter("reaction"),["反应"]);
+      assert.deepEqual(await filter("bonus"),["附赠动作","反应"]);
+      assert.equal(await page.locator('[data-filter=all]').getAttribute("aria-pressed"),"false");
+      await snapshot("filtered");
+      assert.ok((await filter("all")).includes("动作"));
+      assert.equal(await page.locator('[data-filter][aria-pressed=true]').count(),1);
       await click('[data-key="prc"]');
       await click('[data-key="flute"]');
       await click('[data-activity="拳击"]');
@@ -256,6 +291,40 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.locator('[data-page="inventory"]').press("Enter");
   await page.waitForSelector('[data-rpg-panel="inventory"]',{timeout:2500});
   assert.equal(await visible.getAttribute("data-rpg-panel"),"inventory");
+  await page.locator('[data-bag=all]').click();
+  await page.waitForSelector('[data-bag=all][aria-pressed=true]');
+  await page.evaluate(async()=>{
+    const img='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M3 29L28 4M17 5L28 4L27 15" fill="none" stroke="gray" stroke-width="4"/></svg>');
+    const docs=sheet.document.items;
+    docs.find(i=>i.id==="逐光长剑").name="硬头锤";
+    docs.find(i=>i.id==="圣徽鸢盾").name="护盾术shield Shield";
+    docs.push({id:"bow",img,name:"轻弩",type:"weapon",system:{type:{value:"simpleR"},equipped:true,ammunition:{type:"crossbowBolt"}}},
+      {id:"bolts",img,name:"弩矢",type:"consumable",system:{type:{value:"ammo",subtype:"crossbowBolt"},quantity:20}});
+    await sheet.render();
+  });
+  assert.equal(await page.locator(".rpg-slot").count(),14);
+  assert.deepEqual(await page.locator(".rpg-hands b").allTextContents(),["硬头锤","盾牌 Shield","轻弩"]);
+  assert.equal(await page.locator(".rpg-reserve .rpg-ammo").getAttribute("title"),"弩矢 × 20");
+  assert.ok(await page.locator(".rpg-ammo img").evaluate(img=>img.naturalWidth>0));
+  assert.ok(await page.locator(".rpg-reserve").evaluate(el=>{
+    const badge=el.querySelector(".rpg-ammo").getBoundingClientRect();
+    const name=el.querySelector("b").getBoundingClientRect();
+    const slot=el.getBoundingClientRect();
+    return badge.right<=slot.right && badge.top>=slot.top && badge.bottom<=name.top;
+  }));
+  await snapshot("equipment");
+  const drag=async (from,to,after)=>{
+    await page.dragAndDrop(from,to,{timeout:2500});
+    await page.waitForSelector(after,{timeout:2500});
+  };
+  await drag('.rpg-reserve','.rpg-grid','.rpg-grid [data-item-id=bow] .rpg-ammo');
+  await drag('.rpg-grid [data-item-id=bow]','[data-slot=mainHand]','[data-slot=mainHand][data-item-id=bow]');
+  await drag('[data-item-id=bolts]','[data-bag="背包"]','[data-item-id=bolts][title*="背包"]');
+  await drag('[data-slot=head]','.rpg-floating','.rpg-floating [data-item-id="晨曦战盔"]');
+  await drag('[data-item-id="晨曦战盔"]','[data-slot=head]','[data-slot=head][data-item-id="晨曦战盔"]');
+  await page.locator('[data-action=rpgLock]').click();
+  await page.waitForSelector('[data-action=rpgLock][aria-pressed=false]');
+  assert.equal(await page.locator('[draggable=true]').count(),0);
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await other._prepareContext()));
   assert.equal(await visible.getAttribute("data-rpg-panel"), "inventory");
   assert.equal(await page.locator("img").count(),0);

@@ -14,10 +14,21 @@ function candidates(item) {
   if (item.type !== "equipment") return [];
   switch (item.kind) {
     case "shield": return ["offHand"];
-    case "light": case "medium": case "heavy": return ["armor"];
+    case "light": case "medium": case "heavy": case "natural": return ["armor"];
     case "ring": return ["ring1", "ring2"];
   }
   return [];
+}
+
+function held(item) {
+  return item.type === "weapon" || (item.type === "equipment" && item.kind === "shield");
+}
+
+export function fits(item, slot) {
+  const choices = candidates(item);
+  if (slot === "slotless") return !choices.length;
+  if (["rod","wand"].includes(item.kind) && ["mainHand","offHand"].includes(slot)) return true;
+  return choices.length ? choices.includes(slot) : !["mainHand","offHand","ring1","ring2","armor"].includes(slot);
 }
 
 function equipment(items, flags) {
@@ -27,7 +38,8 @@ function equipment(items, flags) {
   for (const [group, labels] of Object.entries(groups)) {
     slots[group] = Object.entries(labels).map(([key, label]) => {
       const id = flags?.paperDoll?.[key];
-      const slot = { key, label, item: remaining.get(id) };
+      const assigned = remaining.get(id);
+      const slot = { key, label, item: assigned && fits(assigned,key) ? assigned : undefined };
       if (slot.item) remaining.delete(id);
       else available.set(key, slot);
       return slot;
@@ -36,22 +48,25 @@ function equipment(items, flags) {
   const floating = [];
   if (Array.isArray(flags?.slotless)) {
     for (const id of flags.slotless) {
-      if (remaining.has(id)) floating.push(remaining.get(id));
+      if (!remaining.has(id) || held(remaining.get(id))) continue;
+      floating.push(remaining.get(id));
       remaining.delete(id);
     }
   }
   // Reserve single-purpose slots (especially shields) before allocating weapons.
   const pending = Array.from(remaining.values(), item => ({ item, keys: candidates(item) }));
-  pending.sort((a, b) => a.keys.length - b.keys.length);
+  pending.sort((a, b) => a.keys.length - b.keys.length || Number(a.item.ranged) - Number(b.item.ranged));
+  const reserve = [];
   for (const { item, keys } of pending) {
     const key = keys.find(k => available.has(k));
-    if (!key) floating.push(item);
+    if (!key && held(item)) reserve.push({ item, label:item.ranged ? "远程" : "备用" });
+    else if (!key) floating.push(item);
     else {
       available.get(key).item = item;
       available.delete(key);
     }
   }
-  return { slots, floating, emptyFloating: Array(Math.max(0, 5 - floating.length)).fill(null) };
+  return { slots, reserve, floating, emptyFloating: Array(Math.max(0, 5 - floating.length)).fill(null) };
 }
 
 const physicalTypes = new Set(["weapon", "equipment", "tool", "loot", "consumable", "container"]);
@@ -95,16 +110,64 @@ export function usableActivities(item) {
   return Array.from(item.system.activities ?? []).filter(a => a.canUse !== false && !a.isHidden);
 }
 
+export function isPossession(item) {
+  return physicalTypes.has(item.type) && item.system.isPhysical !== false && !isUnarmedStrike(item);
+}
+
+export function displayName(item, isGM) {
+  const s = item.system;
+  if (!isGM && s.identified === false) return s.unidentified?.name || "未鉴定物品";
+  // Some translations give the mundane shield the name of the spell.
+  if (item.type === "equipment" && s.type?.value === "shield"
+    && /^[護护]盾[术術](?:\s*shield)*$/i.test(item.name.trim())) return "盾牌 Shield";
+  return item.name;
+}
+
+function ammunition(item, items, isGM) {
+  const s = item.system;
+  if (item.type !== "weapon" || !(s.properties?.has?.("amm") || s.ammunition?.type)) return;
+  const type = s.ammunition?.type;
+  const options = (s.ammunitionOptions ?? []).map(o => items.get(o.value)).filter(Boolean);
+  if (!options.length) {
+    for (const candidate of items.values()) {
+      const kind = candidate.system.type;
+      if (candidate.type === "consumable" && kind?.value === "ammo" && (!type || kind.subtype === type)) options.push(candidate);
+    }
+  }
+  const last = item.flags?.dnd5e?.last;
+  // Follow the native attack dialog: honor its last selection (even an empty
+  // stack), otherwise show the default option, never sum incompatible stacks.
+  const selected = Array.from(s.activities ?? [], a => last?.[a.id]?.ammunition).find(id => id !== undefined);
+  const stack = selected === undefined ? options[0] : options.find(o => o.id === selected);
+  return {
+    img: stack?.img, count: stack?.system.quantity ?? 0,
+    label: stack ? displayName(stack, isGM) : (options.length ? "未选择弹药" : "无匹配弹药")
+  };
+}
+
+export function gearItem(item) {
+  const s = item.system;
+  return {
+    id: item.id, type: item.type, kind: s.type?.value,
+    ranged: item.type === "weapon" && (s.attackType === "ranged" || ["simpleR","martialR"].includes(s.type?.value))
+  };
+}
+
+export function wornPositions(actor, items) {
+  const worn = Array.from(items.values()).filter(i => isPossession(i) && i.system.equipped).map(gearItem);
+  return equipment(worn, actor.flags?.[MODULE_ID]);
+}
+
 function possessions(actor, bag, isGM, items) {
   const worn = [], carried = [], containers = new Map();
   for (const item of items.values()) {
     const data = item.system;
-    if (!(data.isPhysical ?? physicalTypes.has(item.type)) || isUnarmedStrike(item)) continue;
+    if (!isPossession(item)) continue;
     const concealed = !isGM && data.identified === false;
     const view = {
       usable: !concealed && usableActivities(item).length > 0,
-      id: item.id, name: concealed ? data.unidentified?.name || "未鉴定物品" : item.name,
-      img: item.img, type: item.type, kind: data.type?.value,
+      ...gearItem(item), name: displayName(item, isGM), img: item.img,
+      ammo: concealed ? undefined : ammunition(item, items, isGM),
       attuned: !concealed && data.attuned, quantity: data.quantity ?? 1, container: data.container
     };
     // A worn container is still a destination; its contents have their own equipped states.
@@ -191,7 +254,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     hp: { value: hp.value ?? "—", max: max ?? "—", temp: hp.temp ?? 0, pct: percentage(hp.value, max) },
     death: { success: dots(a.death?.success), failure: dots(a.death?.failure) },
     effects, stats: [
-      {label:"护甲 AC", value:a.ac?.value ?? "—"},
+      {label:"护甲 AC", ac:true, value:a.ac?.value ?? "—"},
       {label:"先攻", value:signed(a.init?.total), roll:"initiative"},
       ...movementStats(movement, config.movementTypes),
       {label:"熟练", value:signed(a.prof)}

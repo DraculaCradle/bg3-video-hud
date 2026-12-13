@@ -1,4 +1,4 @@
-import { abilities, characterData, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
+import { abilities, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
 import { activations, canPrepare, editFields, pageData } from "./pages.mjs";
 
@@ -16,6 +16,32 @@ function canAct(actor) {
 
 function canRest(actor) {
   return canAct(actor) && (game.user.isGM || game.settings.get("dnd5e", "allowRests"));
+}
+
+// dnd5e reads actor.shield.name directly, bypassing the equipment view.
+// Only pre-render the exceptional case. Leave other sheets and the native
+// lazy tooltip alone, and never rewrite a spell or active effect with the same name.
+async function shieldTooltip(actor, items) {
+  const ac = actor.system?.attributes?.ac;
+  if (!ac?.shield || actor.limited) return;
+  const shield = items.get((actor.shield ?? ac.equippedShield)?.id);
+  if (shield?.type !== "equipment" || shield.system.type?.value !== "shield") return;
+  const label = displayName(shield, game.user.isGM);
+  if (label === shield.name) return;
+  try {
+    const html = await actor.getAttributionData("attributes.ac", { title:"AC" });
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    for (const cell of template.content.querySelectorAll(".attribution-label")) {
+      const value = cell.previousElementSibling;
+      if (cell.textContent.trim() !== shield.name.trim() || value?.dataset.type !== "add"
+        || Number(value.textContent.trim()) !== ac.shield) continue;
+      cell.textContent = label;
+      return template.innerHTML;
+    }
+  } catch (error) {
+    console.warn(MODULE_ID, "无法预先读取护甲明细，改用系统悬停提示。", error);
+  }
 }
 
 const { api, sheets, apps } = foundry.applications;
@@ -50,7 +76,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   #unlocked = false;
   #filters = new Set();
   #moving = false;
-  #dragId;
+  #cancelDrag;
 
   static #lock() {
     if (!canAct(this.document) || this.#editing || this.#moving) return;
@@ -67,48 +93,109 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     return this.render();
   }
 
+  _onClose(options) {
+    this.#cancelDrag?.();
+    this.#cancelDrag = null;
+    return super._onClose(options);
+  }
+
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    // Handle only gestures begun on this sheet. A click on the item's
+    // button must still reach Foundry, and a drag must never activate it.
+    let drag, movedPointer;
     const clear = () => {
-      this.#dragId = null;
-      root.querySelector(".rpg-drop")?.classList.remove("rpg-drop");
+      if (!drag) return;
+      const { pointer, source, target, preview } = drag;
+      drag = null;
+      preview?.remove();
+      root.ownerDocument.removeEventListener("keydown", cancel, true);
+      root.ownerDocument.defaultView.removeEventListener("blur", clear);
+      source.classList.remove("rpg-dragging");
+      target?.classList.remove("rpg-drop");
+      if (root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer);
     };
-    root.addEventListener("dragstart", event => {
-      const src = event.target.closest("[data-item-id][draggable=true]");
-      if (!src || !this.#unlocked || this.#moving || this.#editing || !canAct(this.document)) return;
-      event.stopPropagation();
-      this.#dragId = src.dataset.itemId;
-      event.dataTransfer.setData("application/x-rpg-item", this.#dragId);
-      event.dataTransfer.effectAllowed = "move";
-    }, true);
-    root.addEventListener("dragend", clear, true);
-    const target = e => e.target.closest("[data-slot], .rpg-floating, .rpg-grid, [data-bag]");
-    root.addEventListener("dragover", event => {
-      if (!this.#dragId) return;
-      const dest = target(event);
-      const prev = root.querySelector(".rpg-drop");
-      if (prev !== dest) prev?.classList.remove("rpg-drop");
-      if (!dest) return;
-      event.preventDefault();
-      event.stopPropagation();
-      event.dataTransfer.dropEffect = "move";
-      dest.classList.add("rpg-drop");
-    }, true);
-    root.addEventListener("drop", async event => {
-      if (!this.#dragId) return;
+    this.#cancelDrag = clear;
+    const cancel = event => {
+      if (event.key !== "Escape") return;
       event.stopPropagation();
       event.preventDefault();
-      const dest = target(event);
-      const id = this.#dragId;
       clear();
-      if (!dest || event.dataTransfer.getData("application/x-rpg-item") !== id
-        || !this.#unlocked || this.#moving || this.#editing) return;
-      const slot = dest.matches(".rpg-floating") ? "slotless" : dest.dataset.slot;
-      const bag = dest.dataset.bag ?? root.querySelector('[data-bag][aria-pressed="true"]')?.dataset.bag;
+    };
+    const destination = event => {
+      const hit = root.ownerDocument.elementFromPoint(event.clientX, event.clientY);
+      if (!root.contains(hit)) return null;
+      if (drag?.source.matches(".rpg-hands [data-slot]") && hit.closest(".rpg-reserve")) {
+        return hit.closest(".rpg-reserve");
+      }
+      return hit.closest('[data-slot], .rpg-floating, .rpg-grid > div, .rpg-grid, [data-bag], [data-page="inventory"]');
+    };
+    root.addEventListener("click", event => {
+      if (event.detail && movedPointer != null && event.pointerId === movedPointer) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    }, true);
+    root.addEventListener("pointerdown", event => {
+      movedPointer = null;
+      if (event.button !== 0 || !event.isPrimary || this.#moving || this.#editing || !canAct(this.document)) return;
+      const source = event.target.closest("[data-rpg-movable]");
+      if (!source) return;
+      clear();
+      drag = { source, pointer:event.pointerId, x:event.clientX, y:event.clientY };
+    }, true);
+    root.addEventListener("pointermove", event => {
+      if (drag?.pointer !== event.pointerId) return;
+      if (!(event.buttons & 1) || !root.contains(drag.source)) return clear();
+      if (!drag.active) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
+        root.setPointerCapture(event.pointerId);
+        drag.active = true;
+        movedPointer = event.pointerId;
+        root.ownerDocument.defaultView.addEventListener("blur", clear);
+        root.ownerDocument.addEventListener("keydown", cancel, true);
+        const body = drag.source.closest(".rpg-body");
+        drag.preview = body.ownerDocument.createElement("div");
+        drag.preview.className = "rpg-drag-preview";
+        drag.preview.textContent = drag.source.title;
+        body.append(drag.preview);
+        drag.bounds = body.getBoundingClientRect();
+        drag.scale = body.offsetWidth / drag.bounds.width;
+        drag.source.classList.add("rpg-dragging");
+      }
+      const x = (event.clientX - drag.bounds.left) * drag.scale + 12;
+      const y = (event.clientY - drag.bounds.top) * drag.scale + 12;
+      drag.preview.style.transform = `translate(${x}px, ${y}px)`;
+      const target = destination(event);
+      if (drag.target === target) return;
+      drag.target?.classList.remove("rpg-drop");
+      drag.target = target;
+      target?.classList.add("rpg-drop");
+    }, true);
+    root.addEventListener("pointercancel", clear, true);
+    root.addEventListener("lostpointercapture", event => {
+      if (event.target === root && drag?.pointer === event.pointerId) clear();
+    });
+    root.addEventListener("pointerup", async event => {
+      if (drag?.pointer !== event.pointerId) return;
+      const { source, active } = drag;
+      const target = active && destination(event);
+      clear();
+      if (!active || this.#moving || this.#editing || !root.contains(source)) return;
+      event.preventDefault();
+      if (!target || target === source) return;
+      // Dragging a hand onto a reserve weapon is the inverse of dragging it into that hand.
+      const reverse = target.matches(".rpg-reserve");
+      const slot = reverse ? source.dataset.slot : target.matches(".rpg-floating") ? "slotless" : target.dataset.slot;
+      const bag = target.dataset.bag ?? target.dataset.containerId
+        ?? (target.dataset.page === "inventory" ? "all" : this.#bag);
+      const reorder = !slot && source.closest(".rpg-grid") && target.closest(".rpg-grid") && !target.dataset.containerId;
       this.#moving = true;
       try {
-        await moveItem(this.document, id, { slot, bag });
+        await moveItem(this.document, (reverse ? target : source).dataset.itemId, {
+          slot, bag, sortTarget:reorder ? target.dataset.itemId ?? null : undefined
+        });
         await this.render();
       } catch (error) {
         ui.notifications.warn(error.message);
@@ -124,6 +211,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const items = visibleItems(actor);
     const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items);
     if (!canAct(actor)) this.#unlocked = this.#editing = false;
+    if (!actor.limited) this.#bag = data.currentBag;
     const editing = this.#editing;
     const page = this.#page;
     const content = await pageData(actor, items, page, data.currentBag, CONFIG.DND5E, game.user.isGM, editing);
@@ -134,6 +222,8 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       ...context,
       unlocked:this.#unlocked,
       actorUuid:actor.uuid,
+      canMove:canAct(actor) && !editing,
+      acTooltip:await shieldTooltip(actor, items),
       filters:Object.entries({all:"全部", ...activations}).map(([id,label]) => ({
         id, label, active:id === "all" ? !this.#filters.size : this.#filters.has(id)
       })),

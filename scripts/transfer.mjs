@@ -26,13 +26,30 @@ function validateBag(actor, item, bag) {
   checkDepth(item.id, depth);
 }
 
+// Use the same sort field and integer spacing as the dnd5e inventory.
+// Dropping on an empty grid cell appends, without changing the container.
+async function reorder(actor, items, item, bag, targetId) {
+  const list = Array.from(items.values()).filter(i => isPossession(i) && !i.system.equipped
+    && (bag === "all" || (i.system.container || "loose") === bag))
+    .sort((a,b) => (a.sort ?? 0) - (b.sort ?? 0));
+  const target = targetId === null ? list.at(-1) : items.get(targetId);
+  if (!list.includes(item) || !list.includes(target) || target === item) return;
+  const updates = foundry.utils.performIntegerSort(item, {
+    target, siblings:list.filter(i => i !== item), sortBefore:list.indexOf(item) > list.indexOf(target)
+  });
+  if (updates.some(u => u.target.isOwner === false)) throw new Error("没有物品排序权限。");
+  if (updates.length) await actor.updateEmbeddedDocuments("Item",
+    updates.map(u => ({ _id:u.target.id, sort:u.update.sort })));
+}
+
 // Positions are presentation metadata. Never write the inferred positions of
 // unrelated equipment, including assignments the current user cannot see.
-export async function moveItem(actor, id, { slot, bag }) {
+export async function moveItem(actor, id, { slot, bag, sortTarget }) {
   if (!actor.isOwner || actor.limited || actor.pack) throw new Error("没有编辑权限。");
   const items = visibleItems(actor);
   const item = items.get(id);
   if (!item || !isPossession(item) || item.isOwner === false) throw new Error("物品不可用。");
+  if (sortTarget !== undefined) return reorder(actor, items, item, bag, sortTarget);
   const changes = [], undo = [];
   const patch = {};
   const flags = actor.flags?.[MODULE_ID] ?? {};

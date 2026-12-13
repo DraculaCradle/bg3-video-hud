@@ -181,9 +181,11 @@ function possessions(actor, bag, isGM, items) {
   const current = bags.find(entry => entry.id === bag) ?? bags[0];
   current.active = true;
   const cells = [];
+  carried.sort((a,b) => (items.get(a.id).sort ?? 0) - (items.get(b.id).sort ?? 0));
   for (const item of carried) {
     const parent = containers.has(item.container) ? item.container : "loose";
     if (current.id !== "all" && current.id !== parent) continue;
+    if (containers.has(item.id)) item.containerId = item.id;
     item.bag = containers.get(parent) ?? "随身";
     item.badge = current.id === "all" ? Array.from(item.bag)[0] : null;
     cells.push(item);

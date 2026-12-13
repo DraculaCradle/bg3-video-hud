@@ -22,7 +22,7 @@
 {{/inline}}
 {{#*inline "rpgSlot"}}
   <div class="{{#if key}}rpg-slot{{else}}rpg-reserve{{/if}}" {{#if key}}data-slot="{{key}}"{{/if}}
-    {{#if item}}data-item-id="{{item.id}}" title="{{item.name}}" draggable="{{#if @root.unlocked}}true{{else}}false{{/if}}"{{/if}}>
+    {{#if item}}data-item-id="{{item.id}}" title="{{item.name}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}}{{/if}}>
     <span>{{label}}</span>
     {{#if item}}
       {{#if item.ammo}}{{> ammoBadge item.ammo}}{{/if}}
@@ -51,14 +51,14 @@
         {{else}}
           <div class="rpg-stat" {{#if ac}}data-attribution="attributes.ac" data-attribution-caption="AC"
             data-tooltip-class="property-attribution" data-tooltip-direction="DOWN" tabindex="0"
-            data-tooltip-html="&lt;section class=&quot;loading&quot; data-uuid=&quot;{{@root.actorUuid}}&quot;&gt;…&lt;/section&gt;"{{/if}}
+            data-tooltip-html="{{#if @root.acTooltip}}{{@root.acTooltip}}{{else}}&lt;section class=&quot;loading&quot; data-uuid=&quot;{{@root.actorUuid}}&quot;&gt;…&lt;/section&gt;{{/if}}"{{/if}}
             {{#if mode}}data-speed="{{mode}}" title="{{detail}}"{{/if}}>{{label}}<b>{{value}}</b></div>
         {{/if}}
       {{/each}}
       <span class="rpg-version">测试版　{{version}}</span>
     </div>
     <div class="rpg-status">
-      {{#if canAct}}<button type="button" class="rpg-rest" data-action="rpgLock" aria-pressed="{{#if unlocked}}true{{else}}false{{/if}}" {{#if editing}}disabled{{/if}}>{{#if unlocked}}结束编辑{{else}}解锁编辑{{/if}}</button>{{/if}}
+      {{#if canAct}}<button type="button" class="rpg-rest" data-action="rpgLock" title="控制法术准备、特殊选项和背景资料的编辑。穿脱装备和换包无需解锁。" aria-pressed="{{#if unlocked}}true{{else}}false{{/if}}" {{#if editing}}disabled{{/if}}>{{#if unlocked}}结束编辑{{else}}解锁编辑{{/if}}</button>{{/if}}
       <b>力竭　{{exhaustion}}</b>
       <button type="button" class="rpg-rest" data-action="rpgRoll" data-roll="death" {{#unless canAct}}disabled{{/unless}}>死亡豁免</button>
       <span>成功 {{death.success}}　失败 {{death.failure}}</span>
@@ -82,7 +82,7 @@
       {{/each}}
     </aside>
     <section class="rpg-equipment" aria-label="装备纸娃娃">
-      <div class="rpg-heading">装备纸娃娃 <small>{{#if unlocked}}拖到槽位穿戴，拖回背包卸下{{else}}14 个固定槽位{{/if}}</small></div>
+      <div class="rpg-heading">装备纸娃娃 <small>{{#if canMove}}拖到槽位穿戴，拖回背包卸下{{else}}14 个固定槽位{{/if}}</small></div>
       <div class="rpg-doll">
         <div class="rpg-side">{{#each slots.left}}{{> rpgSlot}}{{/each}}</div>
         <div class="rpg-center">
@@ -103,7 +103,7 @@
         <b>无槽位 / 悬浮装备</b> <small>（艾恩石 · 奇物 · 纹身）</small>
         <div>
           {{#each floating}}
-          <span data-item-id="{{id}}" draggable="{{#if @root.unlocked}}true{{else}}false{{/if}}" title="{{name}}">{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}<b>{{#if attuned}}◆ {{/if}}{{name}}</b></span>
+          <span data-item-id="{{id}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}}">{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}<b>{{#if attuned}}◆ {{/if}}{{name}}</b></span>
           {{/each}}
           {{#each emptyFloating}}<span>空位</span>{{/each}}<span aria-hidden="true">＋</span>
         </div>
@@ -155,7 +155,7 @@
         <div class="rpg-grid" aria-label="背包网格">
           {{#each cells}}
           {{#if this}}
-            <div data-item-id="{{id}}" draggable="{{#if @root.unlocked}}true{{else}}false{{/if}}" title="{{name}} × {{quantity}} · {{bag}}">
+            <div data-item-id="{{id}}" {{#if containerId}}data-container-id="{{containerId}}"{{/if}} draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}} × {{quantity}} · {{bag}}">
               {{#if badge}}<small>{{badge}}</small>{{/if}}{{#if ammo}}{{> ammoBadge ammo}}{{else}}<span>×{{quantity}}</span>{{/if}}
               <button type="button" class="rpg-cell-icon" data-action="rpgItem" data-id="{{id}}"
                 {{#if usable}} {{#if @root.canAct}}data-operation="use" title="使用 {{name}}"{{else}}data-operation="open" title="查看 {{name}}"{{/if}}

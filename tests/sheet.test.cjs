@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const Handlebars = require("handlebars");
 const { chromium } = require("playwright");
+const {sample} = require("./actor.cjs");
 const manifest = require("../module.json");
 
 // Simulate Foundry's registration and action dispatch, without a world or license.
@@ -11,7 +12,8 @@ async function fixture() {
   const registered = [];
   global.Actor = class Actor {};
   global.Hooks = { once(event, callback) { assert.equal(event, "init"); init = callback; } };
-  global.game = { system: { id: "dnd5e" }, modules: new Map([[manifest.id, manifest]]) };
+  global.CONFIG = {DND5E:{senses:{darkvision:{label:"黑暗视觉"}},damageTypes:{poison:{label:"毒素"}}}};
+  global.game = { user:{isGM:false}, settings:{get:()=>true}, system: { id: "dnd5e" }, modules: new Map([[manifest.id, manifest]]) };
   global.foundry = { applications: {
     api: { HandlebarsApplicationMixin: Base => class extends Base {} },
     sheets: { ActorSheetV2: class {
@@ -44,7 +46,28 @@ async function fixture() {
 
 test("PC registration, layout, navigation and window isolation", async t => {
   const { Sheet, render } = await fixture();
-  const sheet = new Sheet("凯尔·逐光者");
+  const sheet = new Sheet();
+  sheet.document = sample();
+  const calls = [];
+  for (const method of ["rollSavingThrow","rollAbilityCheck","rollDeathSave","rollInitiativeDialog","initiateRest"]) {
+    sheet.document[method] = config => calls.push([method,config]);
+  }
+  const { rpgRoll, rpgRest } = Sheet.DEFAULT_OPTIONS.actions;
+  const event = {shiftKey:true};
+  for (const roll of ["check","save","death","initiative"]) rpgRoll.call(sheet,event,{dataset:{roll,ability:"cha"}});
+  rpgRest.call(sheet,event,{dataset:{rest:"short"}});
+  assert.deepEqual(calls,[
+    ["rollAbilityCheck",{ability:"cha",event}],["rollSavingThrow",{ability:"cha",event}],
+    ["rollDeathSave",{event,legacy:false}],["rollInitiativeDialog",{event}],["initiateRest",{type:"short"}]
+  ]);
+  game.settings.get=()=>false;
+  rpgRest.call(sheet,event,{dataset:{rest:"long"}});
+  game.settings.get=()=>true;
+  sheet.document.isOwner=false;
+  rpgRoll.call(sheet,event,{dataset:{roll:"save",ability:"cha"}});
+  rpgRest.call(sheet,event,{dataset:{rest:"long"}});
+  assert.equal(calls.length,5);
+  sheet.document.isOwner=true;
   const other = new Sheet("很长的角色名称".repeat(16) + "<img src=x>");
   const executablePath = process.env.CHROMIUM_PATH ||
     (fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
@@ -54,7 +77,13 @@ test("PC registration, layout, navigation and window isolation", async t => {
   const errors = [];
   page.on("pageerror", e => errors.push(e));
   // Use the shipped action handler in the browser with a small mock window.
-  const source = fs.readFileSync(manifest.esmodules[0], "utf8");
+  await page.route("http://rpg.test/**",route => {
+    const path = new URL(route.request().url()).pathname.slice(1);
+    if (["scripts/sheet.mjs","scripts/character.mjs"].includes(path)) return route.fulfill({ path,contentType:"text/javascript" });
+    return route.fulfill({body:"<html></html>",contentType:"text/html"});
+  });
+  await page.goto("http://rpg.test/");
+  await page.exposeFunction("renderTemplate",render);
   await page.setContent(`<style>
     body { margin:0; }
     .application { display:flex; flex-direction:column; height:720px; width:1160px; box-sizing:border-box; border:1px solid #222 }
@@ -71,43 +100,56 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.addStyleTag({path:manifest.styles[0]});
   assert.deepEqual(await baseline(), before);
   await page.addScriptTag({ content: `
-    const game = {system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])}, Actor = class {};
-    const foundry = {applications:{
+    window.CONFIG = ${JSON.stringify(CONFIG)};
+    window.Actor = class {};
+    window.game = {user:{isGM:false},settings:{get:()=>true},system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])};
+    window.foundry = {applications:{
       api: {HandlebarsApplicationMixin: Base => Base},
       sheets:{ActorSheetV2:class { async _prepareContext() {return {};} }},
       apps:{DocumentSheetConfig:{registerSheet(type, id, Class) {
         window.sheet = new Class();
         sheet.element = document.querySelector("form");
-        sheet.document = {name: "凯尔·逐光者"};
+        sheet.document = ${JSON.stringify(sample())};
+        sheet.render = async () => {
+          sheet.element.querySelector(".window-content").innerHTML = await renderTemplate(await sheet._prepareContext());
+        };
+        sheet.document.rollSavingThrow = config => window.rolled = config.ability;
         sheet.element.addEventListener("click", event => {
           const target = event.target.closest("[data-action]");
           if (target) Class.DEFAULT_OPTIONS.actions[target.dataset.action].call(sheet,event,target);
         });
       }}}
     }};
-    const Hooks = {once: (_, fn) => fn()};
-    ${source}
+    window.Hooks = {once: (_, fn) => fn()};
   ` });
+  await page.evaluate(() => import("/scripts/sheet.mjs"));
   assert.ok((await page.locator(".rpg-version").textContent()).includes(manifest.version));
   const visible = page.locator("[data-rpg-panel]:visible");
   assert.equal(await visible.getAttribute("data-rpg-panel"), "inventory");
   assert.deepEqual(await page.locator(".rpg-columns > *").evaluateAll(nodes => nodes.map(n=>n.offsetWidth)), [132,362,632]);
-  for (const [selector, count] of Object.entries({ ".rpg-ability":6,".rpg-slot":14,".rpg-grid > div":16,".rpg-nav button":6,".rpg-skills > div":18 })) {
+  for (const [selector, count] of Object.entries({ ".rpg-ability":6,".rpg-slot":14,".rpg-grid > div":24,".rpg-nav button":6,".rpg-skills > div":18 })) {
     assert.equal(await page.locator(selector).count(),count);
   }
   const cells = await page.locator(".rpg-grid > div").evaluateAll(nodes => nodes.map(n => [n.offsetTop,n.offsetWidth,n.offsetHeight]));
-  assert.equal(new Set(cells.map(([y])=>y)).size, 2);
+  assert.equal(new Set(cells.map(([y])=>y)).size, 3);
   assert.ok(cells.every(([,w,h])=>w === h && w > 60));
   const snapshot = async id => {
     if (process.env.CAPTURE_DIR) await page.screenshot({path:process.env.CAPTURE_DIR + "/" + id + ".png"});
   };
   await snapshot("inventory");
+  assert.equal(await page.locator(".rpg-floating [data-item-id]").count(),3);
+  assert.equal(await page.locator(".rpg-grid [data-item-id]").count(),6);
+  await page.locator('[data-roll="save"][data-ability="cha"]').click();
+  assert.equal(await page.evaluate(()=>window.rolled),"cha");
+  await page.locator('[data-bag="次元袋"]').click();
+  await page.waitForSelector('[data-bag="次元袋"][aria-pressed="true"]',{timeout:2000});
+  assert.deepEqual(await page.locator(".rpg-grid [data-item-id]").evaluateAll(ns=>ns.map(n=>n.dataset.itemId)),["治疗药水"]);
   for (const id of ["features","background","inventory","actions","traits","spells"]) {
     const button = page.locator('[data-page="'+id+'"]');
     await button.click({timeout:2500});
     assert.equal(await visible.getAttribute("data-rpg-panel"), id);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
-    assert.equal(await page.locator('[aria-pressed="true"]').count(),1);
+    assert.equal(await page.locator('.rpg-nav [aria-pressed="true"]').count(),1);
     assert.deepEqual(await page.locator(".rpg-body, .rpg-columns, .rpg-pages, .rpg-equipment, [data-rpg-panel]:visible").evaluateAll(
       nodes => nodes.filter(n=>n.scrollHeight>n.clientHeight+1 || n.scrollWidth>n.clientWidth+1).map(n=>n.className)),[]);
     if (id === "actions") await snapshot("actions");
@@ -123,5 +165,34 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.equal(await page.locator("img").count(),0);
   assert.equal(await page.locator(".rpg-name strong").textContent(),other.document.name);
   assert.ok(await page.locator(".rpg-identity").evaluate(n=>n.scrollWidth<=n.clientWidth));
+  // Packed bags and a full slotless strip scroll independently of the frame.
+  const packed = sample();
+  packed.img = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200"><rect width="800" height="1200"/></svg>');
+  for (let i=0; i<100; i++) packed.items.push({
+    id:String(i), name:"长名称".repeat(10), type:"equipment", img:packed.img,
+    system:{equipped:i<9, quantity:12}
+  });
+  packed.effects = Array.from({length:40}, (_,i)=>({name:"状态效果"+i}));
+  packed.system.currency.gp=123456789;
+  other.document=packed;
+  await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await other._prepareContext()));
+  await page.locator(".rpg-portrait img").evaluate(img=>img.decode());
+  const layout = await page.evaluate(()=>{
+    const get = sel=>document.querySelector(sel);
+    const grid=get(".rpg-grid");
+    const strip=get(".rpg-floating > div");
+    return [
+      grid.scrollHeight>grid.clientHeight, strip.scrollWidth>strip.clientWidth,
+      grid.querySelectorAll(":scope > div").length,grid.querySelectorAll("[data-item-id]").length,
+      get(".rpg-body").scrollHeight===get(".rpg-body").clientHeight,
+      get(".rpg-equipment").scrollHeight===get(".rpg-equipment").clientHeight,
+      get(".rpg-wallet").getBoundingClientRect().bottom < 720,
+      get(".rpg-grid [data-item-id]").offsetWidth===get(".rpg-grid [data-item-id]").offsetHeight
+    ];
+  });
+  assert.deepEqual(layout,[true,true,120,97,true,true,true,true]);
+  packed.limited=true;
+  const restricted=render(await other._prepareContext());
+  assert.ok(!restricted.includes("晨曦战盔")&&!restricted.includes("rpgRoll"));
   assert.deepEqual(errors,[]);
 });

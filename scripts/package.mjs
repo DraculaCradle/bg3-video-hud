@@ -6,7 +6,7 @@ const manifest = JSON.parse(readFileSync("module.json", "utf8"));
 const output = resolve("dist", manifest.id + "-" + manifest.version + ".zip");
 mkdirSync("dist", { recursive: true });
 rmSync(output, { force: true });
-execFileSync("zip", ["-X", output, "module.json", ...manifest.esmodules, ...manifest.styles,
+execFileSync("zip", ["-X", output, "module.json", ...manifest.esmodules, "scripts/character.mjs", ...manifest.styles,
   "templates/sheet.hbs", "README.md"]);
 execFileSync("unzip", ["-t", output], { stdio: "inherit" });
 console.log(output);

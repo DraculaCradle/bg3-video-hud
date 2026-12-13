@@ -1,53 +1,88 @@
+{{#*inline "rpgSlot"}}
+  <div class="rpg-slot" data-slot="{{key}}" {{#if item}}data-item-id="{{item.id}}" title="{{item.name}}"{{/if}}>
+    <span>{{label}}</span>
+    {{#if item}}
+      {{#if item.img}}<img src="{{item.img}}" alt="">{{/if}}
+      <b>{{#if item.attuned}}◆ {{/if}}{{item.name}}</b>
+    {{/if}}
+  </div>
+{{/inline}}
 <div class="rpg-body">
+  {{#if limited}}
+    <div class="rpg-limited">{{#if img}}<img src="{{img}}" alt="">{{/if}}<strong>{{name}}</strong></div>
+  {{else}}
   <header class="rpg-top">
     <div class="rpg-identity">
-      <div class="rpg-avatar">头像</div>
+      <div class="rpg-avatar">{{#if img}}<img src="{{img}}" alt="">{{else}}头像{{/if}}</div>
       <div class="rpg-name">
-        <div><strong title="{{name}}">{{name}}</strong> <span>□ 激励</span></div>
-        <small>种族 · 职业 · 等级</small>
+        <div><strong title="{{name}}">{{name}}</strong> <span>{{#if inspiration}}☑{{else}}□{{/if}} 激励</span></div>
+        <small title="{{summary}}">{{summary}}</small>
       </div>
-      <div class="rpg-hp"><b>HP　— / —</b><span>临时 —</span><div></div></div>
-      {{#each stats}}<div class="rpg-stat">{{this}}<b>—</b></div>{{/each}}
-      <span class="rpg-version">布局测试　{{version}}</span>
+      <div class="rpg-hp"><b>HP　{{hp.value}} / {{hp.max}}</b><span>临时 {{hp.temp}}</span>
+        <div><i style="width:{{hp.pct}}%"></i></div>
+      </div>
+      {{#each stats}}
+        {{#if roll}}
+          <button class="rpg-stat" type="button" data-action="rpgRoll" data-roll="{{roll}}" {{#unless @root.canAct}}disabled{{/unless}}>{{label}}<b>{{value}}</b></button>
+        {{else}}
+          <div class="rpg-stat">{{label}}<b>{{value}}</b></div>
+        {{/if}}
+      {{/each}}
+      <span class="rpg-version">测试版　{{version}}</span>
     </div>
     <div class="rpg-status">
-      <b>力竭　—</b>
-      <span><b>死亡豁免</b>　成功 ○ ○ ○　失败 ○ ○ ○</span>
-      <span class="rpg-rest">短休</span><span class="rpg-rest">长休</span>
-      <span>状态效果　—</span>
+      <b>力竭　{{exhaustion}}</b>
+      <button type="button" class="rpg-rest" data-action="rpgRoll" data-roll="death" {{#unless canAct}}disabled{{/unless}}>死亡豁免</button>
+      <span>成功 {{death.success}}　失败 {{death.failure}}</span>
+      {{#if canRest}}
+        <button type="button" class="rpg-rest" data-action="rpgRest" data-rest="short">短休</button>
+        <button type="button" class="rpg-rest" data-action="rpgRest" data-rest="long">长休</button>
+      {{/if}}
+      <div class="rpg-effects"><b>状态效果</b>{{#each effects}}<span>{{this}}</span>{{else}}—{{/each}}</div>
     </div>
   </header>
   <div class="rpg-columns">
     <aside class="rpg-abilities" aria-label="六大属性">
       {{#each abilities}}
       <div class="rpg-ability">
-        <div><b>{{label}} <small>{{code}}</small></b><span>—</span></div>
-        <div><strong>—</strong><span>豁免　—</span></div>
+        <div><b>{{label}} <small>{{code}}</small></b><span>{{score}}</span></div>
+        <div>
+          <button type="button" data-action="rpgRoll" data-roll="check" data-ability="{{key}}" title="{{label}}检定" {{#unless @root.canAct}}disabled{{/unless}}><strong>{{mod}}</strong></button>
+          <button type="button" data-action="rpgRoll" data-roll="save" data-ability="{{key}}" title="{{label}}豁免{{#if proficient}}（熟练）{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}>{{#if proficient}}●{{else}}○{{/if}} 豁免 {{save}}</button>
+        </div>
       </div>
       {{/each}}
     </aside>
     <section class="rpg-equipment" aria-label="装备纸娃娃">
       <div class="rpg-heading">装备纸娃娃 <small>14 个固定槽位</small></div>
       <div class="rpg-doll">
-        <div class="rpg-side">{{#each slots.left}}<div class="rpg-slot">{{this}}</div>{{/each}}</div>
+        <div class="rpg-side">{{#each slots.left}}{{> rpgSlot}}{{/each}}</div>
         <div class="rpg-center">
           <div class="rpg-portrait">
+            {{#if img}}<img src="{{img}}" alt="{{name}}">{{else}}
             <svg viewBox="0 0 100 170" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="50" cy="24" r="13"/>
               <path d="M30 42H70L78 88L68 90L66 105H34L32 90L22 88Z M35 105H47L44 162H32Z M53 105H65L68 162H56Z"/>
             </svg>
-            <small>角色立绘 / 剪影</small>
+            <small>角色立绘 / 剪影</small>{{/if}}
           </div>
-          <div class="rpg-attunement">同调槽位　◇　— / —</div>
-          <div class="rpg-hands">{{#each slots.hands}}<div class="rpg-slot">{{this}}</div>{{/each}}</div>
+          <div class="rpg-attunement">同调槽位　◆　{{attunement.value}} / {{attunement.max}}</div>
+          <div class="rpg-hands">{{#each slots.hands}}{{> rpgSlot}}{{/each}}</div>
         </div>
-        <div class="rpg-side">{{#each slots.right}}<div class="rpg-slot">{{this}}</div>{{/each}}</div>
+        <div class="rpg-side">{{#each slots.right}}{{> rpgSlot}}{{/each}}</div>
       </div>
       <div class="rpg-floating">
-        <b>无槽位 / 悬浮装备</b>
-        <div>{{#each floating}}<span></span>{{/each}}<span>＋</span></div>
+        <b>无槽位 / 悬浮装备</b> <small>（艾恩石 · 奇物 · 纹身）</small>
+        <div>
+          {{#each floating}}
+          <span data-item-id="{{id}}" title="{{name}}">{{#if img}}<img src="{{img}}" alt="">{{/if}}<b>{{#if attuned}}◆ {{/if}}{{name}}</b></span>
+          {{/each}}
+          {{#each emptyFloating}}<span>空位</span>{{/each}}<span aria-hidden="true">＋</span>
+        </div>
       </div>
-      <div class="rpg-senses"><span>感官　—</span><span>被动察觉　—</span><span>抗性　—</span></div>
+      <div class="rpg-senses">
+        <span title="{{senses}}">感官 {{senses}}</span><span>被动察觉 {{passive}}</span><span title="{{resistances}}">抗性 {{resistances}}</span>
+      </div>
     </section>
     <section class="rpg-pages" aria-label="角色详情">
       <nav class="rpg-nav" aria-label="人物卡页签">
@@ -61,12 +96,24 @@
         <div class="rpg-skills">{{#each skills}}<div>{{this}}<span>—</span></div>{{/each}}</div>
       </section>
       <section data-rpg-panel="inventory" {{#unless active.inventory}}hidden{{/unless}}>
-        <div class="rpg-bags"><b>全部</b><span>随身 / 未装袋</span></div>
-        <div class="rpg-heading">物品 <small>数量　—</small></div>
-        <div class="rpg-grid" aria-label="背包网格">{{#each cells}}<div></div>{{/each}}</div>
+        <div class="rpg-bags">
+          {{#each bags}}<button type="button" data-action="rpgBag" data-bag="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{name}}">{{name}}</button>{{/each}}
+        </div>
+        <div class="rpg-heading">物品 <small>未装备　{{count}} 项</small></div>
+        <div class="rpg-grid" aria-label="背包网格">
+          {{#each cells}}
+          {{#if this}}
+            <div data-item-id="{{id}}" title="{{name}} × {{quantity}} · {{bag}}">
+              {{#if badge}}<small>{{badge}}</small>{{/if}}<span>×{{quantity}}</span>
+              {{#if img}}<img src="{{img}}" alt="" loading="lazy">{{/if}}
+              <b>{{name}}</b>
+            </div>
+          {{else}}<div></div>{{/if}}
+          {{/each}}
+        </div>
         <footer class="rpg-wallet">
-          <div><b>角色货币</b>{{#each currencies}}<span>{{this}}　—</span>{{/each}}</div>
-          <div><b>总负重</b><span>— / —</span><div></div></div>
+          <div><b>角色货币</b>{{#each currencies}}<span title="{{label}} {{value}}">{{label}} {{value}}</span>{{/each}}</div>
+          <div><b>总负重</b><span>{{weight.value}} / {{weight.max}}</span><div><i style="width:{{weight.pct}}%"></i></div></div>
         </footer>
       </section>
       <section data-rpg-panel="features" {{#unless active.features}}hidden{{/unless}}>
@@ -90,4 +137,5 @@
       </section>
     </section>
   </div>
+  {{/if}}
 </div>

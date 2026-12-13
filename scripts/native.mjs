@@ -1,4 +1,4 @@
-import { abilities, currencyCodes, visibleItems } from "./character.mjs";
+import { abilities, currencyCodes, originItem, visibleItems } from "./character.mjs";
 
 export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
@@ -101,7 +101,7 @@ export function effectData(actor,items,config) {
     const concentration = actor.concentration?.effects?.has(e);
     groups[group].push({
       id,name:e.name,img:e.img,source:source ?? (e.origin && e.origin!==actor.uuid ? "外部效应" : actor.name),
-      duration:e.duration?.label,disabled:e.disabled,concentration,
+      duration:e.duration?.label,enabled:!inactive,concentration,
       reason:e.isSuppressed ? "受抑制" : e.duration?.expired ? "已过期" : "",
       owner:canAct(actor) && e.isOwner!==false
     });
@@ -182,7 +182,7 @@ function checkUploadPermission() {
   }
 }
 
-export async function editImage(actor,button,editing) {
+export async function editImage(actor,button,editing,browse=false) {
   const {config,upload,id}=button.dataset;
   const kind=upload || config;
   const {doc,field,current}=imageTarget(actor,kind,id);
@@ -196,7 +196,7 @@ export async function editImage(actor,button,editing) {
     check();
     await doc.update({[field]:path});
   };
-  if (!upload) {
+  if (browse || !upload) {
     if (game.user.can?.("FILES_BROWSE")===false) throw new Error("当前用户没有浏览文件权限，请联系 GM 或点击图片上传。");
     const fp=new Picker({
       type:kind==="portrait" ? "image" : "imagevideo",document:doc,
@@ -245,7 +245,7 @@ export async function configure(actor,event,button) {
   }
   if (config==="origin" && ["race","background"].includes(key)) {
     const items=visibleItems(actor);
-    const doc=items.get(actor.system.details?.[key]?.id) ?? Array.from(items.values()).find(i=>i.type===key);
+    const doc=originItem(actor,items,key);
     if (doc && doc.type===key && doc.isOwner!==false) return openItem(doc,true);
     // Use the native compendium selector and advancement flow for missing origins.
     if (!doc) {

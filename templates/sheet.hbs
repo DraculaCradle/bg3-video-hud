@@ -73,7 +73,7 @@
     </div>
     <div class="rpg-identity">
       <div class="rpg-avatar">{{#if tokenImg}}<img draggable="false" src="{{tokenImg}}" alt="Token">{{else}}✧{{/if}}
-        {{#if unlocked}}<button class="rpg-upload" type="button" data-action="rpgConfigure" {{#if sceneToken}}data-upload="scene" data-id="{{sceneToken}}" title="上传此场景 Token 图像">上传场景{{else}}data-upload="prototype" title="上传原型 Token 图像">上传原型{{/if}}</button>{{/if}}
+        {{#if unlocked}}<button class="rpg-upload" type="button" data-action="rpgConfigure" {{#if sceneToken}}data-upload="scene" data-id="{{sceneToken}}" title="上传此场景 Token 图像 · Shift 点击选择已有文件" aria-label="上传场景 Token 图像"{{else}}data-upload="prototype" title="上传原型 Token 图像 · Shift 点击选择已有文件" aria-label="上传原型 Token 图像"{{/if}}>token</button>{{/if}}
       </div>
       <b class="rpg-level" aria-label="角色等级 {{level}}">{{level}}</b>
       <div class="rpg-name">
@@ -81,7 +81,14 @@
           <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 1 15.6 8.4 23 12 15.6 15.6 12 23 8.4 15.6 1 12 8.4 8.4Z"/><path fill="currentColor" stroke="none" d="M12 5 14 10 19 12 14 14 12 19 10 14 5 12 10 10Z"/></svg>
         </button></div>
         <small title="{{summary}}">{{summary}}</small>
-        <div class="rpg-xp">{{#if noXP}}里程碑{{else}}<div role="meter" aria-label="经验进度" aria-valuenow="{{xp.pct}}"><i style="width:{{xp.pct}}%"></i></div> XP {{#if unlocked}}<input type="number" data-rpg-number="xp" min="0" step="1" required value="{{xp.value}}" aria-label="经验值" title="经验值">{{else}}{{xp.value}}{{/if}} / {{xp.max}}{{/if}}</div>
+        <div class="rpg-xp">
+          {{#if noXP}}里程碑{{else}}
+          <span class="rpg-xp-label">XP</span>
+          {{#if unlocked}}<input type="number" data-rpg-number="xp" min="0" step="1" required value="{{xp.value}}" aria-label="经验值" title="经验值">{{else}}<b>{{xp.text}}</b>{{/if}}
+          <span class="rpg-xp-goal">/ {{xp.target}}</span>
+          <div role="meter" aria-label="经验进度" aria-valuenow="{{xp.pct}}" aria-valuetext="{{xp.text}} / {{xp.target}}"><i style="width:{{xp.pct}}%"></i></div>
+          {{/if}}
+        </div>
       </div>
       <div class="rpg-vitals">
         <div class="rpg-hp">
@@ -124,29 +131,33 @@
         </button>
       {{/if}}
       {{#if exhaustion}}<b>力竭　{{exhaustion}}</b>{{/if}}
+      {{#if unlocked}}
+      <div class="rpg-config">
+        {{#each origins}}
+        <div class="rpg-origin" role="group" aria-label="{{label}}">
+          <button type="button" data-action="rpgConfigure" data-config="origin" data-key="{{key}}" data-item-type="{{key}}" title="{{#if id}}编辑{{else}}添加{{/if}}{{label}} · {{name}}" {{#unless editable}}disabled{{/unless}}>
+            <b>{{label}}</b><span>{{name}}</span>
+          </button>
+          {{#if deletable}}
+          <button type="button" data-action="rpgItem" data-operation="delete" data-id="{{id}}" title="移除{{label}} · {{name}}" aria-label="移除{{label}} {{name}}">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M7 5l1-3h4l1 3M5 5l1 12h8l1-12M8.5 8v6m3-6v6"/></svg>
+          </button>
+          {{/if}}
+        </div>
+        {{/each}}
+        {{#if sceneToken}}
+        <button type="button" data-action="rpgConfigure" data-upload="prototype" title="上传原型 Token 图像 · Shift 点击选择已有文件">上传原型图</button>
+        {{/if}}
+      </div>
+      {{/if}}
       {{#if effects.length}}<div class="rpg-effects"><b>状态效果</b>{{#each effects}}<span>{{this}}</span>{{/each}}</div>{{/if}}
     </div>
-    {{#if unlocked}}
-    <div class="rpg-config">
-      <button type="button" data-action="rpgConfigure" data-config="prototype" title="打开文件浏览器选择原型 Token 图像">选择原型图</button>
-      {{#if sceneToken}}
-      <button type="button" data-action="rpgConfigure" data-upload="prototype">上传原型图</button>
-      <button type="button" data-action="rpgConfigure" data-config="scene" data-id="{{sceneToken}}">选择场景图</button>
-      <button type="button" data-action="rpgConfigure" data-config="token" data-id="{{sceneToken}}">场景 Token 配置</button>
-      {{/if}}
-      <button type="button" data-action="rpgConfigure" data-config="portrait">选择立绘</button>
-      {{#each origins}}<button type="button" data-action="rpgConfigure" data-config="origin" data-key="{{key}}" data-item-type="{{key}}" title="编辑{{label}}">{{label}} · {{name}}</button>
-        {{#if id}}<button type="button" data-action="rpgItem" data-operation="delete" data-id="{{id}}" title="移除{{label}}">×</button>{{/if}}
-      {{/each}}
-      <small>直接修改左栏基础属性值</small>
-    </div>
-    {{/if}}
   </header>
   <div class="rpg-columns">
     <aside class="rpg-abilities" aria-label="六大属性">
       {{#each abilities}}
       <div class="rpg-ability" data-attr="{{key}}">
-        <div><b>{{label}} <small>{{code}}</small></b>{{#if @root.unlocked}}<input class="rpg-score" type="number" required min="0" step="1" data-rpg-number="{{key}}" value="{{base}}" aria-label="{{label}}基础值" title="基础{{label}}，当前总值 {{score}}">{{else}}<span>{{score}}</span>{{/if}}</div>
+        <div><b>{{label}} <small>{{code}}</small></b>{{#if @root.unlocked}}<input class="rpg-score" type="number" required min="0" step="1" data-rpg-number="{{key}}" value="{{base}}" aria-label="{{label}}基础值" title="基础{{label}}，当前总值 {{score}}">{{else}}<span class="rpg-score">{{score}}</span>{{/if}}</div>
         <div>
           <button type="button" data-action="rpgRoll" data-roll="check" data-ability="{{key}}" title="{{label}}检定" {{#unless @root.canAct}}disabled{{/unless}}><strong>{{mod}}</strong></button>
           <button type="button" data-action="rpgRoll" data-roll="save" data-ability="{{key}}" title="{{label}}豁免{{#if proficient}}（熟练）{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}>{{#if proficient}}●{{else}}○{{/if}} 豁免 {{save}}</button>
@@ -166,7 +177,7 @@
               <path d="M80 34 92 89 133 65 102 104 153 111 102 118 133 157 92 133 80 188 68 133 27 157 58 118 7 111 58 104 27 65 68 89Z"/>
               <path d="M80 65 96 111 80 157 64 111Z M80 87 88 111 80 135 72 111Z" fill="currentColor" fill-rule="evenodd"/>
             </svg>{{/if}}
-            {{#if unlocked}}<button class="rpg-upload" type="button" data-action="rpgConfigure" data-upload="portrait" title="从本地上传角色立绘">上传立绘</button>{{/if}}
+            {{#if unlocked}}<button class="rpg-upload" type="button" data-action="rpgConfigure" data-upload="portrait" title="上传角色立绘 · Shift 点击选择已有文件">上传立绘</button>{{/if}}
             <small class="rpg-type" title="生物类型">{{creature}}</small>
           </div>
           <div class="rpg-attunement">同调槽位　◆　{{attunement.value}} / {{attunement.max}}</div>
@@ -328,14 +339,16 @@
             <div class="rpg-row">
               {{> icon}}<div><button type="button" class="rpg-item-name" data-action="rpgEffect" data-id="{{id}}" data-operation="open">{{name}}</button></div>
               <small>{{source}} {{duration}}</small>
-              {{#if owner}}
-              {{#if concentration}}<button type="button" data-action="rpgEffect" data-operation="end" data-id="{{id}}">结束专注</button>
+              {{#if concentration}}
+                {{#if owner}}<button type="button" data-action="rpgEffect" data-operation="end" data-id="{{id}}">结束专注</button>{{/if}}
               {{else}}
-                {{#if reason}}<small>{{reason}}</small>{{else}}
-                <button type="button" data-action="rpgEffect" data-operation="toggle" data-id="{{id}}" aria-pressed="{{#if disabled}}false{{else}}true{{/if}}">{{#if disabled}}启用{{else}}停用{{/if}}</button>
-                {{/if}}
-                {{#if @root.unlocked}}<button type="button" data-action="rpgEffect" data-operation="delete" data-id="{{id}}" title="删除">×</button>{{/if}}
-              {{/if}}{{/if}}
+                {{#if reason}}<small>{{reason}}</small>{{/if}}
+                <button type="button" class="rpg-switch" role="switch" aria-checked="{{#if enabled}}true{{else}}false{{/if}}"
+                  data-action="rpgEffect" data-operation="toggle" data-id="{{id}}" aria-label="{{name}}效应"
+                  title="{{#if reason}}{{reason}}{{else}}{{#if owner}}{{#if enabled}}停用效应{{else}}启用效应{{/if}}{{else}}没有修改权限{{/if}}{{/if}}"
+                  {{#unless owner}}disabled{{/unless}} {{#if reason}}disabled{{/if}}><span aria-hidden="true"></span></button>
+                {{#if owner}}{{#if @root.unlocked}}<button type="button" class="rpg-icon" data-action="rpgEffect" data-operation="delete" data-id="{{id}}" title="删除">×</button>{{/if}}{{/if}}
+              {{/if}}
               <button type="button" class="rpg-icon" data-expand="{{id}}" aria-expanded="false" title="展开或收起详情"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
             </div>
             <div class="rpg-description" hidden>暂无说明</div>
@@ -354,7 +367,9 @@
                 <button type="button" data-action="rpgEffect" data-operation="condition" data-id="{{id}}" data-delta="-1" {{#unless @root.canAct}}disabled{{/unless}}>−</button>{{level}}
                 <button type="button" data-action="rpgEffect" data-operation="condition" data-id="{{id}}" data-delta="1" {{#unless @root.canAct}}disabled{{/unless}}>＋</button>
                 {{else}}
-                <button type="button" data-action="rpgEffect" data-operation="condition" data-id="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}>{{#if active}}开{{else}}关{{/if}}</button>
+                <button type="button" class="rpg-switch" role="switch" aria-checked="{{#if active}}true{{else}}false{{/if}}" data-action="rpgEffect"
+                  data-operation="condition" data-id="{{id}}" aria-label="{{name}}" title="{{#if active}}移除{{else}}添加{{/if}}{{name}}"
+                  {{#unless @root.canAct}}disabled{{/unless}}><span aria-hidden="true"></span></button>
                 {{/if}}
               {{/if}}
             </div>

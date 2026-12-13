@@ -228,3 +228,72 @@ test("item charges distinguish empty pools from unlimited and hidden uses",()=>{
   herb.system.uses.max=0;
   assert.equal(cell(true).charges,undefined);
 });
+
+test("origin controls resolve the right item and respect editing and removal permissions",async()=>{
+  const actor=sample(), calls=[];
+  actor.system.details.race={id:"草药工具"};
+  const race=item("精灵","race");
+  race.canDelete=false;
+  race.sheet={render:()=>calls.push("edit race")};
+  actor.items.push(race);
+  class Native {
+    constructor({document}) {this.actor=document;}
+    static DEFAULT_OPTIONS={actions:{findItem(_event,target){
+      assert.equal(this.actor,actor);
+      calls.push("select "+target.dataset.itemType);
+    }}};
+  }
+  global.dnd5e={applications:{actor:{CharacterActorSheet:Native}}};
+  const select=key=>configure(actor,{},{dataset:{config:"origin",key,itemType:key}});
+  const origins=()=>characterData(actor,"all",{},false).origins;
+  assert.equal(origins()[0].id,race.id);
+  assert.equal(origins()[0].deletable,false);
+  assert.equal(origins()[1].name,"未选择");
+  await select("race");
+  await select("background");
+  race.isOwner=false;
+  assert.equal(origins()[0].editable,false);
+  await select("race");
+  actor.isOwner=false;
+  await select("background");
+  assert.deepEqual(calls,["edit race","select background"]);
+});
+
+test("suppressed, expired and read-only effects cannot be toggled through the native handler",async()=>{
+  const actor=sample();
+  const effect={id:"x",name:"勇气",disabled:false,update:patch=>Object.assign(effect,patch)};
+  actor.effects=[effect];
+  const rows=async()=> (await pageData(actor,visibleItems(actor),"effects","all",{},false,false)).effectGroups;
+  const toggle=()=>handleEffect(actor,{operation:"toggle",id:"x"});
+  effect.isSuppressed=true;
+  assert.equal((await rows())[2].rows[0].reason,"受抑制");
+  await toggle();
+  assert.equal(effect.disabled,false);
+  effect.isSuppressed=false;
+  effect.duration={expired:true};
+  await toggle();
+  assert.equal((await rows())[2].rows[0].reason,"已过期");
+  assert.equal(effect.disabled,false);
+  effect.duration.expired=false;
+  effect.isOwner=false;
+  await toggle();
+  assert.equal((await rows())[1].rows[0].owner,false);
+  assert.equal(effect.disabled,false);
+  effect.isOwner=true;
+  await toggle();
+  assert.equal((await rows())[2].rows[0].enabled,false);
+  await toggle();
+  assert.equal((await rows())[1].rows[0].enabled,true);
+});
+
+test("experience respects native progress, large numbers, zero, and the level cap",()=>{
+  const actor=sample();
+  const display=()=>characterData(actor,"all",{},false).xp;
+  actor.system.details.xp={value:0,min:0,max:300,pct:0};
+  assert.equal(display().text,"0");
+  assert.equal(display().pct,0);
+  Object.assign(actor.system.details.xp,{value:195000,max:Infinity,pct:65});
+  assert.equal(display().text,"195,000");
+  assert.equal(display().target,"满级");
+  assert.equal(display().pct,65);
+});

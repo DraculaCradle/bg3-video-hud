@@ -161,8 +161,15 @@ test("PC registration, layout, navigation and window isolation", async t => {
         actor.initiateRest=({type})=>calls.push(type);
         actor.rollHitDie=()=>calls.push("hitDie");
         actor.rollConcentration=()=>calls.push("concentration");
-        actor.toggleStatusEffect=(id,options)=>calls.push([id,options]);
-        actor.effects.forEach(e=>{e.update=changes=>calls.push(changes);e.sheet={render:()=>calls.push("effect:"+e.id)}});
+        actor.statuses=new Set();
+        actor.toggleStatusEffect=(id,options)=>{
+          calls.push([id,options]);
+          if (!options) {
+            if (!actor.statuses.delete(id)) actor.statuses.add(id);
+            return sheet.render();
+          }
+        };
+        actor.effects.forEach(e=>{e.update=changes=>{Object.assign(e,changes);calls.push(changes);return sheet.render()};e.sheet={render:()=>calls.push("effect:"+e.id)}});
         actor.system.favorites=[];
         actor.system.hasFavorite=id=>actor.system.favorites.some(f=>f.id===id);
         actor.system.addFavorite=f=>actor.system.favorites.push(f);
@@ -188,6 +195,9 @@ test("PC registration, layout, navigation and window isolation", async t => {
               const obj=parts.reduce((o,k)=>o[k]??={},actor);
               if (leaf.startsWith("-=")) delete obj[leaf.slice(2)];
               else obj[leaf]=value;
+              if (key==="system.details.xp.value") {
+                obj.pct=Math.max(0,Math.min(100,Math.round(100*(value-obj.min)/(obj.max-obj.min))));
+              }
             }
             if(key.startsWith("flags.rpg-character-sheet.")) sheet.document.flags["rpg-character-sheet"][key.split(".").at(-1)]=value;
           }
@@ -265,9 +275,41 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.waitForSelector('[data-bag="次元袋"][aria-pressed="true"]',{timeout:2000});
   assert.deepEqual(await page.locator(".rpg-grid [data-item-id]").evaluateAll(ns=>ns.map(n=>n.dataset.itemId)),["治疗药水"]);
   assert.ok(await page.locator("[data-rpg-movable]").count()>0);
+  const scoreStyle=()=>page.locator(".rpg-score").evaluateAll(ns=>ns.map(n=>{
+    const s=getComputedStyle(n);
+    const {x,y,width,height}=n.getBoundingClientRect();
+    return [x,y,width,height,s.font,s.color,s.backgroundColor,s.border,s.borderRadius,s.textAlign];
+  }));
+  const lockedScores=await scoreStyle();
+  assert.equal(lockedScores.length,6);
+  assert.equal(await page.locator(".rpg-ability input,.rpg-config").count(),0);
   await page.locator('[data-action=rpgLock]').click();
   await page.waitForSelector('[data-action=rpgLock][aria-pressed=true]',{timeout:2000});
   const xpInput=page.locator("[data-rpg-number=xp]");
+  assert.deepEqual(await scoreStyle(),lockedScores);
+  assert.equal(await page.locator(".rpg-ability input:enabled").count(),6);
+  assert.equal(await page.locator(".rpg-avatar button").textContent(),"token");
+  assert.match(await page.locator(".rpg-avatar button").getAttribute("title"),/原型/);
+  assert.doesNotMatch(await page.locator(".rpg-top").textContent(),/直接修改左栏基础属性值|选择原型图|选择场景图|场景 Token 配置|选择立绘/);
+  for (const n of ["0","195000","123456789"]) {
+    await xpInput.fill(n);
+    assert.ok(await xpInput.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.matches(":focus") && getComputedStyle(el).backgroundColor==="rgba(0, 0, 0, 0)"));
+    await xpInput.press("Enter");
+    await page.evaluate(()=>sheet.render());
+    assert.equal(await xpInput.inputValue(),n);
+    assert.equal(await page.locator(".rpg-xp [role=meter]").getAttribute("aria-valuenow"),n==="0"?"0":"100");
+    if (n==="0" && process.env.CAPTURE_DIR) {
+      await xpInput.focus();
+      await page.locator(".rpg-top").screenshot({path:process.env.CAPTURE_DIR+"/xp-zero.png"});
+    }
+  }
+  await page.evaluate(async()=>{
+    game.settings.get=(_,key)=>key==="levelingMode"?"noxp":true;
+    await sheet.render();
+  });
+  assert.equal(await xpInput.count(),0);
+  assert.match(await page.locator(".rpg-xp").textContent(),/里程碑/);
+  await page.evaluate(async()=>{game.settings.get=()=>true;await sheet.render()});
   await xpInput.fill("28720");
   await xpInput.press("Enter");
   assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{"system.details.xp.value":28720});
@@ -281,9 +323,10 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await score.press("Enter");
   await page.evaluate(()=>sheet.render());
   assert.equal(await score.inputValue(),"17");
-  for (const config of ["portrait","prototype","origin"]) {
-    await page.locator('[data-config='+config+']').first().click();
+  for (const kind of ["portrait","prototype"]) {
+    await page.locator("[data-upload="+kind+"]").click({modifiers:["Shift"]});
   }
+  await page.locator("[data-config=origin][data-key=race]").click();
   await page.locator('[data-roll=hitDie]').click();
   await page.locator('[data-roll=concentration]').click();
   assert.deepEqual(await page.evaluate(()=>calls.slice(-6)),[{"system.abilities.str.value":17},{img:"test.webp"},{"prototypeToken.texture.src":"test.webp"},"open:人类","hitDie","concentration"]);
@@ -302,7 +345,26 @@ test("PC registration, layout, navigation and window isolation", async t => {
     sheet.document.token={id:"scene",update:changes=>calls.push(changes)};
     await sheet.render();
   });
+  assert.equal(await page.locator(".rpg-avatar button").textContent(),"token");
+  assert.match(await page.locator(".rpg-avatar button").getAttribute("title"),/场景/);
+  assert.equal(await page.locator(".rpg-config [data-config]:not([data-config=origin])").count(),0);
   await upload("scene","texture.src");
+  await upload("prototype","prototypeToken.texture.src");
+  await page.locator("[data-config=origin][data-key=background]").click();
+  assert.equal(await page.locator(".rpg-origin:has([data-config=origin]) [data-operation=delete]").count(),2);
+  for(const trash of await page.locator(".rpg-origin [data-operation=delete] svg").all()) await trash.click();
+  assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["open:侍僧背景","confirm:人类","confirm:侍僧背景"]);
+  await page.evaluate(async()=>{
+    for (const i of sheet.document.items.filter(i=>["race","background"].includes(i.type))) i.name+=" High Elf · Monster Hunter ".repeat(8);
+    await sheet.render();
+  });
+  assert.ok(await page.locator(".rpg-origin,.rpg-status,.rpg-config").evaluateAll(ns=>ns.every(n=>n.scrollWidth<=n.clientWidth+1)));
+  assert.ok(await page.locator(".rpg-origin span").evaluateAll(ns=>ns.every(n=>n.scrollWidth>n.clientWidth && n.clientWidth>40)));
+  await page.evaluate(async()=>{
+    for (const i of sheet.document.items.filter(i=>["race","background"].includes(i.type))) i.name=i.id;
+    await sheet.render();
+  });
+  await page.mouse.move(1,1);
   await snapshot("upload");
   await page.evaluate(async()=>{delete sheet.document.token;await sheet.render()});
   const ac = page.locator('[data-attribution="attributes.ac"]');
@@ -335,10 +397,36 @@ test("PC registration, layout, navigation and window isolation", async t => {
       assert.equal(await input.inputValue(),"");
     }
     if(id==="effects"){
+      const toggle=page.locator("[data-id=ef1][data-operation=toggle]");
+      const group=()=>toggle.evaluate(n=>n.closest("[data-search-group]").querySelector(".rpg-heading").textContent);
+      assert.equal(await toggle.getAttribute("role"),"switch");
+      assert.equal(await toggle.textContent(),"");
+      assert.equal(await toggle.getAttribute("aria-checked"),"true");
+      assert.match(await group(),/被动效应/);
       await click('[data-id=ef1][data-operation=open]');
-      await click('[data-id=ef1][data-operation=toggle]');
+      await toggle.click();
+      await page.waitForSelector('[data-id=ef1][aria-checked=false]');
+      assert.match(await group(),/停用效应/);
       await click('[data-id=exhaustion][data-delta="1"]');
       assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["effect:ef1",{disabled:true},["exhaustion",{levels:1}]]);
+      await toggle.press("Space");
+      await page.waitForSelector('[data-id=ef1][aria-checked=true]');
+      assert.match(await group(),/被动效应/);
+      assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{disabled:false});
+      await click("[data-action=rpgLock]");
+      await page.waitForSelector("[data-action=rpgLock][aria-pressed=false]");
+      const blinded=page.locator("[data-id=blinded][role=switch]");
+      await blinded.click();
+      await page.waitForSelector("[data-id=blinded][aria-checked=true]");
+      await snapshot("effects-locked");
+      await blinded.click();
+      await page.waitForSelector("[data-id=blinded][aria-checked=false]");
+      await toggle.click();
+      await page.waitForSelector('[data-id=ef1][aria-checked=false]');
+      await toggle.click();
+      await page.waitForSelector('[data-id=ef1][aria-checked=true]');
+      await click("[data-action=rpgLock]");
+      await page.waitForSelector("[data-action=rpgLock][aria-pressed=true]");
     }
     if(id==="actions"){
       const filter=async type=>{
@@ -462,7 +550,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.locator("[data-action=rpgInspire]").click();
   await page.evaluate(()=>sheet.render());
   assert.equal(await xpInput.count(),0);
-  assert.match(await page.locator(".rpg-xp").textContent(),/28720/);
+  assert.match(await page.locator(".rpg-xp").textContent(),/28,720/);
   assert.equal(await page.locator("[data-rpg-number=gp]").inputValue(),"704");
   await snapshot("backpack");
   assert.equal(await page.locator(".rpg-grid [data-item-id=背包]").count(),0);
@@ -619,6 +707,10 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.equal(await page.locator(".rpg-coins input:enabled,[data-rpg-number=xp]:enabled,[data-action=rpgInspire]:enabled").count(),0);
   assert.equal(await page.locator("[data-upload]").count(),0);
   assert.equal(await page.locator("[data-rpg-movable]").count(),0);
+  await turn("effects");
+  assert.ok(await page.locator("[data-id=ef1][data-operation=toggle]").isDisabled());
+  assert.equal(await page.locator(".rpg-switch:enabled").count(),0);
+  await turn("inventory");
   await page.dragAndDrop('[data-slot=mainHand]','.rpg-grid');
   assert.equal(await page.locator('[data-slot=mainHand]').getAttribute("data-item-id"),"逐光长剑");
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await other._prepareContext()));

@@ -136,7 +136,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     if (!this.#unlocked || this.#saving) return;
     const {config,upload}=button.dataset;
     if (upload || ["portrait","prototype","scene"].includes(config)) {
-      return editImage(this.document,button,()=>this.#unlocked && !this.#saving && this.element?.isConnected)
+      return editImage(this.document,button,()=>this.#unlocked && !this.#saving && this.element?.isConnected,event.shiftKey)
         .catch(error=>ui.notifications.warn(error.message));
     }
     return configure(this.document,event,button);

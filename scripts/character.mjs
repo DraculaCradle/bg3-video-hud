@@ -301,6 +301,11 @@ function dots(n) {
   return [1, 2, 3].map(i => n >= i ? "●" : "○").join(" ");
 }
 
+export function originItem(actor, items, key) {
+  const current = items.get(actor.system?.details?.[key]?.id);
+  return current?.type === key ? current : Array.from(items.values()).find(i=>i.type===key);
+}
+
 export function characterData(actor, bag, config, isGM, items = visibleItems(actor)) {
   const identity = { name: actor.name, img: actor.img, limited: actor.limited };
   if (actor.limited) return identity;
@@ -333,16 +338,21 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
   const effects = [...statusNames];
   const level = details.level ?? classes.reduce((total,c)=>total+(c.system.levels ?? 0),0);
   const xp = details.xp ?? {};
+  const xpMax = xp.max===Infinity ? "满级" : xp.max ?? "—";
   const type = details.type ?? {};
   const hd = a.hd ?? {};
   const origins = ["race","background"].map(key=>{
-    const doc = items.get(details[key]?.id) ?? Array.from(items.values()).find(i=>i.type===key);
-    return { key, id:doc?.id, label:key==="race"?"种族":"背景", name:doc?.name ?? details[key]?.name ?? "未选择" };
+    const doc = originItem(actor,items,key);
+    const editable = doc?.isOwner !== false;
+    return { key, id:doc?.id, label:key==="race"?"种族":"背景", name:doc?.name ?? details[key]?.name ?? "未选择",
+      editable, deletable:!!doc && editable && doc.canDelete!==false && !doc.flags?.dnd5e?.cachedFor };
   });
   return {
     ...identity, level, origins,
     creature:[type.value==="custom" ? type.custom : config.creatureTypes?.[type.value]?.label ?? type.value,type.subtype].filter(Boolean).join(" · ") || "—",
-    xp:{value:xp.value ?? 0, max:xp.max===Infinity ? "满级" : xp.max ?? "—", pct:Math.max(0,Math.min(100,xp.pct ?? percentage(xp.value-xp.min,xp.max-xp.min)))},
+    xp:{value:xp.value ?? 0, max:xpMax,
+      text:(xp.value ?? 0).toLocaleString("zh-CN"), target:xpMax.toLocaleString("zh-CN"),
+      pct:Math.max(0,Math.min(100,xp.pct ?? percentage(xp.value-xp.min,xp.max-xp.min)))},
     hd:{value:hd.value ?? 0,max:hd.max ?? level,pct:percentage(hd.value,hd.max ?? level), dice:Object.entries(hd.bySize ?? {}).map(([die,count])=>({die,count}))},
     tokenImg:actor.token?.texture?.src ?? actor.prototypeToken?.texture?.src ?? actor.img,
     summary: summary.filter(Boolean).join(" · ") || "—",

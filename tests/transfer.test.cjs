@@ -37,8 +37,12 @@ test("equip, replace, swap, unequip and reassign containers including slotless i
   assert.equal(get("硬头锤").system.container,"次元袋");
   await move("硬头锤",{bag:"loose"});
   assert.equal(get("硬头锤").system.container,null);
-  await move("晨曦战盔",{slot:"slotless"});
-  assert.ok(actor.flags[MODULE_ID].slotless.includes("晨曦战盔"));
+  await assert.rejects(move("晨曦战盔",{slot:"slotless"}));
+  await move("晨曦战盔",{bag:"all"});
+  await move("晨曦战盔",{slot:"head"});
+  await move("幸运石",{bag:"all"});
+  await move("幸运石",{slot:"slotless"});
+  assert.ok(actor.flags[MODULE_ID].slotless.includes("幸运石"));
   await move("晨曦战盔",{slot:"head"});
   assert.ok(!actor.flags[MODULE_ID].slotless.includes("晨曦战盔"));
 });
@@ -64,4 +68,32 @@ test("restore native equipped and container fields if flag update fails", async(
   actor.update=async()=>{throw Error("rejected")};
   await assert.rejects(move("硬头锤",{slot:"mainHand"}),/rejected/);
   assert.deepEqual(actor.items,snapshot);
+});
+
+test("validate native categories, wearable names and unknown slotless equipment on draw and drop",async()=>{
+  const {actor,move,get,view}=fixture();
+  const clothes=item("祭袍 Vestments","equipment",true,"clothing");
+  const bow=item("飞镖 Dart","weapon",true,"simpleR");
+  const boots=item("自定义名字","equipment",false,"wondrous");
+  boots.system.identifier="boots-of-speed";
+  actor.items.push(clothes,bow,boots);
+  actor.flags[MODULE_ID].paperDoll.neck=clothes.id;
+  actor.flags[MODULE_ID].paperDoll.mainHand=bow.id;
+  const before=structuredClone(actor.flags);
+  const v=view();
+  assert.equal(v.slots.left.find(s=>s.key==="neck").item,undefined);
+  assert.equal(v.slots.left.find(s=>s.key==="outer").item.id,clothes.id);
+  assert.equal(v.slots.ranged[0].item.id,bow.id);
+  assert.equal(v.slots.hands[0].item.id,"逐光长剑");
+  for(const [id,slot] of [[clothes.id,"neck"],["幸运石","feet"],["硬头锤","ranged"],[boots.id,"head"],[bow.id,"armor"]]) {
+    await assert.rejects(move(id,{slot}),/不适合/);
+  }
+  assert.deepEqual(actor.flags,before);
+  await move(boots.id,{slot:"feet"});
+  assert.equal(get(boots.id).system.equipped,true);
+  assert.equal(view().slots.right.find(s=>s.key==="feet").item.id,boots.id);
+  await move(bow.id,{bag:"all"});
+  assert.equal(view().slots.ranged[0].item,undefined);
+  await move(bow.id,{slot:"ranged"});
+  assert.equal(view().slots.ranged[0].item.id,bow.id);
 });

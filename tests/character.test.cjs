@@ -11,11 +11,11 @@ test("equipped and carried remain disjoint across all bags, including worn conta
   actor.items.find(i=>i.name==="次元袋").system.equipped=true;
   const before=structuredClone(actor);
   const all=view(actor);
-  assert.deepEqual(ids(all.cells),["背包","治疗药水","火把","绳索","草药工具"]);
+  assert.deepEqual(ids(all.cells),["治疗药水","火把","绳索","草药工具"]);
   assert.equal(all.cells.length,24);
   assert.equal(all.weight.value,89.5);
   assert.deepEqual(ids(view(actor,"次元袋").cells),["治疗药水"]);
-  assert.deepEqual(ids(view(actor,"loose").cells),["背包","绳索","草药工具"]);
+  assert.deepEqual(ids(view(actor,"loose").cells),["绳索","草药工具"]);
   assert.deepEqual(worn(all).sort(),ids(actor.items.filter(i=>i.system.equipped)).sort());
   assert.deepEqual(actor,before);
   actor.items.find(i=>i.id==="魔法纹身").system.equipped=false;
@@ -34,8 +34,8 @@ test("duplicate, stale, explicit and overflowing slot assignments never lose or 
   const v=view(actor);
   assert.deepEqual(ids(v.slots.hands.map(s=>s.item)),["逐光长剑","圣徽鸢盾"]);
   assert.deepEqual(v.reserve.map(p=>p.item.name),["备用剑"]);
-  assert.deepEqual(ids(v.slots.right.map(s=>s.item)),["守护指环","二号戒"]);
-  for(const name of ["艾恩石","幸运石","魔法纹身","护腕","一号戒","三号戒"]) assert.ok(ids(v.floating).includes(name));
+  assert.deepEqual(ids(v.slots.right.map(s=>s.item)),["护腕","守护指环","一号戒"]);
+  for(const name of ["艾恩石","幸运石","魔法纹身","二号戒","三号戒"]) assert.ok(ids(v.floating).includes(name));
   assert.deepEqual(worn(v).sort(),ids(actor.items.filter(i=>i.system.equipped)).sort());
   assert.ok(ids(v.cells).includes("火把"));
 });
@@ -62,7 +62,9 @@ test("6.1.2 native derived values and zero HP",()=>{
   assert.equal(v.abilities[5].proficient,true);
   assert.equal(v.stats[2].value,"30 ft");
   assert.equal(v.passive,14);
-  assert.deepEqual(v.effects,["祝福术","防护灵气"]);
+  assert.deepEqual(v.effects,[]);
+  actor.effects[0].isTemporary=true;
+  assert.deepEqual(view(actor).effects,["祝福术"]);
   assert.equal(v.exhaustion,1);
   actor.system.attributes.hp.value=0;
   assert.equal(view(actor).hp.pct,0);
@@ -82,8 +84,8 @@ test("unarmed strikes stay on the actor but never occupy a cell or equipment slo
     flags:{[MODULE_ID]:{paperDoll:{mainHand:modern.id},slotless:["徒手打击"]}}
   };
   const original = structuredClone(actor);
-  assert.deepEqual(ids(view(actor).cells), ["徒手打击手套","背包","利爪"]);
-  assert.equal(view(actor).count, 3);
+  assert.deepEqual(ids(view(actor).cells), ["徒手打击手套","利爪"]);
+  assert.equal(view(actor).count, 2);
   assert.equal(view(actor,"背包").count, 0);
   assert.deepEqual(worn(view(actor)), ["木棒"]);
   assert.deepEqual(actor,original);
@@ -125,14 +127,14 @@ test("Akra: mace and real shield take hands, crossbow shows its own ammunition, 
   const v=view(actor);
   assert.deepEqual(v.slots.hands.map(p=>p.item.name),["硬头锤","盾牌 Shield"]);
   assert.equal(v.floating.length,0);
-  assert.deepEqual(v.reserve.map(p=>p.label),["远程"]);
-  assert.deepEqual(v.reserve[0].item.ammo,{img:"bolts.webp",count:20,label:"弩矢"});
+  assert.deepEqual(v.slots.ranged.map(p=>p.label),["远程"]);
+  assert.deepEqual(v.slots.ranged[0].item.ammo,{img:"bolts.webp",count:20,label:"弩矢"});
   assert.equal(shield.name,"护盾术shield Shield");
   bow.flags={dnd5e:{last:{attack:{ammunition:"magic"}}}};
   bow.system.ammunitionOptions=[{value:bolts.id},{value:magic.id}];
-  assert.equal(view(actor).reserve[0].item.ammo.count,3);
+  assert.equal(view(actor).slots.ranged[0].item.ammo.count,3);
   magic.system.quantity=0;
-  assert.equal(view(actor).reserve[0].item.ammo.count,0);
+  assert.equal(view(actor).slots.ranged[0].item.ammo.count,0);
   actor.hiddenItems=new Set([magic.id,bolts.id]);
   bow.system.equipped=false;
   assert.equal(view(actor).cells[0].ammo.label,"无匹配弹药");

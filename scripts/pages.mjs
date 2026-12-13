@@ -1,4 +1,4 @@
-import { controls, dasAdapter, effectData } from "./native.mjs";
+import { controls, dasAdapter, effectData, favoriteKey } from "./native.mjs";
 import { abilities, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
@@ -44,6 +44,8 @@ function actionRows(actor,items, isGM,das) {
     const activities = usableActivities(item);
     const unarmed = isUnarmedStrike(item);
     const name = displayName(item, isGM);
+    const tools = controls(actor,item,das);
+    const activityPrefix = favoriteKey(actor,item)+".Activity.";
     for (const a of activities) {
       const type = a.activation?.type || s.activation?.type || (unarmed ? "action" : "");
       if (!Object.hasOwn(activations, type)) continue;
@@ -51,7 +53,9 @@ function actionRows(actor,items, isGM,das) {
       const roll = Number.isFinite(labels.modifier) ? signed(labels.modifier) : labels.toHit;
       const damage = labels.damage?.map?.(part => part.label).filter(Boolean).join(" + ");
       rows.push({
-        ...controls(actor,item,das), id:item.id, activity:a.id, activityName:a.name, type, tag:activations[type],
+        ...tools,
+        favorite:tools.favorite || actor.system?.favorites?.some(f=>f.type==="activity" && f.id===activityPrefix+a.id),
+        id:item.id, activity:a.id, activityName:a.name, type, tag:activations[type],
         name:activities.length > 1 && a.name && a.name !== item.name ? name + " · " + a.name : name,
         verb:item.type === "spell" ? "施放" : a.type === "attack" ? "攻击" : "使用",
         info:join([roll && "命中 " + roll, damage, labels.range || item.labels?.range, uses(a) || uses(s)])
@@ -90,8 +94,10 @@ function spellbook(actor, items, config, das) {
     const level = /^spell([1-9])$/.exec(key)?.[1];
     const label = level ? level+"环" : key === "pact" ? "契约 " + (slot.level ?? "") + "环"
       : config.spellcasting?.[key]?.label ?? key;
-    slots.push({label, key, level:Number(level ?? slot.level ?? 0), prefix:level ? "" : key==="pact" ? "契约" : label,
-      order:Number(level ?? 10), max, value:slot.value ?? 0});
+    const value=slot.value ?? 0;
+    const pips=Array.from({length:Math.min(12,Math.max(max,value))},(_,i)=>({filled:i<value}));
+    slots.push({label, key, pips, overflow:Math.max(max,value)>pips.length, level:Number(level ?? slot.level ?? 0), prefix:level ? "" : key==="pact" ? "契约" : label,
+      order:Number(level ?? 10), max, value});
   }
   const groups = new Map();
   for (const slot of slots) if (slot.level>0) groups.set(slot.level,[]);
@@ -111,11 +117,12 @@ function spellbook(actor, items, config, das) {
       : Number.isFinite(mod) ? signed(mod) : labels.save || labels.toHit || "—";
     const target=labels.target || acts[0]?.labels?.target || config.individualTargetTypes?.[s.target?.affects?.type]?.label;
     const concentration = s.properties?.has?.("concentration") || s.duration?.concentration;
+    const tools=controls(actor,item,das);
     groups.get(level).push({
-      ...controls(actor,item,das),id:item.id, name:item.name, prep, roll, concentration,
+      ...tools,id:item.id, name:item.name, prep, roll, concentration,
       time:labels.activation || activations[s.activation?.type] || "—", range:labels.range || "—",target:target || "—",
       canPrepare:canPrepare(item), prepared:!!s.prepared,
-      usable:item.canUse !== false && typeof item.use === "function",
+      directUse:tools.owner && item.canUse !== false && typeof item.use === "function",
       info:join([concentration && "专注",Array.isArray(labels.classes) ? labels.classes.join("/") : labels.classes,
         labels.components?.vsm,labels.duration,s.properties?.has?.("ritual") && "仪式",uses(s)])
     });
@@ -176,7 +183,7 @@ function features(actor,items, isGM,das) {
     ...controls(actor,item,das), group, id:item.id, name:item.name,
     order:item.type==="subclass" ? 1 : 0,
     info:item.type==="class" ? "职业 Lv." + item.system.levels : item.type==="subclass" ? "子职业 · " + (actor.classes?.[item.system.classIdentifier]?.name ?? item.system.classIdentifier ?? "") : uses(item.system),
-    usable:usableActivities(item).length>0
+    directUse:actor.isOwner && !actor.pack && item.isOwner!==false && usableActivities(item).length>0
   }));
   return Object.entries(groups).map(([key,label])=>({
     label, rows:rows.filter(r=>r.group===key).sort((a,b)=>a.order-b.order||byName(a,b))

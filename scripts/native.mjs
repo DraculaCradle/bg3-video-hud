@@ -4,6 +4,16 @@ export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
 }
 
+// Inline edits are restricted to source ability scores and temporary HP.
+export async function updateNumber(actor,key,value,unlocked) {
+  if (!canAct(actor) || !Number.isSafeInteger(value) || value<0) return false;
+  const temp = key==="temp";
+  if (!temp && (!unlocked || !Object.hasOwn(abilities,key) || !actor.system.abilities?.[key])) return false;
+  const path = temp ? "system.attributes.hp.temp" : "system.abilities."+key+".value";
+  await actor.update({[path]:value});
+  return true;
+}
+
 export function favoriteKey(actor, doc) {
   const relative = doc.uuid && globalThis.foundry?.utils?.buildRelativeUuid?.(doc, actor);
   const key = relative || ".Item." + doc.id;
@@ -144,28 +154,86 @@ export function sceneToken(actor) {
   return selected?.length===1 ? selected[0].document : null;
 }
 
+// Keep the exact document selected when opening the picker. A linked scene
+// token and its actor's prototype may intentionally have different artwork.
+function imageTarget(actor,kind,id) {
+  if (!canAct(actor)) throw new Error("没有此角色的编辑权限。");
+  if (kind==="portrait") return {doc:actor,field:"img",current:actor.img};
+  if (kind==="scene") {
+    const token = sceneToken(actor);
+    if (!token || token.id!==id || token.isOwner===false || token.canUserModify?.(game.user,"update")===false) {
+      throw new Error("请重新选中有编辑权限的场景 Token 并打开人物卡。");
+    }
+    return {doc:token,field:"texture.src",current:token.texture?.src};
+  }
+  if (kind!=="prototype") throw new Error("无效的图像目标。");
+  const base=actor.isToken ? actor.token?.baseActor ?? game.actors?.get(actor.token?.actorId) : actor;
+  if (!base || !canAct(base)) throw new Error("没有原型 Token 的编辑权限。");
+  if (base.prototypeToken?.randomImg) throw new Error("此角色使用随机 Token，请在原型 Token 配置中修改图像集合。");
+  return {doc:base,field:"prototypeToken.texture.src",current:base.prototypeToken?.texture?.src};
+}
+
+function checkUploadPermission() {
+  if (game.user.can?.("FILES_UPLOAD")===false) {
+    throw new Error("当前用户没有文件上传权限。请联系 GM 开启「上传文件」，或从文件浏览器选择已有图像。");
+  }
+}
+
+export async function editImage(actor,button,editing) {
+  const {config,upload,id}=button.dataset;
+  const kind=upload || config;
+  const {doc,field,current}=imageTarget(actor,kind,id);
+  const Picker=foundry.applications.apps.FilePicker.implementation;
+  const dest="worlds/"+game.world.id;
+  const check=()=>{
+    if (!editing() || imageTarget(actor,kind,id).doc!==doc) throw new Error("编辑状态或图像目标已改变，未修改图片。");
+  };
+  const save=async path=>{
+    if (typeof path!=="string" || !path.trim()) return;
+    check();
+    await doc.update({[field]:path});
+  };
+  if (!upload) {
+    if (game.user.can?.("FILES_BROWSE")===false) throw new Error("当前用户没有浏览文件权限，请联系 GM 或点击图片上传。");
+    const fp=new Picker({
+      type:kind==="portrait" ? "image" : "imagevideo",document:doc,
+      current:current && !/^(icons|modules|systems)\//.test(current) ? current : dest+"/",
+      callback:path=>save(path).catch(error=>ui.notifications.warn(error.message))
+    });
+    return fp.browse();
+  }
+  checkUploadPermission();
+  const input=button.ownerDocument.createElement("input");
+  input.type="file";
+  input.accept=".png,.webp,.jpg,.jpeg,.gif,.avif";
+  input.addEventListener("change",async()=>{
+    const file=input.files[0];
+    if (!file) return;
+    try {
+      const ext=/\.(png|webp|jpe?g|gif|avif)$/i.exec(file.name)?.[1];
+      if (!ext || !file.size) throw new Error("请选择有效的 PNG、WebP、JPEG、GIF 或 AVIF 图片。");
+      check();
+      checkUploadPermission();
+      // Never overwrite an existing file (including another actor's image).
+      const name="rpg-"+kind+"-"+foundry.utils.randomID()+"."+ext.toLowerCase();
+      const result=await Picker.upload("data",dest,new File([file],name,{type:file.type}),{},{notify:false});
+      if (!result?.path || result.error) throw new Error(result?.error || "上传失败，请检查世界目录写入权限。");
+      await save(result.path);
+      ui.notifications.info("图片已更新。");
+    } catch (error) {
+      ui.notifications.warn(error.message);
+    }
+  },{once:true});
+  input.click();
+}
+
 export async function configure(actor,event,button) {
   if (!canAct(actor)) return;
   const {config,key} = button.dataset;
-  const apps = (globalThis.dnd5e ?? game.dnd5e).applications.actor;
+  const apps = (globalThis.dnd5e ?? game.dnd5e)?.applications?.actor;
   const options = {document:actor};
-  if (config==="ability" && Object.hasOwn(abilities,key)) {
-    return new apps.AbilityConfig({...options,key}).render({force:true});
-  }
   if (["skill","tool"].includes(config) && Object.hasOwn(actor.system[config+"s"] ?? {},key)) {
     return new apps.SkillToolConfig({...options,trait:config==="skill"?"skills":"tool",key}).render({force:true});
-  }
-  if (config==="portrait" || config==="prototype") {
-    const prototype = config==="prototype";
-    if (prototype && actor.prototypeToken?.randomImg) {
-      return ui.notifications.warn("此角色使用随机 Token，请在原型 Token 配置中修改图像集合。");
-    }
-    const field = prototype ? "prototypeToken.texture.src" : "img";
-    const current = prototype ? actor.prototypeToken?.texture?.src : actor.img;
-    const Picker=foundry.applications.apps.FilePicker.implementation;
-    return new Picker({type:prototype ? "imagevideo" : "image",current,callback:path=>{
-      if (path && canAct(actor) && !(prototype && actor.prototypeToken?.randomImg)) return actor.update({[field]:path});
-    }}).render({force:true});
   }
   if (config==="token") {
     const token = sceneToken(actor);

@@ -90,6 +90,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   const browser = await chromium.launch({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1160, height: 720 } });
+  page.setDefaultTimeout(4000);
   const errors = [];
   page.on("pageerror", e => errors.push(e));
   // Use the shipped action handler in the browser with a small mock window.
@@ -104,7 +105,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.setContent(`<style>
     body { margin:0; }
     .application { display:flex; flex-direction:column; height:720px; width:1160px; box-sizing:border-box; border:1px solid #222 }
-    .window-header { height:36px; flex:none; background:#222; color:white; font:14px/36px system-ui; padding:0 12px }
+    .window-header { display:flex;align-items:center;height:36px; flex:none; background:#222; color:white; font:14px/36px system-ui; padding:0 12px }
     .window-content { flex:1; min-height:0; padding:1rem; }
   </style>
   <form class="application ${Sheet.DEFAULT_OPTIONS.classes.join(" ")}">
@@ -129,12 +130,12 @@ test("PC registration, layout, navigation and window isolation", async t => {
     });
     CONFIG.DND5E.characterFlags.weaponCriticalThreshold={name:"武器重击阈值",type:Number,placeholder:20};
     window.Actor = class {};
-    window.game = {user:{isGM:false},settings:{get:()=>true},system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])};
+    window.game = {world:{id:"preview"},user:{isGM:false,can:()=>true},settings:{get:()=>true},system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])};
     window.dnd5e={applications:{actor:{AbilityConfig:class {
       constructor({key}){this.key=key}
       render(){calls.push("ability:"+this.key)}
     }}}};
-    window.foundry = {utils:{buildRelativeUuid:(doc,actor)=>doc.uuid.slice(actor.uuid.length),performIntegerSort(source,{target,siblings,sortBefore}){
+    window.foundry = {utils:{randomID:()=>"testID",buildRelativeUuid:(doc,actor)=>doc.uuid.slice(actor.uuid.length),performIntegerSort(source,{target,siblings,sortBefore}){
       const sorted=[...siblings];
       sorted.splice(sorted.indexOf(target)+(sortBefore?0:1),0,source);
       return sorted.map((target,i)=>({target,update:{sort:1000*(i+1)}}));
@@ -150,7 +151,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
         sheet.document.uuid="Actor.pc";
         sheet._onFirstRender();
         const actor=sheet.document;
-        actor.rollHitDie=({denomination})=>calls.push(denomination);
+        actor.rollHitDie=()=>calls.push("hitDie");
         actor.rollConcentration=()=>calls.push("concentration");
         actor.toggleStatusEffect=(id,options)=>calls.push([id,options]);
         actor.effects.forEach(e=>{e.update=changes=>calls.push(changes);e.sheet={render:()=>calls.push("effect:"+e.id)}});
@@ -161,14 +162,20 @@ test("PC registration, layout, navigation and window isolation", async t => {
         foundry.applications.api.DialogV2={wait:async ({buttons})=>buttons[0].callback()};
         foundry.applications.apps.FilePicker={implementation:class {
           constructor({callback}){this.callback=callback}
-          render(){return this.callback("test.webp")}
+          browse(){return this.callback("test.webp")}
+          static async upload(source,folder,file){
+            if(source!=="data" || folder!=="worlds/preview" || file.type!=="image/png" || !file.size) throw Error("Invalid upload");
+            return {path:folder+"/"+file.name};
+          }
         }};
-        window.ui={notifications:{warn:msg=>{throw Error(msg)}}};
+        window.ui={notifications:{info:()=>{},warn:msg=>{throw Error(msg)}}};
         sheet.document.rollSkill=({skill})=>calls.push(skill);
         sheet.document.rollToolCheck=({tool})=>calls.push(tool);
         sheet.document.update=async changes=>{
           calls.push(changes);
           for (const [key,value] of Object.entries(changes)) {
+            if(key==="system.abilities.str.value") actor.system.abilities.str.value=value;
+            if(key==="system.attributes.hp.temp") actor.system.attributes.hp.temp=value;
             if(key.startsWith("flags.rpg-character-sheet.")) sheet.document.flags["rpg-character-sheet"][key.split(".").at(-1)]=value;
           }
         };
@@ -209,11 +216,15 @@ test("PC registration, layout, navigation and window isolation", async t => {
     window.Hooks = {once: (_, fn) => fn()};
   ` });
   await page.evaluate(() => import("/scripts/sheet.mjs"));
-  assert.ok((await page.locator(".rpg-version").textContent()).includes(manifest.version));
+  await page.evaluate(()=>sheet._onRender());
+  assert.equal(await page.locator(".rpg-version, [data-hd], .rpg-effects").count(),0);
+  assert.equal(await page.locator(".rpg-level").textContent(),"7");
+  assert.equal(await page.locator(".window-header > .rpg-mode:first-child").count(),1);
+  assert.deepEqual((await page.locator(".rpg-nav button").allTextContents()).slice(-3),["背景与笔记","效应","特殊选项"]);
   const visible = page.locator("[data-rpg-panel]:visible");
   assert.equal(await visible.getAttribute("data-rpg-panel"), "inventory");
   assert.deepEqual(await page.locator(".rpg-columns > *").evaluateAll(nodes => nodes.map(n=>n.offsetWidth)), [132,362,632]);
-  for (const [selector, count] of Object.entries({ ".rpg-ability":6,".rpg-slot":14,".rpg-grid > div":24,".rpg-nav button":7 })) {
+  for (const [selector, count] of Object.entries({ ".rpg-ability":6,".rpg-slot":15,".rpg-grid > div":24,".rpg-nav button":7 })) {
     assert.equal(await page.locator(selector).count(),count);
   }
   const cells = await page.locator(".rpg-grid > div").evaluateAll(nodes => nodes.map(n => [n.offsetTop,n.offsetWidth,n.offsetHeight]));
@@ -230,10 +241,11 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.deepEqual(await page.locator("[data-speed]").allTextContents(),["步行30 ft","飞行60 ft","游泳20 ft"]);
   assert.equal(await page.locator('[data-speed="swim"]').getAttribute("title"),"步行 30 ft · 飞行 60 ft · 游泳 20 ft");
   assert.equal(await page.locator('[data-item-id="strike"]').count(),0);
+  await page.evaluate(()=>sheet._onRender());
   await snapshot("speeds");
   if (process.env.CAPTURE_DIR) await page.locator(".rpg-top").screenshot({path:process.env.CAPTURE_DIR + "/movement.png"});
   assert.equal(await page.locator(".rpg-floating [data-item-id]").count(),3);
-  assert.equal(await page.locator(".rpg-grid [data-item-id]").count(),6);
+  assert.equal(await page.locator(".rpg-grid [data-item-id]").count(),4);
   await page.locator('[data-roll="save"][data-ability="cha"]').click();
   assert.equal(await page.evaluate(()=>window.rolled),"cha");
   await page.locator('[data-bag="次元袋"]').click();
@@ -242,13 +254,38 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.ok(await page.locator("[data-rpg-movable]").count()>0);
   await page.locator('[data-action=rpgLock]').click();
   await page.waitForSelector('[data-action=rpgLock][aria-pressed=true]',{timeout:2000});
-  await page.locator('[data-config=ability][data-key=str]').click();
+  const score=page.locator('[data-rpg-number=str]');
+  await score.fill("21");
+  await score.press("Escape");
+  assert.equal(await score.inputValue(),"10");
+  await score.fill("17");
+  await score.press("Enter");
+  await page.evaluate(()=>sheet.render());
+  assert.equal(await score.inputValue(),"17");
   for (const config of ["portrait","prototype","origin"]) {
     await page.locator('[data-config='+config+']').first().click();
   }
   await page.locator('[data-roll=hitDie]').click();
   await page.locator('[data-roll=concentration]').click();
-  assert.deepEqual(await page.evaluate(()=>calls.slice(-6)),["ability:str",{img:"test.webp"},{"prototypeToken.texture.src":"test.webp"},"open:人类","d10","concentration"]);
+  assert.deepEqual(await page.evaluate(()=>calls.slice(-6)),[{"system.abilities.str.value":17},{img:"test.webp"},{"prototypeToken.texture.src":"test.webp"},"open:人类","hitDie","concentration"]);
+  assert.equal((await page.locator("[data-action=rpgLock]").textContent()).trim(),"");
+  const upload=async (kind,field)=>{
+    const picker=page.waitForEvent("filechooser",{timeout:3000});
+    await page.locator("[data-upload="+kind+"]").click();
+    await (await picker).setFiles({name:"player.png",mimeType:"image/png",buffer:Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64")});
+    await page.waitForFunction(field=>calls.at(-1)?.[field]?.startsWith("worlds/"),field,{timeout:2000});
+    assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{[field]:"worlds/preview/rpg-"+kind+"-testID.png"});
+  };
+  await upload("portrait","img");
+  await upload("prototype","prototypeToken.texture.src");
+  await page.evaluate(async()=>{
+    sheet.document.token={id:"scene",update:changes=>calls.push(changes)};
+    await sheet.render();
+  });
+  await upload("scene","texture.src");
+  await snapshot("upload");
+  await page.evaluate(async()=>{delete sheet.document.token;await sheet.render()});
   const ac = page.locator('[data-attribution="attributes.ac"]');
   await ac.hover();
   assert.deepEqual(await ac.evaluate(el=>{
@@ -290,6 +327,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
         await page.waitForSelector('[data-filter="'+type+'"][aria-pressed=true]',{timeout:2000});
         return page.locator('.rpg-tag').allTextContents();
       };
+      assert.deepEqual(await filter("favorite"),["动作"]);
+      assert.deepEqual(await page.locator(".rpg-action-list .rpg-item-name").allTextContents(),["神圣感知"]);
       assert.deepEqual(await filter("reaction"),["反应"]);
       assert.deepEqual(await filter("bonus"),["附赠动作"]);
       assert.equal(await page.locator('[data-filter=all]').getAttribute("aria-pressed"),"false");
@@ -320,7 +359,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
       for(const op of ["more","edit","delete","favorite"]) await click('[data-operation="'+op+'"][data-id="神圣感知"]');
       assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["open:神圣感知","open:神圣感知","confirm:神圣感知"]);
       assert.deepEqual(await page.evaluate(()=>sheet.document.system.favorites),[{type:"item",id:".Item.神圣感知"}]);
-      await click('[data-operation="use"][data-id="神圣感知"]');
+      await click('[data-operation="use"][data-id="神圣感知"] img');
+      await click('[data-operation="use"][data-id="神圣感知"] b');
       assert.equal(await page.evaluate(()=>calls.at(-1)),"use:神圣感知");
     }
     if(id==="spells"){
@@ -329,7 +369,11 @@ test("PC registration, layout, navigation and window isolation", async t => {
       await snapshot("spellbook");
       assert.ok(await page.locator(".rpg-operations").evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)));
       assert.ok(await page.locator(".rpg-spell img").evaluateAll(images=>images.every(i=>i.naturalWidth>0)));
-      await click('[data-operation="use"][data-id="祝福术"]');
+      assert.equal(await page.locator("[data-pool=spell1] i.filled").count(),3);
+      assert.equal(await page.locator("[data-pool=pact] i").count(),2);
+      assert.equal(await page.locator(".rpg-operations [data-operation=use]").count(),0);
+      await click('[data-operation="use"][data-id="祝福术"] img');
+      await click('[data-operation="use"][data-id="祝福术"] b');
       await click('[data-operation="prepare"][data-id="虔诚护盾"]');
       assert.deepEqual(await page.evaluate(()=>calls.slice(-2)),["use:祝福术",{"system.prepared":1}]);
       assert.equal(await page.locator('[data-operation="prepare"][data-id="援助术"]').count(),0);
@@ -372,7 +416,24 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.locator('[data-bag=all]').click();
   await page.waitForSelector('[data-bag=all][aria-pressed=true]');
 
+  const temp=page.locator("[data-rpg-number=temp]");
+  await temp.fill("12");
+  await temp.press("Enter");
+  await page.evaluate(()=>sheet.render());
+  assert.equal(await temp.inputValue(),"12");
   await snapshot('backpack');
+  assert.equal(await page.locator(".rpg-grid [data-item-id=背包]").count(),0);
+  assert.equal(await page.locator("[data-slot=ranged]:not([data-item-id])").count(),1);
+  assert.equal(await page.locator(".rpg-mode").count(),1);
+  assert.deepEqual(await page.locator(".rpg-equipment [data-item-id][data-rarity]").evaluateAll(ns=>
+    [...new Set(ns.filter(n=>n.dataset.rarity).map(n=>getComputedStyle(n).borderColor))].sort()),[
+      "rgb(245, 245, 245)","rgb(83, 222, 120)","rgb(81, 164, 255)","rgb(197, 123, 255)","rgb(255, 151, 45)","rgb(255, 70, 70)"
+    ].sort());
+  assert.deepEqual(await page.locator(".rpg-slot,.rpg-floating>div>span,.rpg-grid>div").evaluateAll(ns=>ns.filter(n=>Math.abs(n.offsetWidth-n.offsetHeight)>1).map(n=>[n.className,n.offsetWidth,n.offsetHeight])),[]);
+  assert.ok(await page.locator("[data-item-id] img").evaluateAll(ns=>ns.every(img=>{
+    const box=img.closest("[data-item-id]");
+    return Math.abs(img.width-box.clientWidth)<=1 && Math.abs(img.height-box.clientHeight)<=1;
+  })));
   await page.evaluate(async()=>{
     const img='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M3 29L28 4M17 5L28 4L27 15" fill="none" stroke="gray" stroke-width="4"/></svg>');
     const docs=sheet.document.items;
@@ -393,11 +454,11 @@ test("PC registration, layout, navigation and window isolation", async t => {
       {id:"bolts",img,name:"弩矢",type:"consumable",system:{type:{value:"ammo",subtype:"crossbowBolt"},quantity:20}});
     await sheet.render();
   });
-  assert.equal(await page.locator(".rpg-slot").count(),14);
+  assert.equal(await page.locator(".rpg-slot").count(),15);
   assert.deepEqual(await page.locator(".rpg-hands b").allTextContents(),["硬头锤","盾牌 Shield","轻弩"]);
-  assert.equal(await page.locator(".rpg-reserve .rpg-ammo").getAttribute("title"),"弩矢 × 20");
+  assert.equal(await page.locator("[data-slot=ranged] .rpg-ammo").getAttribute("title"),"弩矢 × 20");
   assert.ok(await page.locator(".rpg-ammo img").evaluate(img=>img.naturalWidth>0));
-  assert.ok(await page.locator(".rpg-reserve").evaluate(el=>{
+  assert.ok(await page.locator("[data-slot=ranged]").evaluate(el=>{
     const badge=el.querySelector(".rpg-ammo").getBoundingClientRect();
     const name=el.querySelector("b").getBoundingClientRect();
     const slot=el.getBoundingClientRect();
@@ -430,7 +491,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.mouse.down();
   const box=await page.locator(".rpg-grid").boundingBox();
   await page.mouse.move(box.x+120,box.y+150,{steps:12});
-  assert.equal(await page.locator(".rpg-drag-preview").textContent(),"盾牌 Shield");
+  assert.equal(await page.locator(".rpg-drag-preview").textContent(),"副手 · 盾牌 Shield");
   assert.equal(await page.locator(".rpg-grid .rpg-drop").count(),1);
   await page.keyboard.press("Escape");
   await page.mouse.up();
@@ -444,19 +505,17 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await potion.hover();
   await page.mouse.up();
   assert.equal(await page.evaluate(()=>calls.filter(c=>c==="use:治疗药水").length),1);
-  await drag('[data-slot=mainHand]','.rpg-reserve','[data-slot=mainHand][data-item-id=bow]');
-  await drag('.rpg-reserve','[data-slot=mainHand]','.rpg-reserve[data-item-id=bow]');
-  await drag('.rpg-reserve','.rpg-grid','.rpg-grid [data-item-id=bow] .rpg-ammo');
+  await drag('[data-slot=ranged]','.rpg-grid','.rpg-grid [data-item-id=bow] .rpg-ammo');
   await drag('[data-slot=offHand] img','[data-page=inventory]','.rpg-grid [data-item-id="圣徽鸢盾"]');
   await drag('[data-item-id="圣徽鸢盾"] .rpg-cell-icon img','[data-slot=offHand]','[data-slot=offHand][data-item-id="圣徽鸢盾"]');
-  await drag('[data-item-id="治疗药水"] .rpg-cell-icon','[data-container-id="背包"]','[data-item-id="治疗药水"][title*="背包"]');
+  await drag('[data-item-id="治疗药水"] .rpg-cell-icon','[data-bag="背包"]','[data-item-id="治疗药水"][title*="背包"]');
   await drag('[data-item-id="治疗药水"] .rpg-item-name','[data-bag=loose]','[data-item-id="治疗药水"][title*="随身"]');
-  await drag('[data-item-id="治疗药水"]','.rpg-grid > div:last-child','.rpg-grid [data-item-id="治疗药水"]:nth-child(8)');
-  await drag('[data-item-id="治疗药水"]','[data-item-id="火把"]','.rpg-grid [data-item-id="治疗药水"]:nth-child(3)');
+  await drag('[data-item-id="治疗药水"]','.rpg-grid > div:last-child','.rpg-grid [data-item-id="治疗药水"]:nth-child(6)');
+  await drag('[data-item-id="治疗药水"]','[data-item-id="火把"]','.rpg-grid [data-item-id="治疗药水"]:nth-child(1)');
   assert.equal(await page.evaluate(()=>calls.filter(c=>c==="use:治疗药水"||c==="open:治疗药水").length),2);
-  await drag('.rpg-grid [data-item-id=bow]','[data-slot=mainHand]','[data-slot=mainHand][data-item-id=bow]');
+  await drag('.rpg-grid [data-item-id=bow]','[data-slot=ranged]','[data-slot=ranged][data-item-id=bow]');
   await drag('[data-item-id=bolts]','[data-bag="背包"]','[data-item-id=bolts][title*="背包"]');
-  await drag('[data-slot=head]','.rpg-floating','.rpg-floating [data-item-id="晨曦战盔"]');
+  await drag('[data-slot=head]','[data-page=inventory]','.rpg-grid [data-item-id="晨曦战盔"]');
   await drag('[data-item-id="晨曦战盔"]','[data-slot=head]','[data-slot=head][data-item-id="晨曦战盔"]');
   await page.evaluate(async()=>{
     for(let i=0;i<8;i++) sheet.document.items.push({id:"stone"+i,name:"奇石"+i,type:"equipment",system:{equipped:i<7,type:{value:"wondrous"}}});
@@ -470,9 +529,11 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await drag(".rpg-floating [data-item-id=stone7]","[data-page=inventory]",".rpg-grid [data-item-id=stone7]");
   await page.evaluate(async()=>{sheet.document.isOwner=false;await sheet.render();});
   assert.ok(await page.locator("[data-action=rpgLock]").isDisabled());
+  assert.ok(await page.locator("[data-rpg-number=temp]").isDisabled());
+  assert.equal(await page.locator("[data-upload]").count(),0);
   assert.equal(await page.locator("[data-rpg-movable]").count(),0);
   await page.dragAndDrop('[data-slot=mainHand]','.rpg-grid');
-  assert.equal(await page.locator('[data-slot=mainHand]').getAttribute("data-item-id"),"bow");
+  assert.equal(await page.locator('[data-slot=mainHand]').getAttribute("data-item-id"),"逐光长剑");
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await other._prepareContext()));
   assert.equal(await visible.getAttribute("data-rpg-panel"), "inventory");
   assert.equal(await page.locator("img").count(),0);
@@ -507,7 +568,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
       get(".rpg-grid [data-item-id]").offsetWidth===get(".rpg-grid [data-item-id]").offsetHeight
     ];
   });
-  assert.deepEqual(layout,[true,true,120,97,true,true,true,true]);
+  assert.deepEqual(layout,[true,true,112,95,true,true,true,true]);
   packed.limited=true;
   const restricted=render(await other._prepareContext());
   assert.ok(!restricted.includes("晨曦战盔")&&!restricted.includes("rpgRoll"));

@@ -126,3 +126,64 @@ test("DAS optional adapter uses extension classification and never invents a bad
   const badge=controls(actor,doc,{automationOfItem:()=>({level:"rule",rules:["test"]}),reportOf:()=>({note:"说明"})}).badge;
   assert.deepEqual([badge.label,badge.hint,badge.reported,badge.note],["DAS","test",true,"说明"]);
 });
+
+test("scores use original fields, temporary HP is available while locked and values cannot bypass ownership",async()=>{
+  const {updateNumber}=require("../scripts/native.mjs");
+  const actor=sample(),writes=[];
+  actor._source={system:{abilities:{str:{value:8}}}};
+  actor.update=patch=>writes.push(patch);
+  const strength=characterData(actor,"all",{},false).abilities[0];
+  assert.deepEqual([strength.base,strength.score],[8,10]);
+  for (const [key,n,edit] of [["str",19,false],["temp",-5,false],["str",2.5,true],["ac",14,true],["temp",NaN,true]]) {
+    assert.equal(await updateNumber(actor,key,n,edit),false);
+  }
+  await updateNumber(actor,"temp",0,false);
+  await updateNumber(actor,"str",24,true);
+  actor.isOwner=false;
+  await updateNumber(actor,"temp",30,true);
+  await updateNumber(actor,"str",22,true);
+  assert.deepEqual(writes,[{"system.attributes.hp.temp":0},{"system.abilities.str.value":24}]);
+});
+
+test("action favorites include individual native activities without selecting their siblings",async()=>{
+  const actor=adventurer();
+  const sword=actor.items.find(i=>i.id==="逐光长剑");
+  sword.system.activities.push({id:"other",activation:{type:"reaction"}});
+  actor.system.favorites=[{type:"activity",id:".Item.逐光长剑.Activity.other"}];
+  const read=async()=>(await pageData(actor,visibleItems(actor),"actions","all",{},false)).actions.filter(a=>a.favorite).map(a=>a.activity);
+  assert.deepEqual(await read(),["other"]);
+  actor.system.favorites=[{type:"item",id:".Item.逐光长剑"}];
+  assert.deepEqual(await read(),["挥砍","other"]);
+});
+
+test("the file browser rechecks ownership and exact scene target before updating artwork",async()=>{
+  const {editImage}=require("../scripts/native.mjs");
+  let choose,editing=true;
+  const writes=[],warnings=[];
+  global.ui={notifications:{warn:msg=>warnings.push(msg)}};
+  global.game={world:{id:"test"},user:{can:key=>key==="FILES_BROWSE"}};
+  global.foundry={applications:{apps:{FilePicker:{implementation:class {
+    constructor({callback}) { choose=callback; }
+    browse() { return Promise.resolve(); }
+  }}}}};
+  const base={isOwner:true,update:patch=>writes.push(["base",patch])};
+  const actor={isToken:true,isOwner:true,token:{id:"scene",baseActor:base,update:patch=>writes.push(["token",patch])},
+    update:patch=>writes.push(["actor",patch])};
+  const select=config=>editImage(actor,{dataset:{config,id:"scene"}},()=>editing);
+  await assert.rejects(editImage(actor,{dataset:{upload:"portrait"}},()=>true),/上传权限/);
+  await select("prototype");
+  await choose("token.webp");
+  await select("scene");
+  await choose("local.webp");
+  await select("portrait");
+  editing=false;
+  await choose("wrong.webp");
+  editing=true;
+  await select("scene");
+  actor.token={...actor.token};
+  await choose("stale.webp");
+  actor.isOwner=false;
+  await assert.rejects(select("portrait"),/编辑权限/);
+  assert.equal(warnings.length,2);
+  assert.deepEqual(writes,[["base",{"prototypeToken.texture.src":"token.webp"}],["token",{"texture.src":"local.webp"}]]);
+});

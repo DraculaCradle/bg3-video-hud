@@ -5,19 +5,46 @@ export const abilities = {
 const groups = {
   left: { head: "头部", neck: "颈部", cloak: "披风", armor: "盔甲", outer: "外衣", inner: "内衣" },
   hands: { mainHand: "主手", offHand: "副手" },
+  ranged: { ranged: "远程" },
   right: { wrists: "护腕", hands: "手套", waist: "腰带", feet: "靴子", ring1: "戒指 1", ring2: "戒指 2" }
 };
-// 5e tracks worn items, but most wondrous items have no anatomical slot.
-// Infer display positions only. Opening a character must never rewrite equipment.
+// 5e specifies armor and weapons, but most clothing and wondrous items
+// have no body-slot field. Check stable identifiers before localized names.
+const wearables = [
+  ["wrists", /护腕|腕带|手镯|臂环|臂甲|護腕|手鐲|\b(?:bracers?|bracelets?|wristbands?|armbands?|vambraces?)\b/i],
+  ["hands", /手套|护手|拳套|護手|\b(?:gauntlets?|gloves?|mittens?)\b/i],
+  ["feet", /靴|鞋|足具|\b(?:boots?|shoes?|slippers?|sandals?|greaves?)\b/i],
+  ["waist", /腰带|腰包|腰封|腰帶|\b(?:belts?|girdles?|sashes|sash)\b/i],
+  ["head", /头盔|战盔|盔帽|冠冕|头环|头带|面具|眼镜|头饰|頭盔|頭環|頭帶|帽|头巾|王冠|\b(?:helms?|helmets?|hats?|hoods?|crowns?|circlets?|headbands?|goggles|masks?|tiaras?|diadems?)\b/i],
+  ["neck", /项链|项圈|护符|挂坠|吊坠|項鍊|護符|\b(?:amulets?|necklaces?|pendants?|periapts?|chokers?|medallions?|talismans?)\b/i],
+  ["cloak", /斗篷|披风|披肩|披風|\b(?:cloaks?|capes?|mantles?)\b/i],
+  ["inner", /内衣|衬衫|內衣|襯衫|\b(?:undershirts?|underwear|shirts?)\b/i],
+  ["outer", /祭袍|法袍|长袍|长衣|外套|服饰|服装|外衣|衣服|禮服|長袍|\b(?:vestments?|robes?|coats?|tunics?|vests?|outfits?|clothes|jackets?)\b/i],
+  ["ring", /戒指|指环|指環|\brings?\b/i]
+];
+
+function bodySlot(item) {
+  const {type,identifier} = item.system;
+  for (const hint of [type?.baseItem,identifier,item.name]) {
+    if (!hint) continue;
+    const text = String(hint).replace(/([a-z])([A-Z])/g,"$1 $2").replace(/[-_]/g," ");
+    const match = wearables.find(([,pattern])=>pattern.test(text));
+    if (match) return match[0];
+  }
+  return type?.value==="clothing" ? "outer" : null;
+}
+
 function candidates(item) {
-  if (item.type === "weapon") return ["mainHand", "offHand"];
+  if (item.type === "weapon") return item.ranged ? ["ranged"] : ["mainHand", "offHand"];
   if (item.type !== "equipment") return [];
   switch (item.kind) {
     case "shield": return ["offHand"];
     case "light": case "medium": case "heavy": case "natural": return ["armor"];
     case "ring": return ["ring1", "ring2"];
+    case "wand": case "rod": return [];
   }
-  return [];
+  if (item.bodySlot==="ring") return ["ring1","ring2"];
+  return item.bodySlot ? [item.bodySlot] : [];
 }
 
 function held(item) {
@@ -28,7 +55,7 @@ export function fits(item, slot) {
   const choices = candidates(item);
   if (slot === "slotless") return !choices.length;
   if (["rod","wand"].includes(item.kind) && ["mainHand","offHand"].includes(slot)) return true;
-  return choices.length ? choices.includes(slot) : !["mainHand","offHand","ring1","ring2","armor"].includes(slot);
+  return choices.includes(slot);
 }
 
 function equipment(items, flags) {
@@ -48,7 +75,7 @@ function equipment(items, flags) {
   const floating = [];
   if (Array.isArray(flags?.slotless)) {
     for (const id of flags.slotless) {
-      if (!remaining.has(id) || held(remaining.get(id))) continue;
+      if (!remaining.has(id) || !fits(remaining.get(id),"slotless")) continue;
       floating.push(remaining.get(id));
       remaining.delete(id);
     }
@@ -59,7 +86,7 @@ function equipment(items, flags) {
   const reserve = [];
   for (const { item, keys } of pending) {
     const key = keys.find(k => available.has(k));
-    if (!key && held(item)) reserve.push({ item, label:item.ranged ? "远程" : "备用" });
+    if (!key && held(item)) reserve.push({ item, label:item.ranged ? "远程备用" : "备用" });
     else if (!key) floating.push(item);
     else {
       available.get(key).item = item;
@@ -149,6 +176,7 @@ export function gearItem(item) {
   const s = item.system;
   return {
     id: item.id, type: item.type, kind: s.type?.value,
+    bodySlot:item.type==="equipment" ? bodySlot(item) : null,
     ranged: item.type === "weapon" && (s.attackType === "ranged" || ["simpleR","martialR"].includes(s.type?.value))
   };
 }
@@ -161,7 +189,11 @@ export function wornPositions(actor, items) {
 // These packs contain dnd5e Container documents for ordinary accessories.
 const pouchSources = new Set(["phbagComponentPo","phbagPouch000000","eZGmdOhaTWMicXPW","9bWTRRDym06PzSAf","dQaOdm9dbVN0RZYP"]);
 export function isBag(item) {
-  if (item?.type !== "container" || item.system.canViewContents === false) return false;
+  return isContainer(item) && item.system.canViewContents !== false;
+}
+
+export function isContainer(item) {
+  if (item?.type !== "container") return false;
   const source = item._stats?.compendiumSource ?? "";
   if (source.startsWith("Compendium.dnd5e.") && pouchSources.has(source.split(".").at(-1))) return false;
   const id = item.system.identifier?.toLowerCase().replace(/[ _-]/g,"");
@@ -191,15 +223,18 @@ function possessions(actor, bag, isGM, items) {
   for (const item of items.values()) {
     const data = item.system;
     if (!isPossession(item)) continue;
+    if (isContainer(item)) {
+      if (isBag(item)) containers.set(item.id, displayName(item,isGM));
+      if (!data.equipped) continue;
+    }
     const concealed = !isGM && data.identified === false;
     const view = {
       usable: !concealed && usableActivities(item).length > 0,
       ...gearItem(item), name: displayName(item, isGM), img: item.img,
+      rarity:concealed ? null : data.rarity,
       ammo: concealed ? undefined : ammunition(item, items, isGM),
       attuned: !concealed && data.attuned, quantity: data.quantity ?? 1, container: data.container
     };
-    // A worn container is still a destination; its contents have their own equipped states.
-    if (isBag(item)) containers.set(item.id, view.name);
     if (data.equipped === true) worn.push(view);
     else carried.push(view);
   }
@@ -213,7 +248,6 @@ function possessions(actor, bag, isGM, items) {
   for (const item of carried) {
     const parent = containers.has(item.container) ? item.container : "loose";
     if (current.id !== "all" && current.id !== parent) continue;
-    if (containers.has(item.id)) item.containerId = item.id;
     item.bag = containers.get(parent) ?? (item.container && items.get(item.container) ? displayName(items.get(item.container), isGM) : "随身");
     item.badge = current.id === "all" ? Array.from(item.bag)[0] : null;
     cells.push(item);
@@ -273,9 +307,20 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     .map(([k, value]) => (config.senses?.[k]?.label ?? k) + " " + distance(value, senses.units));
   const dr = system.traits?.dr;
   const resistances = Array.from(dr?.value ?? [], k => config.damageTypes?.[k]?.label ?? k);
-  const effects = Array.from(actor.appliedEffects ?? actor.effects ?? [])
-    .filter(e => !e.isConcealed && !e.disabled && !e.isSuppressed && e.active !== false && e.name)
-    .map(e => e.name);
+  // Passive benefits (such as Unarmored Defense) belong on the effects page.
+  const statusNames = new Set();
+  for (const id of actor.statuses ?? []) {
+    const condition = config.conditionTypes?.[id];
+    if (id!=="exhaustion" && condition && !condition.pseudo && !condition.hidden) {
+      statusNames.add(condition.name ?? condition.label ?? id);
+    }
+  }
+  for (const effect of actor.appliedEffects ?? actor.effects ?? []) {
+    if (effect.isConcealed || effect.isHidden || effect.disabled || effect.isSuppressed ||
+        effect.active===false || effect.duration?.expired || !effect.name) continue;
+    if (effect.isTemporary && !effect.statuses?.size) statusNames.add(effect.name);
+  }
+  const effects = [...statusNames];
   const level = details.level ?? classes.reduce((total,c)=>total+(c.system.levels ?? 0),0);
   const xp = details.xp ?? {};
   const type = details.type ?? {};
@@ -288,7 +333,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     ...identity, level, origins,
     creature:[type.value==="custom" ? type.custom : config.creatureTypes?.[type.value]?.label ?? type.value,type.subtype].filter(Boolean).join(" · ") || "—",
     xp:{value:xp.value ?? 0, max:xp.max===Infinity ? "满级" : xp.max ?? "—", pct:Math.max(0,Math.min(100,xp.pct ?? percentage(xp.value-xp.min,xp.max-xp.min)))},
-    hd:{value:hd.value ?? 0,max:hd.max ?? level, dice:Object.entries(hd.bySize ?? {}).map(([die,count])=>({die,count}))},
+    hd:{value:hd.value ?? 0,max:hd.max ?? level,pct:percentage(hd.value,hd.max ?? level), dice:Object.entries(hd.bySize ?? {}).map(([die,count])=>({die,count}))},
     tokenImg:actor.token?.texture?.src ?? actor.prototypeToken?.texture?.src ?? actor.img,
     summary: summary.filter(Boolean).join(" · ") || "—",
     inspiration: a.inspiration, exhaustion: system.conditions?.exhaustion ?? 0,
@@ -304,6 +349,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
       const ability = system.abilities?.[key];
       return {
         key, code: key.toUpperCase(), label, score: ability?.value ?? "—",
+        base:actor._source?.system?.abilities?.[key]?.value ?? ability?.value,
         mod: signed(ability?.mod), save: signed(ability?.save?.value),
         proficient: (ability?.save?.prof?.multiplier ?? ability?.proficient ?? 0) >= 1
       };

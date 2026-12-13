@@ -1,4 +1,4 @@
-import { fits, gearItem, isBag, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
+import { fits, gearItem, isBag, isContainer, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
 
 function validateBag(actor, item, bag) {
   if (!isBag(bag) || bag.isOwner === false) {
@@ -29,7 +29,7 @@ function validateBag(actor, item, bag) {
 // Use the same sort field and integer spacing as the dnd5e inventory.
 // Dropping on an empty grid cell appends, without changing the container.
 async function reorder(actor, items, item, bag, targetId) {
-  const list = Array.from(items.values()).filter(i => isPossession(i) && !i.system.equipped
+  const list = Array.from(items.values()).filter(i => isPossession(i) && !isContainer(i) && !i.system.equipped
     && (bag === "all" || (isBag(items.get(i.system.container)) ? i.system.container : "loose") === bag))
     .sort((a,b) => (a.sort ?? 0) - (b.sort ?? 0));
   const target = targetId === null ? list.at(-1) : items.get(targetId);

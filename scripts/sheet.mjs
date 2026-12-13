@@ -1,4 +1,4 @@
-import { canAct, configure, controls, dasReport, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite } from "./native.mjs";
+import { canAct, configure, controls, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber } from "./native.mjs";
 import { abilities, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
@@ -8,10 +8,11 @@ const pages = {
   inventory: "背包",
   features: "特性",
   spells: "法术书",
+  background: "背景与笔记",
   effects: "效应",
-  traits: "特殊选项",
-  background: "背景与笔记"
+  traits: "特殊选项"
 };
+const filters = {all:"全部", ...activations, favorite:"收藏"};
 const searchable = new Set(["inventory","actions","features","spells","effects"]);
 
 function searchPanel(root, text) {
@@ -121,13 +122,19 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
 
   static #filter(_event, button) {
     const type = button.dataset.filter;
-    if (type !== "all" && !Object.hasOwn(activations,type)) return;
+    if (!Object.hasOwn(filters,type)) return;
     this.#filterType = type;
     return this.render();
   }
 
   static #configure(event, button) {
-    if (this.#unlocked && !this.#editing) return configure(this.document,event,button);
+    if (!this.#unlocked || this.#editing) return;
+    const {config,upload}=button.dataset;
+    if (upload || ["portrait","prototype","scene"].includes(config)) {
+      return editImage(this.document,button,()=>this.#unlocked && !this.#editing && this.element?.isConnected)
+        .catch(error=>ui.notifications.warn(error.message));
+    }
+    return configure(this.document,event,button);
   }
 
   static #effect(_event, button) {
@@ -145,6 +152,13 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
 
   _onRender(context,options) {
     super._onRender(context,options);
+    // The standard frame survives Handlebars part redraws. Keep one switch in it.
+    const header = this.element.querySelector(".window-header");
+    const mode = this.element.querySelector(".rpg-top > .rpg-mode");
+    if (header && (mode || this.document.limited)) {
+      header.querySelector(".rpg-mode")?.remove();
+      if (mode) header.prepend(mode);
+    }
     const text = this.#queries.get(this.#page);
     if (text) searchPanel(this.element,text);
   }
@@ -158,6 +172,30 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    root.addEventListener("keydown", event=>{
+      const input = event.target;
+      if (!input.matches("input[data-rpg-number]") || !["Enter","Escape"].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key==="Escape") input.value=input.defaultValue;
+      input.blur();
+    },true);
+    root.addEventListener("change", async event=>{
+      const input = event.target;
+      if (!input.matches("input[data-rpg-number]")) return;
+      event.stopPropagation();
+      if (input.value===input.defaultValue) return;
+      const reset = ()=>{input.value=input.defaultValue;};
+      if (this.#editing || !input.checkValidity()) return reset();
+      try {
+        if (await updateNumber(this.document,input.dataset.rpgNumber,input.valueAsNumber,this.#unlocked)) {
+          input.defaultValue=input.value;
+        } else reset();
+      } catch (error) {
+        reset();
+        ui.notifications.warn(error.message);
+      }
+    },true);
     root.addEventListener("input", event=>{
       if (!event.target.matches(".rpg-search input")) return;
       this.#queries.set(this.#page,event.target.value);
@@ -280,9 +318,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       // Dragging a hand onto a reserve weapon is the inverse of dragging it into that hand.
       const reverse = target.matches(".rpg-reserve");
       const slot = reverse ? source.dataset.slot : target.matches(".rpg-floating") ? "slotless" : target.dataset.slot;
-      const bag = target.dataset.bag ?? target.dataset.containerId
+      const bag = target.dataset.bag
         ?? (target.dataset.page === "inventory" ? "all" : this.#bag);
-      const reorder = !slot && source.closest(".rpg-grid") && target.closest(".rpg-grid") && !target.dataset.containerId;
+      const reorder = !slot && source.closest(".rpg-grid") && target.closest(".rpg-grid");
       this.#moving = true;
       try {
         await moveItem(this.document, (reverse ? target : source).dataset.itemId, {
@@ -317,7 +355,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const page = this.#page;
     const content = await pageData(actor, items, page, data.currentBag, CONFIG.DND5E, game.user.isGM, editing);
     if (content.actions && this.#filterType!=="all") {
-      content.actions = content.actions.filter(row => row.type===this.#filterType);
+      content.actions = content.actions.filter(row => this.#filterType==="favorite" ? row.favorite : row.type===this.#filterType);
     }
     if (page==="inventory") {
       for (const cell of data.cells ?? []) if (cell) {
@@ -335,13 +373,12 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       query:this.#queries.get(page) ?? "",
       canMove:canAct(actor) && !editing,
       acTooltip:await shieldTooltip(actor, items),
-      filters:Object.entries({all:"全部", ...activations}).map(([id,label]) => ({
+      filters:Object.entries(filters).map(([id,label]) => ({
         id, label, active:id === this.#filterType
       })),
       ...data, ...content, editing,
       canAct: canAct(this.document),
       canRest: canRest(this.document),
-      version: game.modules.get(MODULE_ID).version,
       pages: Object.entries(pages).map(([id, label]) => ({ id, label, active: id === page })),
       active: { [page]: true }
     };
@@ -426,11 +463,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       return actor.rollToolCheck({ event, tool:button.dataset.key });
     }
     if (roll==="concentration") return actor.rollConcentration({event});
-    if (roll==="hitDie") {
-      const denomination = this.element.querySelector("[data-hd]")?.value;
-      if (denomination && actor.system.attributes.hd.bySize[denomination]>0) return actor.rollHitDie({denomination,event});
-      return actor.rollHitDie({event});
-    }
+    if (roll==="hitDie" && actor.system.attributes.hd?.value>0) return actor.rollHitDie({event});
     if (roll === "initiative") return actor.rollInitiativeDialog({ event });
     if (roll === "death") return actor.rollDeathSave({ event, legacy: false });
     if (!Object.hasOwn(abilities, ability)) return;

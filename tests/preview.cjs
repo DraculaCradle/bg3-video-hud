@@ -42,6 +42,7 @@ function preview(){
   actor.items.forEach((doc,i)=>{
     doc.uuid="Actor.pc.Item."+doc.id;
     doc.img=icon(i);
+    if(i<6 || i>10 && i<15) doc.system.rarity=["common","uncommon","rare","veryRare","legendary","artifact"][i%6];
     if(doc.type==="spell") {
       doc.labels.target=doc.id==="祝福术"?"3 生物":"1 生物";
       doc.labels.components={vsm:"V、S"};

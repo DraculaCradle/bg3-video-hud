@@ -89,14 +89,17 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       rpgConfigure: RPGCharacterSheet.#configure,
       rpgEffect: RPGCharacterSheet.#effect,
       rpgClear: RPGCharacterSheet.#clear,
+      rpgInspire() {
+        const actor = this.document;
+        if (canAct(actor)) return actor.update({"system.attributes.inspiration":!actor.system.attributes.inspiration});
+      },
       rpgLock: RPGCharacterSheet.#lock,
       rpgFilter: RPGCharacterSheet.#filter,
       rpgPage: RPGCharacterSheet.#changePage,
       rpgBag: RPGCharacterSheet.#changeBag,
       rpgRoll: RPGCharacterSheet.#roll,
       rpgRest: RPGCharacterSheet.#rest,
-      rpgItem: RPGCharacterSheet.#item,
-      rpgEdit: RPGCharacterSheet.#edit
+      rpgItem: RPGCharacterSheet.#item
     }
   };
 
@@ -107,15 +110,17 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   // Local to each window, including when a document update forces a re-render.
   #page = "inventory";
   #bag = "all";
-  #editing = false;
+  #saving = false;
+  #baseline = new Map();
   #unlocked = false;
   #filterType = "all";
   #queries = new Map();
   #moving = false;
   #cancelDrag;
 
-  static #lock() {
-    if (!canAct(this.document) || this.#editing || this.#moving) return;
+  static async #lock() {
+    if (!canAct(this.document) || this.#saving || this.#moving) return;
+    if (this.#unlocked && !await this.#savePage()) return;
     this.#unlocked = !this.#unlocked;
     return this.render();
   }
@@ -128,10 +133,10 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   }
 
   static #configure(event, button) {
-    if (!this.#unlocked || this.#editing) return;
+    if (!this.#unlocked || this.#saving) return;
     const {config,upload}=button.dataset;
     if (upload || ["portrait","prototype","scene"].includes(config)) {
-      return editImage(this.document,button,()=>this.#unlocked && !this.#editing && this.element?.isConnected)
+      return editImage(this.document,button,()=>this.#unlocked && !this.#saving && this.element?.isConnected)
         .catch(error=>ui.notifications.warn(error.message));
     }
     return configure(this.document,event,button);
@@ -163,6 +168,14 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     if (text) searchPanel(this.element,text);
   }
 
+  async close(options = {}) {
+    // Commit while the form and its rich text editor are still mounted.
+    if (this.#unlocked && canAct(this.document) && !await this.#savePage()) return this;
+    this.#baseline.clear();
+    this.#unlocked = false;
+    return super.close(options);
+  }
+
   _onClose(options) {
     this.#cancelDrag?.();
     this.#cancelDrag = null;
@@ -186,7 +199,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       event.stopPropagation();
       if (input.value===input.defaultValue) return;
       const reset = ()=>{input.value=input.defaultValue;};
-      if (this.#editing || !input.checkValidity()) return reset();
+      if (this.#saving || !input.checkValidity()) return reset();
       try {
         if (await updateNumber(this.document,input.dataset.rpgNumber,input.valueAsNumber,this.#unlocked)) {
           input.defaultValue=input.value;
@@ -203,7 +216,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     });
     root.addEventListener("contextmenu",event=>{
       const cell = event.target.closest(".rpg-equipment [data-item-id],.rpg-grid [data-item-id]");
-      if (!cell || this.#editing) return;
+      if (!cell || this.#saving) return;
       event.preventDefault();
       RPGCharacterSheet.#item.call(this,event,cell.querySelector(".rpg-quick") ??
         {dataset:{id:cell.dataset.itemId,operation:"more"}});
@@ -269,7 +282,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     }, true);
     root.addEventListener("pointerdown", event => {
       movedPointer = null;
-      if (event.button !== 0 || !event.isPrimary || this.#moving || this.#editing || !canAct(this.document)) return;
+      if (event.button !== 0 || !event.isPrimary || this.#moving || this.#saving || !canAct(this.document)) return;
       const source = event.target.closest("[data-rpg-movable]");
       if (!source || event.target.closest(".rpg-quick")) return;
       clear();
@@ -288,14 +301,26 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         const body = drag.source.closest(".rpg-body");
         drag.preview = body.ownerDocument.createElement("div");
         drag.preview.className = "rpg-drag-preview";
-        drag.preview.textContent = drag.source.title;
+        const icon = drag.source.querySelector(":scope > img, .rpg-cell-icon img");
+        if (icon) {
+          const copy = icon.cloneNode(false);
+          copy.loading = "eager";
+          drag.preview.append(copy);
+        }
+        const label = body.ownerDocument.createElement("span");
+        label.textContent = drag.source.title;
+        drag.preview.append(label);
         body.append(drag.preview);
+        drag.width = drag.preview.offsetWidth;
+        drag.height = drag.preview.offsetHeight;
         drag.bounds = body.getBoundingClientRect();
         drag.scale = body.offsetWidth / drag.bounds.width;
         drag.source.classList.add("rpg-dragging");
       }
-      const x = (event.clientX - drag.bounds.left) * drag.scale + 12;
-      const y = (event.clientY - drag.bounds.top) * drag.scale + 12;
+      let x = (event.clientX - drag.bounds.left) * drag.scale + 12;
+      if (x + drag.width > drag.bounds.width * drag.scale) x -= drag.width + 24;
+      let y = (event.clientY - drag.bounds.top) * drag.scale + 12;
+      if (y + drag.height > drag.bounds.height * drag.scale) y -= drag.height + 24;
       drag.preview.style.transform = `translate(${x}px, ${y}px)`;
       const target = destination(event);
       if (drag.target === target) return;
@@ -312,7 +337,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const { source, active } = drag;
       const target = active && destination(event);
       clear();
-      if (!active || this.#moving || this.#editing || !root.contains(source)) return;
+      if (!active || this.#moving || this.#saving || !root.contains(source)) return;
       event.preventDefault();
       if (!target || target === source) return;
       // Dragging a hand onto a reserve weapon is the inverse of dragging it into that hand.
@@ -349,11 +374,16 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       data.tokenImg = token.texture?.src ?? data.tokenImg;
       data.sceneToken = token.id;
     }
-    if (!canAct(actor)) this.#unlocked = this.#editing = false;
+    if (!canAct(actor)) this.#unlocked = false;
     if (!actor.limited) this.#bag = data.currentBag;
-    const editing = this.#editing;
     const page = this.#page;
-    const content = await pageData(actor, items, page, data.currentBag, CONFIG.DND5E, game.user.isGM, editing);
+    const editing = this.#unlocked && ["traits","background"].includes(page);
+    const fields = editing ? editFields(actor,page,CONFIG.DND5E,true) : [];
+    // Keep only local edits across an unrelated native actor refresh.
+    const draft = editing && !this.#saving ? this.#changedFields() : new Map();
+    this.#baseline = new Map(fields.map(f=>[f.path,f.value]));
+    for (const field of fields) if (draft.has(field.path)) field.value = draft.get(field.path);
+    const content = await pageData(actor, items, page, data.currentBag, CONFIG.DND5E, game.user.isGM, editing, editing ? fields : undefined);
     if (content.actions && this.#filterType!=="all") {
       content.actions = content.actions.filter(row => this.#filterType==="favorite" ? row.favorite : row.type===this.#filterType);
     }
@@ -371,7 +401,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       noXP:game.settings.get("dnd5e","levelingMode")==="noxp",
       search:searchable.has(page) ? pages[page] : "",
       query:this.#queries.get(page) ?? "",
-      canMove:canAct(actor) && !editing,
+      canMove:canAct(actor),
       acTooltip:await shieldTooltip(actor, items),
       filters:Object.entries(filters).map(([id,label]) => ({
         id, label, active:id === this.#filterType
@@ -390,7 +420,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     let {operation} = button.dataset;
     const item = visibleItems(actor).get(id);
     if (!item) return;
-    if (this.#editing) return;
+    if (this.#saving) return;
     if (operation === "more") {
       const actions = {open:"查看详情"};
       if (canAct(actor) && item.isOwner!==false) {
@@ -427,29 +457,47 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     return target?.use({ event }, { options: { sheet: this } });
   }
 
-  static async #edit(_event, button) {
-    const actor = this.document;
-    if (!canAct(actor) || !this.#unlocked || !["traits","background"].includes(this.#page)) return;
-    const op = button.dataset.edit;
-    if (op === "save" && this.#editing) {
-      const controls = new Map(Array.from(this.element.querySelectorAll("[data-rpg-field]"),
-        el => [el.dataset.rpgField, el]));
-      const changes = {};
-      for (const field of editFields(actor, this.#page, CONFIG.DND5E, true)) {
-        const el = controls.get(field.path);
-        if (!el || el.disabled || el.value === undefined) continue;
-        if (el.reportValidity && !el.reportValidity()) return;
-        const value = field.toggle ? el.checked : field.kind === "number" && el.value !== ""
-          ? Number(el.value) : el.value;
-        if (value === field.value) continue;
-        if (field.path.startsWith("flags.dnd5e.") && (value === false || value === "")) {
-          changes[field.path.replace("flags.dnd5e.", "flags.dnd5e.-=")] = null;
-        } else changes[field.path] = value;
-      }
-      if (Object.keys(changes).length) await actor.update(changes);
+  #changedFields() {
+    const draft = new Map();
+    if (!this.#baseline.size) return draft;
+    for (const el of this.element.querySelectorAll("[data-rpg-field]")) {
+      const path = el.dataset.rpgField;
+      if (!this.#baseline.has(path) || el.disabled || el.value === undefined) continue;
+      const value = el.type === "checkbox" ? el.checked :
+        el.type === "number" && el.value !== "" ? Number(el.value) : el.value;
+      if (value !== this.#baseline.get(path)) draft.set(path,value);
     }
-    this.#editing = op === "start";
-    return this.render();
+    return draft;
+  }
+
+  async #savePage() {
+    if (!this.#unlocked || !this.#baseline.size) return true;
+    const actor = this.document;
+    if (this.#saving || !canAct(actor)) return false;
+    for (const el of this.element.querySelectorAll("[data-rpg-field]")) {
+      if (el.reportValidity && !el.reportValidity()) return false;
+    }
+    const draft = this.#changedFields();
+    const changes = {};
+    for (const field of editFields(actor,this.#page,CONFIG.DND5E,true)) {
+      if (!draft.has(field.path)) continue;
+      const value = draft.get(field.path);
+      if (field.path.startsWith("flags.dnd5e.") && (value === false || value === "")) {
+        changes[field.path.replace("flags.dnd5e.", "flags.dnd5e.-=")] = null;
+      } else changes[field.path] = value;
+    }
+    if (!Object.keys(changes).length) return true;
+    this.#saving = true;
+    try {
+      await actor.update(changes);
+      this.#baseline.clear();
+      return true;
+    } catch (error) {
+      ui.notifications.warn(error.message);
+      return false;
+    } finally {
+      this.#saving = false;
+    }
   }
 
   static #roll(event, button) {
@@ -483,9 +531,11 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     return this.render();
   }
 
-  static #changePage(_event, button) {
+  static async #changePage(_event, button) {
     const id = button.dataset.page;
-    if (this.#editing || !Object.hasOwn(pages, id) || id === this.#page) return;
+    if (this.#saving || !Object.hasOwn(pages, id) || id === this.#page) return;
+    if (!await this.#savePage()) return;
+    this.#baseline.clear();
     this.#page = id;
     return this.render();
   }

@@ -32,6 +32,10 @@ function preview(){
     alignment:"守序善良",faith:"晨曦之主",gender:"女",eyes:"琥珀色",hair:"赤铜色",skin:"浅褐色",height:"177 cm",weight:"68 kg",age:"28",
     appearance:"肩甲上刻着晨曦纹章，旅行斗篷的下摆已有些磨损。"
   });
+  actor.system.attributes.concentration={save:5};
+  actor.items.find(i=>i.id==="守护指环").system.uses={value:0,max:3};
+  actor.items.find(i=>i.id==="草药工具").system.uses={spent:2,max:5};
+  actor.items.find(i=>i.id==="艾恩石").system.uses={value:4,max:6};
   actor.system.traits.size="med";
   actor.system.attributes.hd={value:5,max:7,bySize:{d10:5}};
   actor.system.attributes.encumbrance={value:89.5,max:150,thresholds:{encumbered:50,heavilyEncumbered:100}};

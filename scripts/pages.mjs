@@ -1,5 +1,5 @@
 import { controls, dasAdapter, effectData, favoriteKey } from "./native.mjs";
-import { abilities, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
+import { abilities, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
   ath:"运动", acr:"特技", slt:"巧手", ste:"隐匿", arc:"奥秘", his:"历史", inv:"调查", nat:"自然", rel:"宗教",
@@ -30,9 +30,8 @@ function checks(actor, config) {
 }
 
 function uses(data) {
-  const u = data?.uses;
-  if (!(u?.max > 0)) return "";
-  return "剩余 " + (u.value ?? Math.max(0,u.max-(u.spent ?? 0))) + "/" + u.max;
+  const count = charges(data);
+  return count ? "剩余 " + count : "";
 }
 
 function actionRows(actor,items, isGM,das) {
@@ -44,7 +43,7 @@ function actionRows(actor,items, isGM,das) {
     const activities = usableActivities(item);
     const unarmed = isUnarmedStrike(item);
     const name = displayName(item, isGM);
-    const tools = controls(actor,item,das);
+    const tools = controls(actor,item,isPossession(item) ? undefined : das);
     const activityPrefix = favoriteKey(actor,item)+".Activity.";
     for (const a of activities) {
       const type = a.activation?.type || s.activation?.type || (unarmed ? "action" : "");
@@ -265,7 +264,7 @@ async function containerData(item, isGM) {
   }};
 }
 
-export async function pageData(actor,items,page,bag,config,isGM,editing) {
+export async function pageData(actor,items,page,bag,config,isGM,editing,formFields) {
   if (actor.limited) return {};
   const das = ["actions","features","spells","inventory"].includes(page) ? await dasAdapter() : undefined;
   switch (page) {
@@ -275,11 +274,11 @@ export async function pageData(actor,items,page,bag,config,isGM,editing) {
     case "features": return {featureGroups:features(actor,items,isGM,das)};
     case "spells": return spellbook(actor,items,config,das);
     case "traits": {
-      const fields=editFields(actor,page,config,editing);
+      const fields=formFields ?? editFields(actor,page,config,editing);
       return {toggles:fields.filter(f=>f.toggle),bonuses:fields.filter(f=>!f.toggle)};
     }
     case "background": {
-      const fields=editFields(actor,page,config,editing);
+      const fields=formFields ?? editFields(actor,page,config,editing);
       const notes=fields.pop();
       return {proficiencies:proficiencies(actor.system ?? {},config), appearance:fields.splice(0,keysOf(appearance).length), biography:fields,
         notes:editing ? notes.value : await enrich(notes.value,actor,actor.isOwner),uuid:actor.uuid};

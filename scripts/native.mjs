@@ -1,15 +1,18 @@
-import { abilities, visibleItems } from "./character.mjs";
+import { abilities, currencyCodes, visibleItems } from "./character.mjs";
 
 export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
 }
 
-// Inline edits are restricted to source ability scores and temporary HP.
+// Only write explicit native resources. Never treat DOM keys as arbitrary paths.
 export async function updateNumber(actor,key,value,unlocked) {
   if (!canAct(actor) || !Number.isSafeInteger(value) || value<0) return false;
-  const temp = key==="temp";
-  if (!temp && (!unlocked || !Object.hasOwn(abilities,key) || !actor.system.abilities?.[key])) return false;
-  const path = temp ? "system.attributes.hp.temp" : "system.abilities."+key+".value";
+  let path;
+  if (key==="temp") path="system.attributes.hp.temp";
+  else if (currencyCodes.includes(key)) path="system.currency."+key;
+  else if (key==="xp" && unlocked && game.settings.get("dnd5e","levelingMode")!=="noxp") path="system.details.xp.value";
+  else if (unlocked && Object.hasOwn(abilities,key) && actor.system.abilities?.[key]) path="system.abilities."+key+".value";
+  else return false;
   await actor.update({[path]:value});
   return true;
 }

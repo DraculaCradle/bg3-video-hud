@@ -187,3 +187,44 @@ test("the file browser rechecks ownership and exact scene target before updating
   assert.equal(warnings.length,2);
   assert.deepEqual(writes,[["base",{"prototypeToken.texture.src":"token.webp"}],["token",{"texture.src":"local.webp"}]]);
 });
+
+test("XP respects milestone rules and coins can only update the owner's five native denominations", async()=>{
+  const {updateNumber}=require("../scripts/native.mjs");
+  const actor=sample(),updates=[];
+  actor.update=delta=>updates.push(delta);
+  let mode="noxp";
+  global.game={settings:{get:()=>mode}};
+  assert.equal(await updateNumber(actor,"xp",500,true),false);
+  mode="xp";
+  assert.equal(await updateNumber(actor,"xp",500,false),false);
+  assert.equal(await updateNumber(actor,"xp",500,true),true);
+  for(const key of ["pp","gp","ep","sp","cp"]) {
+    assert.equal(await updateNumber(actor,key,0,false),true);
+    assert.deepEqual(updates.at(-1),{["system.currency."+key]:0});
+    assert.equal(await updateNumber(actor,key,-1,true),false);
+    assert.equal(await updateNumber(actor,key,0.5,true),false);
+  }
+  assert.equal(await updateNumber(actor,"currency.gp",50,true),false);
+  for(const patch of [{isOwner:false},{isOwner:true,limited:true},{limited:false,pack:"test"}]){
+    Object.assign(actor,patch);
+    for(const key of ["xp","gp"]) assert.equal(await updateNumber(actor,key,1,true),false);
+  }
+  assert.deepEqual(updates[0],{"system.details.xp.value":500});
+  assert.equal(updates.length,6);
+});
+
+test("item charges distinguish empty pools from unlimited and hidden uses",()=>{
+  const actor=sample();
+  const herb=actor.items.find(i=>i.id==="草药工具");
+  const cell=gm=>characterData(actor,"all",{},gm).cells.find(i=>i?.id===herb.id);
+  assert.equal(cell(false).charges,undefined);
+  herb.system.uses={spent:3,max:"3"};
+  assert.equal(cell(false).charges,"0/3");
+  herb.system.uses={value:2,spent:0,max:4};
+  assert.equal(cell(false).charges,"2/4");
+  herb.system.identified=false;
+  assert.equal(cell(false).charges,undefined);
+  assert.equal(cell(true).charges,"2/4");
+  herb.system.uses.max=0;
+  assert.equal(cell(true).charges,undefined);
+});

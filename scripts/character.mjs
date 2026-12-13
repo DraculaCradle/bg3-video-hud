@@ -218,6 +218,15 @@ function loadData(system, config) {
   };
 }
 
+export const currencyCodes = ["pp","gp","ep","sp","cp"];
+
+export function charges(data) {
+  const u = data?.uses;
+  if (!(u?.max > 0) || !Number.isFinite(Number(u.max))) return;
+  const value = u.value ?? Math.max(0, u.max - (u.spent ?? 0));
+  return value + "/" + u.max;
+}
+
 function possessions(actor, bag, isGM, items) {
   const worn = [], carried = [], containers = new Map();
   for (const item of items.values()) {
@@ -232,6 +241,7 @@ function possessions(actor, bag, isGM, items) {
       usable: !concealed && usableActivities(item).length > 0,
       ...gearItem(item), name: displayName(item, isGM), img: item.img,
       rarity:concealed ? null : data.rarity,
+      charges: concealed ? undefined : charges(data),
       ammo: concealed ? undefined : ammunition(item, items, isGM),
       attuned: !concealed && data.attuned, quantity: data.quantity ?? 1, container: data.container
     };
@@ -336,6 +346,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     hd:{value:hd.value ?? 0,max:hd.max ?? level,pct:percentage(hd.value,hd.max ?? level), dice:Object.entries(hd.bySize ?? {}).map(([die,count])=>({die,count}))},
     tokenImg:actor.token?.texture?.src ?? actor.prototypeToken?.texture?.src ?? actor.img,
     summary: summary.filter(Boolean).join(" · ") || "—",
+    concentration: signed(a.concentration?.save),
     inspiration: a.inspiration, exhaustion: system.conditions?.exhaustion ?? 0,
     hp: { value: hp.value ?? "—", max: max ?? "—", temp: hp.temp ?? 0, pct: percentage(hp.value, max) },
     death: { success: dots(a.death?.success), failure: dots(a.death?.failure) },
@@ -358,7 +369,8 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     senses: [...ranges, senses.special].filter(Boolean).join(" / ") || "—",
     passive: system.skills?.prc?.passive ?? "—",
     resistances: [...resistances, dr?.custom].filter(Boolean).join(" / ") || "—",
-    currencies: ["pp", "gp", "ep", "sp", "cp"].map(key => ({
+    currencies: currencyCodes.map(key => ({
+      key, icon:config.currencies?.[key]?.icon,
       label: key.toUpperCase(), value: system.currency?.[key] ?? 0
     })),
     weight: loadData(system, config),

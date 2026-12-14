@@ -2,8 +2,9 @@ import { DAS_ID } from './das.js';
 
 export const STATUS_ARC_SETTING = 'statusArc';
 
-// The icon centres follow a symmetric arc. Limit the chord length, not the
-// angle alone, so even a crowded row fits without hiding any native icon.
+// The two rims occupy 16.5% of a diameter between neighbouring textures.
+// Keep a further 9.5% clear, even when the arc is full and icons shrink.
+const CENTRE_SPACING = 1.26;
 export function statusArc(width, height, count, grid, das) {
   if (!count || !(width > 0 && height > 0)) return [];
   const radius = Math.min(width, height) / 2;
@@ -17,8 +18,8 @@ export function statusArc(width, height, count, grid, das) {
     const clearance = Math.hypot(width / 2 - mark * 0.6, height / 2 - mark * 0.6) - mark - 2;
     orbit = Math.max(radius * 0.58, Math.min(orbit, clearance - diameter * 0.6));
   }
-  const step = Math.min(2 * Math.asin(diameter * 0.59 / orbit), Math.PI * 0.93 / Math.max(1, count - 1));
-  diameter = Math.min(diameter, 2 * orbit * Math.sin(step / 2) / 1.18);
+  const step = Math.min(2 * Math.asin(diameter * CENTRE_SPACING / (2 * orbit)), Math.PI * 0.93 / Math.max(1, count - 1));
+  diameter = Math.min(diameter, 2 * orbit * Math.sin(step / 2) / CENTRE_SPACING);
   return Array.from({ length: count }, (_, i) => {
     const angle = (i - (count - 1) / 2) * step;
     return { x: width / 2 + orbit * Math.sin(angle), y: height / 2 - orbit * Math.cos(angle), diameter };

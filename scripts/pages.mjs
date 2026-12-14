@@ -1,5 +1,5 @@
 import { controls, dasAdapter, effectData, favoriteKey } from "./native.mjs";
-import { abilities, attunementState, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
+import { abilities, proficiency, attunementState, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
   ath:"运动", acr:"特技", slt:"巧手", ste:"隐匿", arc:"奥秘", his:"历史", inv:"调查", nat:"自然", rel:"宗教",
@@ -14,11 +14,10 @@ function checks(actor, config) {
   const system = actor.system ?? {};
   const rows = (keys, type) => keys.map(key => {
     const entry = system[type]?.[key];
-    const rank = entry?.value ?? 0;
     const ability = entry?.ability ?? config[type]?.[key]?.ability;
     return {
       key, code: ability?.toUpperCase(), total:signed(entry?.total), missing:!entry,
-      mark: rank >= 2 ? "◆" : rank >= 1 ? "●" : rank > 0 ? "◐" : "○",
+      rank:proficiency(actor,type === "skills" ? "skill" : "tool",key),
       label: type === "skills" ? skillNames[key] ?? config.skills?.[key]?.label ?? key
         : traitName("tool",key,config.tools)
     };

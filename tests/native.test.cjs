@@ -300,3 +300,58 @@ test("experience respects native progress, large numbers, zero, and the level ca
   assert.equal(display().target,"满级");
   assert.equal(display().pct,65);
 });
+
+test("skill, tool and save cycles update only base ranks, independently of prepared effects",async()=>{
+  const {cycleProficiency}=require("../scripts/native.mjs");
+  const {proficiency}=require("../scripts/character.mjs");
+  const actor=adventurer();
+  actor.system.abilities.con.proficient=0;
+  const source=actor.system._source=structuredClone(actor.system);
+  actor.system.abilities.con.save.prof.multiplier=1;
+  actor.system.skills.acr.value=0.5;
+  actor.system.tools.flute.prof={multiplier:2};
+  source.tools.flute.value=1;
+  const writes=[];
+  actor.update=async delta=>{
+    writes.push(delta);
+    const [[path,value]]=Object.entries(delta);
+    const [,group,key,field]=path.split(".");
+    source[group][key][field]=value;
+  };
+  for(const [kind,key,base,effective,path,cycle] of [
+    ["save","con","○","●","system.abilities.con.proficient",[1,0]],
+    ["skill","acr","○","◐","system.skills.acr.value",[1,0.5,2,0]],
+    ["tool","flute","●","◆","system.tools.flute.value",[0.5,2,0,1]]
+  ]){
+    const rank=proficiency(actor,kind,key);
+    assert.equal(rank.stored.mark,base);
+    assert.equal(rank.current.mark,effective);
+    for(const value of cycle){
+      assert.equal(await cycleProficiency(actor,kind,key,true),true);
+      assert.deepEqual(writes.at(-1),{[path]:value});
+    }
+    await cycleProficiency(actor,kind,key,true,true);
+    assert.deepEqual(writes.at(-1),{[path]:cycle.at(-2)});
+  }
+  assert.equal(actor.system.abilities.con.save.prof.multiplier,1);
+  assert.equal(source.tools.flute.ability,"cha");
+});
+
+test("proficiency changes reject stale permissions, locked sheets and unsafe or missing fields",async()=>{
+  const {cycleProficiency}=require("../scripts/native.mjs");
+  const actor=adventurer();
+  actor.update=()=>assert.fail("unexpected actor update");
+  for(const flags of [{isOwner:false},{limited:true},{pack:"compendium"}]){
+    assert.equal(await cycleProficiency({...actor,...flags},"skill","ath",true),false);
+  }
+  assert.equal(await cycleProficiency(actor,"save","con",false),false);
+  actor._source={system:structuredClone(actor.system)};
+  actor.system.tools.effectOnly={value:1};
+  for (const key of ["constructor","__proto__","prototype","-=x","bad.path"]) {
+    for(const data of [actor.system,actor._source.system]) Object.defineProperty(data.tools,key,{value:{value:1}});
+    assert.equal(await cycleProficiency(actor,"tool",key,true),false);
+  }
+  for(const [kind,key] of [["tool","effectOnly"],["save","missing"],["skill","missing"],["tool","missing"],["currency","gp"]]){
+    assert.equal(await cycleProficiency(actor,kind,key,true),false);
+  }
+});

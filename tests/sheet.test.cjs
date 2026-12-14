@@ -150,7 +150,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
     Object.assign(CONFIG.DND5E,{
       actorSizes:{med:{label:"中型"}},creatureTypes:{humanoid:{label:"类人"}},
       conditionTypes:{exhaustion:{name:"力竭",levels:6},blinded:{name:"目盲"},deafened:{name:"耳聋"},stunned:{name:"震慑"},prone:{name:"倒地"},frightened:{name:"恐慌"},invisible:{name:"隐形"},unconscious:{name:"昏迷"},poisoned:{name:"中毒"}},
-      tools:{flute:{label:"长笛"}},armorProficiencies:{lgt:"轻甲",med:"中甲",hvy:"重甲",shl:"盾牌"},
+      tools:{flute:{label:"长笛"},herb:{label:"草药工具"},carpenter:{label:"木匠工具"}},armorProficiencies:{lgt:"轻甲",med:"中甲",hvy:"重甲",shl:"盾牌"},
       weaponProficiencies:{sim:"简易武器",mar:"军用武器"},
       characterFlags:Object.fromEntries(["强壮体格","警觉","万事通","幸运","卓越运动员","工具专精"].map((name,i)=>[
         ["powerfulBuild","initiativeAlert","jackOfAllTrades","halflingLucky","remarkableAthlete","toolExpertise"][i],{name,type:Boolean}
@@ -159,7 +159,13 @@ test("PC registration, layout, navigation and window isolation", async t => {
     CONFIG.DND5E.characterFlags.weaponCriticalThreshold={name:"武器重击阈值",type:Number,placeholder:20};
     window.Actor = class {};
     window.game = {world:{id:"preview"},user:{isGM:false,can:()=>true},settings:{get:()=>true},system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])};
-    window.dnd5e={applications:{actor:{AbilityConfig:class {
+    window.dnd5e={applications:{actor:{
+      ToolsConfig:class {render(){calls.push("tools")}},
+      SkillToolConfig:class {
+        constructor({key,trait}){this.id=trait+":"+key}
+        render(){calls.push(this.id)}
+      },
+      AbilityConfig:class {
       constructor({key}){this.key=key}
       render(){calls.push("ability:"+this.key)}
     }}}};
@@ -179,6 +185,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
         sheet.document.uuid="Actor.pc";
         sheet._onFirstRender();
         const actor=sheet.document;
+        actor.system.tools.herb={ability:"int",value:1,total:6};
+        actor.system.tools.carpenter={ability:"str",value:0,total:0};
         actor.rollDeathSave=()=>calls.push("skull");
         actor.initiateRest=({type})=>calls.push(type);
         actor.rollHitDie=()=>calls.push("hitDie");
@@ -211,12 +219,25 @@ test("PC registration, layout, navigation and window isolation", async t => {
         sheet.document.update=async changes=>{
           calls.push(changes);
           for (const [key,value] of Object.entries(changes)) {
+            if(key==="name") {
+              actor.name=value;
+              return sheet.render();
+            }
             if(key.startsWith("system.") || key.startsWith("flags.dnd5e.")) {
               const parts=key.split(".");
               const leaf=parts.pop();
               const obj=parts.reduce((o,k)=>o[k]??={},actor);
               if (leaf.startsWith("-=")) delete obj[leaf.slice(2)];
               else obj[leaf]=value;
+              if (leaf==="proficient") {
+                obj.save.prof.multiplier=value;
+                obj.save.value=obj.mod+value*actor.system.attributes.prof;
+                return sheet.render();
+              }
+              if (["skills","tools"].includes(parts[1]) && leaf==="value") {
+                obj.total=actor.system.abilities[obj.ability].mod+Math.floor(value*actor.system.attributes.prof);
+                return sheet.render();
+              }
               if (key==="system.details.xp.value") {
                 obj.pct=Math.max(0,Math.min(100,Math.round(100*(value-obj.min)/(obj.max-obj.min))));
               }
@@ -456,9 +477,44 @@ test("PC registration, layout, navigation and window isolation", async t => {
   }));
   const lockedScores=await scoreStyle();
   assert.equal(lockedScores.length,6);
-  assert.equal(await page.locator(".rpg-ability input,.rpg-config").count(),0);
+  assert.equal(await page.locator(".rpg-ability input,.rpg-config,[data-rpg-name]").count(),0);
   await page.locator('[data-action=rpgLock]').click();
   await page.waitForSelector('[data-action=rpgLock][aria-pressed=true]',{timeout:2000});
+  const nameInput=page.getByRole("textbox",{name:"角色名称"});
+  const originalName=await nameInput.inputValue();
+  const beforeRename=await page.evaluate(()=>calls.length);
+  await nameInput.fill("还没改完");
+  await nameInput.dispatchEvent("keydown",{key:"Enter",isComposing:true});
+  assert.equal(await nameInput.evaluate(el=>el===document.activeElement),true);
+  await nameInput.press("Escape");
+  await nameInput.fill("   ");
+  await nameInput.press("Enter");
+  assert.equal(await nameInput.inputValue(),originalName);
+  await page.evaluate(()=>sheet.document.isOwner=false);
+  await nameInput.fill("不可写");
+  await nameInput.blur();
+  await page.evaluate(()=>sheet.document.isOwner=true);
+  assert.equal(await nameInput.inputValue(),originalName);
+  assert.equal(await page.evaluate(()=>calls.length),beforeRename);
+  const longName='星辉·凯尔 "Kael" <旅者> '.repeat(8).trim();
+  await nameInput.fill(" "+longName+" ");
+  await nameInput.press("Enter");
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{name:longName});
+  await page.waitForFunction(name=>document.querySelector("[data-rpg-name]")?.defaultValue===name,longName);
+  assert.ok(await page.locator(".rpg-identity,.rpg-name").evaluateAll(ns=>ns.every(n=>n.scrollWidth<=n.clientWidth)));
+  await page.locator("[data-action=rpgLock]").click();
+  await page.waitForSelector(".rpg-name strong");
+  assert.equal(await nameInput.count(),0);
+  assert.equal(await page.locator(".rpg-name strong").textContent(),longName);
+  await page.locator("[data-action=rpgLock]").click();
+  await nameInput.fill("凯尔·晨星 Kael");
+  await nameInput.blur();
+  await page.waitForFunction(()=>document.querySelector("[data-rpg-name]")?.defaultValue==="凯尔·晨星 Kael");
+  await nameInput.focus();
+  await snapshot("rename");
+  await nameInput.fill(originalName);
+  await nameInput.press("Enter");
+  await page.waitForFunction(name=>document.querySelector("[data-rpg-name]")?.defaultValue===name,originalName);
   const xpInput=page.locator("[data-rpg-number=xp]");
   assert.deepEqual(await scoreStyle(),lockedScores);
   assert.equal(await page.locator(".rpg-ability input:enabled").count(),6);
@@ -603,6 +659,47 @@ test("PC registration, layout, navigation and window isolation", async t => {
       await page.waitForSelector("[data-action=rpgLock][aria-pressed=true]");
     }
     if(id==="actions"){
+      const marker=(kind,key)=>page.locator('[data-action=rpgProficiency][data-kind="'+kind+'"][data-key="'+key+'"]');
+      const con=marker("save","con"), ath=marker("skill","ath"), herb=marker("tool","herb");
+      assert.equal(await page.locator("button.rpg-rank").count(),27);
+      const count=await page.evaluate(()=>calls.length);
+      await con.click();
+      await ath.click();
+      await herb.click({button:"right"});
+      await herb.press("Enter");
+      assert.equal(await con.getAttribute("data-mark"),"●");
+      assert.equal(await ath.getAttribute("data-mark"),"◐");
+      assert.equal(await herb.getAttribute("data-mark"),"●");
+      assert.deepEqual(await page.evaluate(n=>calls.slice(n),count),[
+        {"system.abilities.con.proficient":1},{"system.skills.ath.value":0.5},
+        {"system.tools.herb.value":0},{"system.tools.herb.value":1}
+      ]);
+      assert.equal(await page.evaluate(()=>window.rolled),"cha");
+      assert.deepEqual(await page.locator(".rpg-skills>div,.rpg-save").evaluateAll(rows=>rows.filter(row=>{
+        const cells=[...row.children].map(cell=>cell.getBoundingClientRect());
+        return cells.some((cell,i)=>i && cells[i-1].right>cell.left) || row.scrollWidth>row.clientWidth;
+      }).map(row=>row.textContent)),[]);
+      await page.mouse.move(1,1);
+      await snapshot("proficiencies");
+      await click("[data-config=tools]");
+      await click("[data-config=skill][data-key=ath]");
+      await click("[data-config=tool][data-key=herb]");
+      assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["tools","skills:ath","tool:herb"]);
+      await click("[data-action=rpgLock]");
+      await page.waitForSelector("[data-action=rpgLock][aria-pressed=false]");
+      assert.equal(await page.locator("button.rpg-rank").count(),0);
+      assert.equal(await page.locator("[data-attr=con] .rpg-rank").getAttribute("data-mark"),"●");
+      assert.equal(await page.locator(".rpg-skills .rpg-rank").first().getAttribute("data-mark"),"◐");
+      await page.mouse.move(1,1);
+      await snapshot("proficiencies-locked");
+      await click("[data-roll=save][data-ability=con]");
+      assert.equal(await page.evaluate(()=>window.rolled),"con");
+      await click("[data-action=rpgLock]");
+      await page.waitForSelector("[data-action=rpgLock][aria-pressed=true]");
+      await con.click();
+      await ath.click({modifiers:["Shift"]});
+      assert.equal(await con.getAttribute("data-mark"),"○");
+      assert.equal(await ath.getAttribute("data-mark"),"●");
       const filter=async type=>{
         await click('[data-filter="'+type+'"]');
         await page.waitForSelector('[data-filter="'+type+'"][aria-pressed=true]',{timeout:2000});
@@ -972,6 +1069,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.equal(await page.locator(".rpg-coins input:enabled,[data-rpg-number=xp]:enabled,[data-action=rpgInspire]:enabled").count(),0);
   assert.equal(await page.locator("[data-upload]").count(),0);
   assert.equal(await page.locator("[data-rpg-movable]").count(),0);
+  await turn("actions");
+  assert.equal(await page.locator("button.rpg-rank,[data-config=tools],.rpg-skills [data-config]").count(),0);
   await turn("effects");
   assert.ok(await page.locator("[data-id=ef1][data-operation=toggle]").isDisabled());
   assert.equal(await page.locator(".rpg-switch:enabled").count(),0);

@@ -1,4 +1,4 @@
-import { canAct, configure, controls, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber } from "./native.mjs";
+import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber } from "./native.mjs";
 import { abilities, attunementState, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
@@ -98,6 +98,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       rpgPage: RPGCharacterSheet.#changePage,
       rpgBag: RPGCharacterSheet.#changeBag,
       rpgRoll: RPGCharacterSheet.#roll,
+      rpgProficiency: RPGCharacterSheet.#proficiency,
       rpgRest: RPGCharacterSheet.#rest,
       rpgItem: RPGCharacterSheet.#item
     }
@@ -130,6 +131,19 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     if (!Object.hasOwn(filters,type)) return;
     this.#filterType = type;
     return this.render();
+  }
+
+  static async #proficiency(event, button) {
+    if (this.#saving || button.disabled) return;
+    const {kind,key} = button.dataset;
+    button.disabled = true;
+    try {
+      await cycleProficiency(this.document,kind,key,this.#unlocked,event.type==="contextmenu" || event.shiftKey);
+    } catch (error) {
+      ui.notifications.warn(error.message);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   static #configure(event, button) {
@@ -189,7 +203,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const menu = root.querySelector(".rpg-resources[open]");
       if (menu && !menu.contains(event.target)) menu.open = false;
     },true);
+    const inlineInputs = "input[data-rpg-number],input[data-rpg-name]";
     root.addEventListener("keydown", event=>{
+      if (event.isComposing || event.keyCode===229) return;
       const menu = event.key==="Escape" && root.querySelector(".rpg-resources[open]");
       if (menu) {
         event.preventDefault();
@@ -199,7 +215,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         return;
       }
       const input = event.target;
-      if (!input.matches("input[data-rpg-number]") || !["Enter","Escape"].includes(event.key)) return;
+      if (!input.matches(inlineInputs) || !["Enter","Escape"].includes(event.key)) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.key==="Escape") input.value=input.defaultValue;
@@ -207,15 +223,21 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     },true);
     root.addEventListener("change", async event=>{
       const input = event.target;
-      if (!input.matches("input[data-rpg-number]")) return;
+      if (!input.matches(inlineInputs)) return;
       event.stopPropagation();
       if (input.value===input.defaultValue) return;
       const reset = ()=>{input.value=input.defaultValue;};
       if (this.#saving || !input.checkValidity()) return reset();
       try {
-        if (await updateNumber(this.document,input.dataset.rpgNumber,input.valueAsNumber,this.#unlocked)) {
-          input.defaultValue=input.value;
-        } else reset();
+        if (input.hasAttribute("data-rpg-name")) {
+          const name = input.value.trim();
+          if (!name || !this.#unlocked || !canAct(this.document)) return reset();
+          if (name!==this.document.name) await this.document.update({name});
+          input.value = this.document.name;
+        } else if (!await updateNumber(this.document,input.dataset.rpgNumber,input.valueAsNumber,this.#unlocked)) {
+          return reset();
+        }
+        input.defaultValue=input.value;
       } catch (error) {
         reset();
         ui.notifications.warn(error.message);
@@ -227,6 +249,11 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       searchPanel(root,event.target.value);
     });
     root.addEventListener("contextmenu",event=>{
+      const rank = event.target.closest("[data-action=rpgProficiency]");
+      if (rank) {
+        event.preventDefault();
+        return RPGCharacterSheet.#proficiency.call(this,event,rank);
+      }
       const cell = event.target.closest(".rpg-equipment [data-item-id],.rpg-grid [data-item-id]");
       if (!cell || this.#saving) return;
       event.preventDefault();

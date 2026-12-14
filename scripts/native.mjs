@@ -1,4 +1,4 @@
-import { abilities, currencyCodes, originItem, visibleItems } from "./character.mjs";
+import { abilities, proficiency, currencyCodes, originItem, visibleItems } from "./character.mjs";
 
 export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
@@ -14,6 +14,19 @@ export async function updateNumber(actor,key,value,unlocked) {
   else if (unlocked && Object.hasOwn(abilities,key) && actor.system.abilities?.[key]) path="system.abilities."+key+".value";
   else return false;
   await actor.update({[path]:value});
+  return true;
+}
+
+export async function cycleProficiency(actor,kind,key,unlocked,reverse=false) {
+  if (!unlocked || !canAct(actor)) return false;
+  const rank = proficiency(actor,kind,key);
+  if (!rank?.editable) return false;
+  // Match the order of dnd5e's proficiency-cycle element.
+  const levels = kind === "save" ? [0,1] : [0,1,0.5,2];
+  const index = levels.indexOf(rank.base);
+  if (index < 0) return false;
+  const next = levels[(index + (reverse ? levels.length-1 : 1)) % levels.length];
+  await actor.update({[rank.path]:next});
   return true;
 }
 
@@ -235,6 +248,7 @@ export async function configure(actor,event,button) {
   const {config,key} = button.dataset;
   const apps = (globalThis.dnd5e ?? game.dnd5e)?.applications?.actor;
   const options = {document:actor};
+  if (config==="tools" && apps?.ToolsConfig) return new apps.ToolsConfig(options).render({force:true});
   if (["skill","tool"].includes(config) && Object.hasOwn(actor.system[config+"s"] ?? {},key)) {
     return new apps.SkillToolConfig({...options,trait:config==="skill"?"skills":"tool",key}).render({force:true});
   }

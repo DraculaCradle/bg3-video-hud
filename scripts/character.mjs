@@ -2,6 +2,31 @@ export const MODULE_ID = "rpg-character-sheet";
 export const abilities = {
   str: "力量", dex: "敏捷", con: "体质", int: "智力", wis: "感知", cha: "魅力"
 };
+const proficiencyRanks = {
+  0:{mark:"○",label:"未熟练"}, 1:{mark:"●",label:"熟练"},
+  0.5:{mark:"◐",label:"半熟练"}, 2:{mark:"◆",label:"专精"}
+};
+
+// The prepared multiplier can include effects, Jack of All Trades or Tool Expertise.
+export function proficiency(actor, kind, key) {
+  const save = kind === "save";
+  if (save ? !Object.hasOwn(abilities,key) : !["skill","tool"].includes(kind)) return;
+  const group = save ? "abilities" : kind+"s";
+  const entries = actor.system?.[group] ?? {};
+  if (!Object.hasOwn(entries,key) || !entries[key]) return;
+  const entry = entries[key];
+  const field = save ? "proficient" : "value";
+  const source = actor.system._source ?? actor._source?.system;
+  const base = (source ? source[group]?.[key] : entry)?.[field] ?? 0;
+  const effective = (save ? entry.save?.prof : entry.prof)?.multiplier ?? entry[field] ?? base;
+  return {
+    kind, base, path:"system."+group+"."+key+"."+field,
+    stored:proficiencyRanks[base], current:proficiencyRanks[effective] ?? proficiencyRanks[base],
+    editable:/^[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.test(key) && !["__proto__","constructor","prototype"].includes(key)
+      && (!source || Object.hasOwn(source[group] ?? {},key)) && !!proficiencyRanks[base]
+  };
+}
+
 const groups = {
   left: { head: "头部", neck: "颈部", cloak: "披风", armor: "盔甲", outer: "外衣", inner: "内衣" },
   hands: { mainHand: "主手", offHand: "副手" },
@@ -432,6 +457,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
         key, code: key.toUpperCase(), label, score: ability?.value ?? "—",
         base:actor._source?.system?.abilities?.[key]?.value ?? ability?.value,
         mod: signed(ability?.mod), save: signed(ability?.save?.value),
+        rank:proficiency(actor,"save",key),
         proficient: (ability?.save?.prof?.multiplier ?? ability?.proficient ?? 0) >= 1
       };
     }),

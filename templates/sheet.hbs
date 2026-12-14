@@ -34,12 +34,22 @@
     {{prefix}}{{#each pips}}<i class="{{#if filled}}filled{{/if}}"></i>{{/each}}{{#if overflow}}{{value}}/{{max}}{{/if}}
   </span>
 {{/inline}}
+{{#*inline "proficiency"}}
+  {{#if @root.unlocked}}
+    {{#if rank.editable}}
+      <button type="button" class="rpg-rank" data-action="rpgProficiency" data-kind="{{rank.kind}}" data-key="{{key}}" data-mark="{{rank.stored.mark}}"
+        aria-label="{{label}}{{suffix}}基础熟练度，{{rank.stored.label}}"
+        title="{{label}}{{suffix}} · 基础{{rank.stored.label}}，当前{{rank.current.label}}。左键切换，右键或 Shift 点击反向切换"></button>
+    {{else}}<span class="rpg-rank" data-mark="{{rank.current.mark}}" title="{{rank.current.label}}" role="img" aria-label="{{rank.current.label}}"></span>{{/if}}
+  {{else}}<span class="rpg-rank" data-mark="{{rank.current.mark}}" title="{{rank.current.label}}" role="img" aria-label="{{rank.current.label}}"></span>{{/if}}
+{{/inline}}
 {{#*inline "checkRow"}}
   <div data-match="{{label}} {{key}} {{code}}">
+    {{> proficiency}}
     <button type="button" data-action="rpgRoll" data-roll="{{roll}}" data-key="{{key}}" title="{{label}}" {{#unless @root.canAct}}disabled{{/unless}} {{#if missing}}disabled{{/if}}>
-      <span>{{mark}} {{code}}</span><b>{{label}}</b><strong>{{total}}</strong>
+      <span>{{code}}</span><b>{{label}}</b><strong>{{total}}</strong>
     </button>
-    {{#if @root.unlocked}}{{#unless missing}}<button type="button" class="rpg-icon" data-action="rpgConfigure" data-config="{{roll}}" data-key="{{key}}" title="编辑{{label}}">✎</button>{{/unless}}{{/if}}
+    {{#if @root.unlocked}}{{#unless missing}}<button type="button" class="rpg-icon" data-action="rpgConfigure" data-config="{{roll}}" data-key="{{key}}" title="配置{{label}}" aria-label="配置{{label}}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 10 11 2 14 5 6 13 2 14ZM9 4l3 3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/></svg></button>{{/unless}}{{/if}}
   </div>
 {{/inline}}
 {{#*inline "ammoBadge"}}
@@ -91,7 +101,11 @@
       </div>
       <b class="rpg-level" aria-label="角色等级 {{level}}">{{level}}</b>
       <div class="rpg-name">
-        <div><strong title="{{name}}">{{name}}</strong> <button type="button" data-action="rpgInspire" aria-label="激励" title="{{#if inspiration}}已获得激励 · 点击消耗{{else}}点击获得激励{{/if}}" aria-pressed="{{#if inspiration}}true{{else}}false{{/if}}" {{#unless canAct}}disabled{{/unless}}>
+        <div>
+          {{#if unlocked}}
+          <input type="text" data-rpg-name value="{{name}}" autocomplete="off" aria-label="角色名称" title="角色名称 · 回车或移开焦点保存，Esc 还原">
+          {{else}}<strong title="{{name}}">{{name}}</strong>{{/if}}
+          <button type="button" data-action="rpgInspire" aria-label="激励" title="{{#if inspiration}}已获得激励 · 点击消耗{{else}}点击获得激励{{/if}}" aria-pressed="{{#if inspiration}}true{{else}}false{{/if}}" {{#unless canAct}}disabled{{/unless}}>
           <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 1 15.6 8.4 23 12 15.6 15.6 12 23 8.4 15.6 1 12 8.4 8.4Z"/><path fill="currentColor" stroke="none" d="M12 5 14 10 19 12 14 14 12 19 10 14 5 12 10 10Z"/></svg>
         </button></div>
         <small title="{{summary}}">{{summary}}</small>
@@ -205,7 +219,10 @@
         <div><b>{{label}} <small>{{code}}</small></b>{{#if @root.unlocked}}<input class="rpg-score" type="number" required min="0" step="1" data-rpg-number="{{key}}" value="{{base}}" aria-label="{{label}}基础值" title="基础{{label}}，当前总值 {{score}}">{{else}}<span class="rpg-score">{{score}}</span>{{/if}}</div>
         <div>
           <button type="button" data-action="rpgRoll" data-roll="check" data-ability="{{key}}" title="{{label}}检定" {{#unless @root.canAct}}disabled{{/unless}}><strong>{{mod}}</strong></button>
-          <button type="button" data-action="rpgRoll" data-roll="save" data-ability="{{key}}" title="{{label}}豁免{{#if proficient}}（熟练）{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}>{{#if proficient}}●{{else}}○{{/if}} 豁免 {{save}}</button>
+          <span class="rpg-save">
+            {{> proficiency suffix="豁免"}}
+            <button type="button" data-action="rpgRoll" data-roll="save" data-ability="{{key}}" title="{{label}}豁免{{#if proficient}}（熟练）{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}>豁免 {{save}}</button>
+          </span>
         </div>
       </div>
       {{/each}}
@@ -270,8 +287,10 @@
         </div>
         <div class="rpg-heading">技能检定 <small>○ 未熟练　◐ 半熟练　● 熟练　◆ 专精</small></div>
         <div class="rpg-skills">{{#each skills}}{{> checkRow roll="skill"}}{{/each}}</div>
+        {{#if @root.unlocked}}
+        <div class="rpg-heading">工具检定<button type="button" class="rpg-icon" data-action="rpgConfigure" data-config="tools" title="管理工具熟练项" aria-label="管理工具熟练项">＋</button></div>
+        {{else if tools.length}}<div class="rpg-heading">工具检定</div>{{/if}}
         {{#if tools.length}}
-        <div class="rpg-heading">工具检定</div>
         <div class="rpg-skills">{{#each tools}}{{> checkRow roll="tool"}}{{/each}}</div>
         {{/if}}
       </section>

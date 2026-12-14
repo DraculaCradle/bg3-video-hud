@@ -1,0 +1,25 @@
+name: Upload RPG Character Sheet 0.13.0
+on:
+  push:
+    branches: ['automation/rpg-character-sheet-v0.13.0-upload']
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check package and manifest
+        run: |
+          sha256sum -c SHA256SUMS
+          unzip -p rpg-character-sheet-0.13.0.zip module.json | cmp - module.json
+      - name: Attach assets to the matching empty draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=rpg-character-sheet-v0.13.0
+          gh release view "$tag" --json isDraft,isPrerelease,targetCommitish,assets |
+            jq -e '.isDraft and .isPrerelease and (.targetCommitish == "16b56e88d96173c94ede5f861e9e2a041b505d96") and (.assets | length == 0)'
+          gh release upload "$tag" module.json rpg-character-sheet-0.13.0.zip SHA256SUMS

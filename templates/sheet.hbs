@@ -50,6 +50,20 @@
 {{#*inline "chargeBadge"}}
   {{#if charges}}<span class="rpg-charges" title="剩余充能 {{charges}}" aria-label="剩余充能 {{charges}}"><svg viewBox="0 0 12 16" width="9" height="12" fill="currentColor" aria-hidden="true"><path d="M7 0 0 9h5l-1 7 8-10H7Z"/></svg>{{charges}}</span>{{/if}}
 {{/inline}}
+{{#*inline "attuneButton"}}
+  {{#if attuneType}}
+    <button type="button" class="rpg-attune" data-action="rpgItem" data-operation="attune" data-id="{{id}}"
+      aria-pressed="{{#if attuned}}true{{else}}false{{/if}}" aria-label="同调 · {{name}}"
+      title="{{name}} · {{attuneType}} · {{#if attuned}}已同调{{else}}未同调{{/if}}{{#if @root.canAct}}{{#if attuneOwner}} · 点击{{#if attuned}}解除同调{{else}}同调{{/if}}{{else}} · 只读{{/if}}{{else}} · 只读{{/if}}"
+      {{#if @root.canAct}}{{#unless attuneOwner}}disabled{{/unless}}{{else}}disabled{{/if}}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true">
+        <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/>
+        <circle cx="12" cy="12" r="6.5" {{#if attuned}}fill="currentColor"{{/if}}/>
+        {{#if attuned}}<path d="m8.3 12 2.4 2.6 5-5.2" stroke="#211507" stroke-width="2.4" stroke-linejoin="round"/>{{/if}}
+      </svg>
+    </button>
+  {{/if}}
+{{/inline}}
 {{#*inline "rpgSlot"}}
   <div class="{{#if key}}rpg-slot{{else}}rpg-reserve{{/if}}" {{#if key}}data-slot="{{key}}"{{/if}}
     {{#if item}}data-item-id="{{item.id}}" data-rarity="{{item.rarity}}" title="{{label}} · {{item.name}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}}{{/if}}>
@@ -57,7 +71,7 @@
     {{#if item}}
       {{#if item.ammo}}{{> ammoBadge item.ammo}}{{/if}}{{> chargeBadge item}}
       {{#if item.img}}<img draggable="false" src="{{item.img}}" alt="">{{/if}}
-      <b>{{#if item.attuned}}◆ {{/if}}{{item.name}}</b>
+      {{> attuneButton item}}<b>{{item.name}}</b>
     {{/if}}
   </div>
 {{/inline}}
@@ -211,7 +225,7 @@
             {{#if unlocked}}<button class="rpg-upload" type="button" data-action="rpgConfigure" data-upload="portrait" title="上传角色立绘 · Shift 点击选择已有文件">上传立绘</button>{{/if}}
             <small class="rpg-type" title="生物类型">{{creature}}</small>
           </div>
-          <div class="rpg-attunement">同调槽位　◆　{{attunement.value}} / {{attunement.max}}</div>
+          <div class="rpg-attunement{{#if overAttuned}} over-limit{{/if}}">同调槽位　◆　{{attunement.value}} / {{attunement.max}}{{#if overAttuned}} · 超出上限{{/if}}</div>
           <div class="rpg-hands">{{#each slots.hands}}{{> rpgSlot}}{{/each}}{{#each slots.ranged}}{{> rpgSlot}}{{/each}}{{#each reserve}}{{> rpgSlot}}{{/each}}</div>
         </div>
         <div class="rpg-side">{{#each slots.right}}{{> rpgSlot}}{{/each}}</div>
@@ -220,7 +234,7 @@
         <b>无槽位 / 悬浮装备</b> <small>（艾恩石 · 奇物 · 纹身）</small>
         <div>
           {{#each floating}}
-          <span data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}}">{{> chargeBadge}}{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}<b>{{#if attuned}}◆ {{/if}}{{name}}</b></span>
+          <span data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}}">{{> chargeBadge}}{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}{{> attuneButton}}<b>{{name}}</b></span>
           {{/each}}
           {{#each emptyFloating}}<span>空位</span>{{/each}}<span class="rpg-add" title="拖动无槽位装备到这里追加">＋</span>
         </div>
@@ -269,7 +283,7 @@
         </div>
         {{#if container}}
           <div class="rpg-container-info">
-            {{> itemName container}}<span>容量 {{container.capacity}}</span>
+            {{> itemName container}}{{> attuneButton container}}<span>容量 {{container.capacity}}</span>
             {{#if container.weightless}}<span>内容物无重</span>{{/if}}<small>{{container.coins}}</small>
           </div>
         {{/if}}
@@ -285,7 +299,7 @@
                 {{#if img}}<img draggable="false" src="{{img}}" alt="" loading="lazy">{{else}}◇{{/if}}
               </button>
               {{> itemName}}
-              {{> chargeBadge}}
+              {{> chargeBadge}}{{> attuneButton}}
               <button type="button" class="rpg-quick" data-action="rpgItem" data-operation="more" data-id="{{id}}" {{#if badgeInfo}}data-das="true"{{/if}} title="更多 · {{name}}">{{#if favorite}}{{> bookmark}}{{else}}⋮{{/if}}</button>
             </div>
           {{else}}<div></div>{{/if}}

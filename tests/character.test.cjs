@@ -213,3 +213,26 @@ test("compatible ammo totals ignore selection and respect native options, visibi
   bow.system.ammunitionOptions=[];
   assert.equal(read().count,0);
 });
+
+test("attunement follows prepared item eligibility, visibility and native slot limits",()=>{
+  const actor=sample();
+  const cloak=actor.items.find(i=>i.name==="庇护斗篷");
+  const read=(gm=false)=>characterData(actor,"all",{},gm).slots.left.find(s=>s.key==="cloak").item;
+  assert.equal(read().attuneType,undefined);
+  Object.assign(cloak.system,{attunement:"required",attuned:false});
+  assert.equal(read().attuneType,"需要同调");
+  assert.equal(read().attuned,false);
+  Object.assign(cloak.system,{attunement:"optional",attuned:true});
+  assert.equal(read().attuneType,"可选同调");
+  assert.equal(read().attuned,true);
+  cloak.system.identified=false;
+  assert.equal(read().attuneType,undefined);
+  assert.equal(read().attuned,false);
+  assert.equal(read(true).attuned,true);
+  cloak.system.canAttune=false;
+  assert.equal(read(true).attuneType,undefined);
+  actor.system.attributes.attunement={value:4,max:3};
+  assert.equal(view(actor).overAttuned,true);
+  actor.system.attributes.attunement.max=5;
+  assert.equal(view(actor).overAttuned,false);
+});

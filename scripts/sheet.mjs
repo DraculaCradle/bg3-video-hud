@@ -1,5 +1,5 @@
 import { canAct, configure, controls, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber } from "./native.mjs";
-import { abilities, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
+import { abilities, attunementState, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
 
@@ -296,7 +296,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       movedPointer = null;
       if (event.button !== 0 || !event.isPrimary || this.#moving || this.#saving || !canAct(this.document)) return;
       const source = event.target.closest("[data-rpg-movable]");
-      if (!source || event.target.closest(".rpg-quick")) return;
+      if (!source || event.target.closest(".rpg-quick,.rpg-attune")) return;
       clear();
       drag = { source, pointer:event.pointerId, x:event.clientX, y:event.clientY };
     }, true);
@@ -452,6 +452,17 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     }
     if (operation === "open") return openItem(item);
     if (!canAct(actor) || item.isOwner === false) return;
+    if (operation==="attune") {
+      const state = attunementState(item,game.user.isGM);
+      if (!state.attuneType || this.#moving || button.disabled) return;
+      button.disabled = true;
+      try {
+        // 5e derives the actor's slot count and active effects on document update.
+        return await item.update({"system.attuned":!state.attuned});
+      } finally {
+        button.disabled = false;
+      }
+    }
     if (operation==="edit" && this.#unlocked) return openItem(item,true);
     if (operation==="delete" && this.#unlocked && item.canDelete!==false && !item.flags?.dnd5e?.cachedFor) return item.deleteDialog();
     if (operation==="favorite") return toggleFavorite(actor,item);

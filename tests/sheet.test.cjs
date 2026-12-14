@@ -87,6 +87,28 @@ test("PC registration, layout, navigation and window isolation", async t => {
   sheet.document.hiddenItems=new Set([spell.id]);
   rpgItem.call(sheet,event,{dataset:{operation:"use",id:spell.id}});
   assert.equal(calls.length,5);
+  const ring=sheet.document.items.find(i=>i.name==="守护指环");
+  const button={dataset:{id:ring.id,operation:"attune"}};
+  const toggle=()=>rpgItem.call(sheet,event,button);
+  ring.update=async delta=>calls.push(delta);
+  await toggle();
+  Object.assign(ring.system,{attunement:"required",attuned:false,identified:false});
+  await toggle();
+  ring.system.identified=true;
+  ring.isOwner=false;
+  await toggle();
+  ring.isOwner=true;
+  sheet.document.isOwner=false;
+  await toggle();
+  sheet.document.isOwner=true;
+  sheet.document.hiddenItems.add(ring.id);
+  await toggle();
+  sheet.document.hiddenItems.delete(ring.id);
+  ring.system.canAttune=false;
+  await toggle();
+  assert.equal(calls.length,5);
+  delete ring.system.canAttune;
+  delete ring.system.attunement;
   const other = new Sheet("很长的角色名称".repeat(16) + "<img src=x>");
   const executablePath = process.env.CHROMIUM_PATH ||
     (fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
@@ -215,6 +237,12 @@ test("PC registration, layout, navigation and window isolation", async t => {
           item.use=()=>calls.push("use:"+item.id);
           item.deleteDialog=()=>calls.push("confirm:"+item.id);
           item.update=async changes=>{
+            if ("system.attuned" in changes) {
+              item.system.attuned=changes["system.attuned"];
+              actor.system.attributes.attunement.value=actor.items.filter(i=>i.system.attuned).length;
+              calls.push(changes);
+              return sheet.render();
+            }
             if ("system.prepared" in changes) item.system.prepared=changes["system.prepared"];
             calls.push(changes);
           };
@@ -280,6 +308,47 @@ test("PC registration, layout, navigation and window isolation", async t => {
   const headerHeight=()=>page.locator(".rpg-top").evaluate(el=>el.offsetHeight);
   const initialHeight=await headerHeight();
   await snapshot("overview");
+  const attune=id=>page.locator('.rpg-attune[data-id="'+id+'"]');
+  const toggleAttune=async(id,next,keyboard=false)=>{
+    const button=attune(id);
+    assert.equal(await button.getAttribute("aria-pressed"),String(!next));
+    if(keyboard) await button.press("Space");
+    else await button.locator("svg").click();
+    await page.waitForSelector('.rpg-attune[data-id="'+id+'"][aria-pressed="'+next+'"]');
+    assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{"system.attuned":next});
+  };
+  assert.equal(await page.locator(".rpg-attune").count(),5);
+  assert.equal(await page.locator(".rpg-attune[aria-pressed=true]").count(),2);
+  assert.equal(await page.locator(".rpg-attune[aria-pressed=true] svg path:nth-of-type(2)").count(),2);
+  assert.match(await attune("守护指环").getAttribute("title"),/已同调.*解除同调/);
+  assert.match(await attune("幸运石").getAttribute("title"),/可选同调.*未同调/);
+  assert.notEqual(await attune("庇护斗篷").evaluate(n=>getComputedStyle(n).color),await attune("守护指环").evaluate(n=>getComputedStyle(n).color));
+  assert.ok(await page.locator(".rpg-attune").evaluateAll(buttons=>buttons.every(button=>{
+    const rect=button.getBoundingClientRect();
+    const obstacles=button.parentElement.querySelectorAll(".rpg-charges,.rpg-ammo,.rpg-quick");
+    return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) &&
+      [...obstacles].every(el=>{
+        const other=el.getBoundingClientRect();
+        return rect.bottom<=other.top || other.bottom<=rect.top || rect.right<=other.left || other.right<=rect.left;
+      });
+  })));
+  assert.equal(await page.locator("[data-action=rpgLock]").getAttribute("aria-pressed"),"false");
+  await snapshot("attunement");
+  await toggleAttune("草药工具",true);
+  await page.evaluate(()=>sheet.render());
+  assert.equal(await attune("草药工具").getAttribute("aria-pressed"),"true");
+  assert.match(await page.locator(".rpg-attunement").textContent(),/3 \/ 3/);
+  await toggleAttune("庇护斗篷",true);
+  assert.match(await page.locator(".rpg-attunement.over-limit").textContent(),/4 \/ 3 · 超出上限/);
+  await toggleAttune("庇护斗篷",false);
+  assert.equal(await page.locator(".rpg-attunement.over-limit").count(),0);
+  await toggleAttune("守护指环",false,true);
+  await toggleAttune("艾恩石",false);
+  assert.match(await page.locator(".rpg-attunement").textContent(),/1 \/ 3/);
+  await toggleAttune("草药工具",false);
+  await toggleAttune("艾恩石",true);
+  await toggleAttune("守护指环",true);
+  await page.mouse.move(1,1);
   await summary.click();
   assert.ok(await panel.isVisible());
   assert.equal(await headerHeight(),initialHeight);
@@ -371,6 +440,9 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.waitForSelector('[data-bag="次元袋"][aria-pressed="true"]',{timeout:2000});
   assert.deepEqual(await page.locator(".rpg-grid [data-item-id]").evaluateAll(ns=>ns.map(n=>n.dataset.itemId)),["治疗药水"]);
   assert.ok(await page.locator("[data-rpg-movable]").count()>0);
+  assert.equal(await page.locator(".rpg-container-info .rpg-attune").count(),1);
+  await toggleAttune("次元袋",true);
+  await toggleAttune("次元袋",false);
   const scoreStyle=()=>page.locator(".rpg-score").evaluateAll(ns=>ns.map(n=>{
     const s=getComputedStyle(n);
     const {x,y,width,height}=n.getBoundingClientRect();
@@ -789,6 +861,17 @@ test("PC registration, layout, navigation and window isolation", async t => {
     await page.waitForSelector(after,{timeout:2500});
   };
   assert.equal(await page.locator("[data-action=rpgLock]").getAttribute("aria-pressed"),"false");
+  // Pressing on the control must not initiate a transfer. Dragging the tile
+  // instead preserves the same Item and its attuned state across both views.
+  await attune("庇护斗篷").hover();
+  await page.mouse.down();
+  await page.mouse.move(770,385,{steps:5});
+  assert.equal(await page.locator(".rpg-drag-preview").count(),0);
+  await page.mouse.up();
+  await toggleAttune("庇护斗篷",true);
+  await drag("[data-slot=cloak]","[data-page=inventory]",".rpg-grid [data-item-id=庇护斗篷] .rpg-attune[aria-pressed=true]");
+  await drag(".rpg-grid [data-item-id=庇护斗篷]","[data-slot=cloak]","[data-slot=cloak] .rpg-attune[aria-pressed=true]");
+  await toggleAttune("庇护斗篷",false);
   const shieldImg=page.locator('[data-slot=offHand] img');
   await shieldImg.hover();
   await page.mouse.down();
@@ -875,6 +958,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await turn("inventory");
   await page.evaluate(async()=>{sheet.document.isOwner=false;await sheet.render();});
   assert.ok(await page.locator("[data-action=rpgLock]").isDisabled());
+  assert.ok(await attune("守护指环").isDisabled());
+  assert.ok(await attune("草药工具").isDisabled());
   assert.ok(await page.locator("[data-rpg-number=temp]").isDisabled());
   assert.equal(await page.locator(".rpg-coins input:enabled,[data-rpg-number=xp]:enabled,[data-action=rpgInspire]:enabled").count(),0);
   assert.equal(await page.locator("[data-upload]").count(),0);

@@ -267,6 +267,19 @@ function resourceList(system, items, isGM) {
   return {rows,preview:rows.slice(0,2)};
 }
 
+// Use the prepared 5e fields. Identification, magic properties and effects
+// can change eligibility without changing the source item.
+export function attunementState(item, isGM) {
+  const system = item.system;
+  const mode = system.attunement;
+  if (!isPossession(item) || (!isGM && system.identified === false) || system.canAttune === false
+    || (mode !== "required" && mode !== "optional")) return {attuned:false};
+  return {
+    attuneType:mode === "required" ? "需要同调" : "可选同调",
+    attuned:!!system.attuned, attuneOwner:item.isOwner !== false
+  };
+}
+
 function possessions(actor, bag, isGM, items) {
   const worn = [], carried = [], containers = new Map();
   for (const item of items.values()) {
@@ -283,7 +296,7 @@ function possessions(actor, bag, isGM, items) {
       rarity:concealed ? null : data.rarity,
       charges: concealed ? undefined : charges(data),
       ammo: concealed ? undefined : ammunition(item, items, isGM),
-      attuned: !concealed && data.attuned, quantity: data.quantity ?? 1, container: data.container
+      ...attunementState(item,isGM), quantity: data.quantity ?? 1, container: data.container
     };
     if (data.equipped === true) worn.push(view);
     else carried.push(view);
@@ -422,7 +435,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
         proficient: (ability?.save?.prof?.multiplier ?? ability?.proficient ?? 0) >= 1
       };
     }),
-    attunement: a.attunement,
+    attunement: a.attunement, overAttuned:a.attunement?.value > a.attunement?.max,
     senses: [...ranges, senses.special].filter(Boolean).join(" / ") || "—",
     passive: system.skills?.prc?.passive ?? "—",
     resistances: [...resistances, dr?.custom].filter(Boolean).join(" / ") || "—",

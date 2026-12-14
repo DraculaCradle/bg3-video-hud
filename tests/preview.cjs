@@ -36,6 +36,11 @@ function preview(){
   actor.items.find(i=>i.id==="守护指环").system.uses={value:0,max:3};
   actor.items.find(i=>i.id==="草药工具").system.uses={spent:2,max:5};
   actor.items.find(i=>i.id==="艾恩石").system.uses={value:4,max:6};
+  for (const [name,attunement,attuned] of [
+    ["守护指环","required",true],["庇护斗篷","required",false],
+    ["艾恩石","required",true],["幸运石","optional",false],
+    ["草药工具","required",false],["次元袋","optional",false]
+  ]) Object.assign(actor.items.find(i=>i.id===name).system,{attunement,attuned});
   delete actor.system.spells.pact;
   actor.system.traits.size="med";
   actor.system.attributes.hd={value:5,max:7,bySize:{d10:5}};

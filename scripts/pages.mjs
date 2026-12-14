@@ -1,5 +1,5 @@
 import { controls, dasAdapter, effectData, favoriteKey } from "./native.mjs";
-import { abilities, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
+import { abilities, attunementState, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
   ath:"运动", acr:"特技", slt:"巧手", ste:"隐匿", arc:"奥秘", his:"历史", inv:"调查", nat:"自然", rel:"宗教",
@@ -271,6 +271,7 @@ async function containerData(item, isGM) {
   const coins=Object.entries(s.currency ?? {}).filter(([,n])=>n>0).map(([k,n])=>k.toUpperCase()+" "+n);
   return {container:{
     name:!isGM && s.identified === false ? s.unidentified?.name || "未鉴定物品" : item.name,
+    ...(!s.equipped && attunementState(item,isGM)),
     id:item.id, coins:coins.join(" · "),
     weightless:s.properties?.has?.("weightlessContents"),
     capacity:Number.isFinite(max) ? capacity.value+" / "+max+" "+(capacity.units ?? "") : "不限"

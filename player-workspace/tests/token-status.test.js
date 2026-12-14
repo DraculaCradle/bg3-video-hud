@@ -12,7 +12,11 @@ test('status arc stays centred with equal gaps on small, large and rectangular t
         const other = points[n-1-i];
         assert(Math.abs(x + other.x - w) < 1e-6 && Math.abs(y - other.y) < 1e-6);
         assert(diameter > 0 && y < h/2);
-        if (i) assert(Math.hypot(x - points[i-1].x, y - points[i-1].y) > diameter * 1.16);
+        if (i) {
+          const distance = Math.hypot(x - points[i-1].x, y - points[i-1].y);
+          const gap = distance - diameter * (1 + 3 * 0.055);
+          assert(gap >= diameter * 0.09 && gap <= diameter * 0.10);
+        }
         if (das && Math.min(w, h) >= 100) assert(Math.hypot(x-7.8, y-7.8) > diameter/2 + 15);
       });
     }

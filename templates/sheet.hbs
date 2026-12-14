@@ -303,7 +303,7 @@
           {{#each otherSlots}}{{> spellSlots}}{{/each}}
         </div>
         {{#each spellGroups}}
-        <div data-search-group>
+        <div data-search-group data-spell-group="{{key}}">
           <div class="rpg-heading rpg-spell-head">
             <div>{{label}}</div>
             <small>时间</small><small>射程</small><small>目标</small><small>掷骰</small><div class="rpg-pools">{{#each slots}}{{> spellSlots}}{{/each}}</div>
@@ -324,7 +324,7 @@
             </div>
             <div class="rpg-description" hidden>{{#if info}}{{info}}{{else}}暂无说明{{/if}}</div>
           </div>
-          {{else}}<small>尚未学习此环法术</small>{{/each}}
+          {{else}}<small>此栏暂无法术</small>{{/each}}
         </div>
         {{else}}<small>该角色尚未学习法术</small>{{/each}}
       </section>

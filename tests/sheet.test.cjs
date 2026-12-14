@@ -258,6 +258,43 @@ test("PC registration, layout, navigation and window isolation", async t => {
     if (process.env.CAPTURE_DIR) await page.screenshot({path:process.env.CAPTURE_DIR + "/" + id + ".png"});
   };
   await snapshot("inventory");
+  // Check the actual track spacing, including the two rows of drop targets.
+  const gridGeometry=()=>page.locator(".rpg-grid").evaluate(grid=>{
+    const boxes=[...grid.children].filter(n=>!n.hidden).map(n=>n.getBoundingClientRect());
+    return {
+      square:boxes.every(b=>Math.abs(b.width-b.height)<1),
+      xGap:Math.min(...boxes.slice(1).map((b,i)=>(i+1)%8 ? b.left-boxes[i].right : Infinity)),
+      yGap:Math.min(...boxes.slice(8).map((b,i)=>b.top-boxes[i].bottom)),
+      rows:boxes.length/8,scroll:grid.scrollHeight>grid.clientHeight
+    };
+  });
+  const verifyGrid=async(rows,scroll)=>{
+    const g=await gridGeometry();
+    assert.equal(g.rows,rows);
+    assert.equal(g.scroll,scroll);
+    assert.ok(g.square && g.xGap>=3.9 && g.yGap>=3.9,JSON.stringify(g));
+  };
+  await page.evaluate(async()=>{
+    const docs=sheet.document.items;
+    const names=["炼金瓶","羊皮纸","提灯","墨水笔","治疗药水瓶","滚珠轴承","镰刀","文件袋","口粮","墨水","燃油","书籍","净水珠","解毒剂"];
+    names.forEach((name,i)=>docs.push({name,id:"test"+i,uuid:"Actor.pc.Item.test"+i,img:docs[(i+9)%13].img,
+      type:"loot",system:{quantity:i%4===1?10:1,uses:i%3===0?{max:3,value:2}:undefined}}));
+    await sheet.render();
+  });
+  assert.equal(await page.locator(".rpg-grid [data-item-id]").count(),18);
+  await snapshot("inventory-18");
+  await verifyGrid(5,true);
+  await page.locator(".rpg-search input").fill("解毒剂");
+  await verifyGrid(3,false);
+  await page.locator("[data-action=rpgClear]").click();
+  await verifyGrid(5,true);
+  await page.locator(".rpg-grid").evaluate(el=>el.scrollTop=el.scrollHeight);
+  assert.ok(await page.locator(".rpg-grid > div:last-child").evaluate(el=>
+    el.getBoundingClientRect().bottom<=el.parentNode.getBoundingClientRect().bottom+1));
+  await page.evaluate(async()=>{
+    sheet.document.items.splice(-14);
+    await sheet.render();
+  });
   sheet.document.system.attributes.movement.speeds = {walk:30, fly:60, swim:20, climb:0};
   sheet.document.items.push({id:"strike",type:"weapon",name:"徒手打击",system:{identifier:"unarmed-strike"}});
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await sheet._prepareContext()));
@@ -473,13 +510,59 @@ test("PC registration, layout, navigation and window isolation", async t => {
     if(id==="spells"){
       await page.locator('[data-action=rpgLock]').click();
       await page.waitForSelector('[data-action=rpgLock][aria-pressed=false]');
+      // Simulate a multiclass character with three pact slots, independent of the two regular levels.
+      await page.evaluate(async()=>{
+        const actor=sheet.document;
+        actor.classes.warlock={name:"邪术师",system:{levels:11}};
+        actor.system.spells.pact={level:5,max:3,value:2};
+        const {details,attributes}=actor.system;
+        window.originalXP=details.xp;
+        window.originalHD=attributes.hd;
+        details.xp={min:265000,value:285000,max:305000,pct:50};
+        attributes.hd={value:16,max:18,bySize:{d8:11,d10:5}};
+        for (const [id,name,level,type,range] of [
+          ["counter","法术反制 Counterspell",3,"reaction","60 ft"],
+          ["step","迷踪步 Misty Step",2,"bonus","自身"],
+          ["hex","脆弱诅咒 Hex",1,"bonus","90 ft"]
+        ]) {
+          actor.items.push({id,name,uuid:"Actor.pc.Item."+id,type:"spell",img:actor.items[level+5].img,
+            system:{level,method:"pact",canPrepare:true,prepared:1,activation:{type},duration:{concentration:id==="hex"}},
+            labels:{classes:["邪术师"],range,target:id==="step"?"自身":"1 生物"},
+            use:()=>calls.push("cast:"+id),update:patch=>calls.push(patch)});
+        }
+        await sheet.render();
+      });
       await snapshot("spellbook");
       assert.ok(await page.locator(".rpg-prepare svg circle").count()>0);
       assert.ok(await page.locator(".rpg-spell [data-operation=favorite] svg").count()>0);
       assert.ok(await page.locator(".rpg-operations").evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)));
       assert.ok(await page.locator(".rpg-spell img").evaluateAll(images=>images.every(i=>i.naturalWidth>0)));
       assert.equal(await page.locator("[data-pool=spell1] i.filled").count(),3);
-      assert.equal(await page.locator("[data-pool=pact] i").count(),2);
+      const pact=page.locator("[data-spell-group=pact]");
+      assert.equal(await pact.locator(".rpg-spell-head>div").first().textContent(),"契约魔法 — 5 环");
+      assert.deepEqual(await pact.locator(".rpg-primary b").allTextContents(),["脆弱诅咒 Hex","迷踪步 Misty Step","法术反制 Counterspell"]);
+      assert.equal(await page.locator("[data-spell-group=spell5]").count(),0);
+      assert.equal(await page.locator("[data-pool=pact]").count(),1);
+      assert.equal(await pact.locator("[data-pool=pact] i").count(),3);
+      assert.equal(await pact.locator("[data-pool=pact] .filled").count(),2);
+      await page.locator(".rpg-search input").fill("迷 步");
+      assert.equal(await page.locator("[data-spell-group]:visible").count(),1);
+      await click("[data-spell-group=pact] [data-id=step][data-operation=use] b");
+      assert.equal(await page.evaluate(()=>calls.at(-1)),"cast:step");
+      await click("[data-action=rpgClear]");
+      await page.evaluate(async()=>{sheet.document.system.spells.pact.value=0;await sheet.render()});
+      assert.equal(await pact.locator("[data-pool=pact] .filled").count(),0);
+      assert.equal(await page.locator("[data-pool=spell2] .filled").count(),2);
+      await page.evaluate(async()=>{
+        const actor=sheet.document;
+        actor.system.details.xp=window.originalXP;
+        actor.system.attributes.hd=window.originalHD;
+        delete actor.classes.warlock;
+        delete actor.system.spells.pact;
+        actor.items.splice(-3);
+        await sheet.render();
+      });
+      assert.equal(await pact.count(),0);
       assert.equal(await page.locator(".rpg-operations [data-operation=use]").count(),0);
       await click('[data-operation="use"][data-id="祝福术"] img');
       await click('[data-operation="use"][data-id="祝福术"] b');
@@ -748,6 +831,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
     ];
   });
   assert.deepEqual(layout,[true,true,112,95,true,true,true,true]);
+  await verifyGrid(14,true);
   packed.limited=true;
   const restricted=render(await other._prepareContext());
   assert.ok(!restricted.includes("晨曦战盔")&&!restricted.includes("rpgRoll"));

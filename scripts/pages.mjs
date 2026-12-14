@@ -85,27 +85,43 @@ function spellbook(actor, items, config, das) {
     dc:a.spellcasting ? a.spell?.dc ?? stats[a.spellcasting]?.dc ?? "—" : "—",
     attack:a.spellcasting ? signed(a.spell?.attack ?? stats[a.spellcasting]?.attack?.value) : "—"
   });
-  const slots=[];
+  // A pact slot's level is its casting level, not a key shared with regular slots.
+  const pactLevel=Number(spells.pact?.level ?? 0);
+  const pactLabel=pactLevel>0 ? "契约魔法 — "+pactLevel+" 环" : "契约魔法";
+  const groups=new Map();
+  function section(key,level) {
+    if (!groups.has(key)) groups.set(key,{
+      key,level,
+      label:key==="pact" ? pactLabel : level ? level+" 环" : "戏法",
+      order:key==="pact" ? 0.5 : level,
+      slots:[],spells:[]
+    });
+    return groups.get(key);
+  }
+  const slots=[],otherSlots=[];
   for (const [key,slot] of Object.entries(spells)) {
     if (!slot || key === "spell0") continue;
     const max=slot.override ?? slot.max ?? 0;
     if (!(max > 0 || slot.value > 0)) continue;
     const level = /^spell([1-9])$/.exec(key)?.[1];
-    const label = level ? level+"环" : key === "pact" ? "契约 " + (slot.level ?? "") + "环"
+    const label = level ? level+"环" : key === "pact" ? pactLabel
       : config.spellcasting?.[key]?.label ?? key;
     const value=slot.value ?? 0;
     const pips=Array.from({length:Math.min(12,Math.max(max,value))},(_,i)=>({filled:i<value}));
-    slots.push({label, key, pips, overflow:Math.max(max,value)>pips.length, level:Number(level ?? slot.level ?? 0), prefix:level ? "" : key==="pact" ? "契约" : label,
-      order:Number(level ?? 10), max, value});
+    const pool={label,key,pips,overflow:Math.max(max,value)>pips.length,level:Number(level ?? slot.level ?? 0),
+      prefix:level || key==="pact" ? "" : label, order:Number(level ?? 10),max,value};
+    slots.push(pool);
+    if (key==="pact") section(key,pactLevel).slots.push(pool);
+    else if (pool.level>0) section("spell"+pool.level,pool.level).slots.push(pool);
+    else otherSlots.push(pool);
   }
-  const groups = new Map();
-  for (const slot of slots) if (slot.level>0) groups.set(slot.level,[]);
   for (const item of items.values()) {
     if (item.type !== "spell") continue;
     const s=item.system;
     if (item.flags?.dnd5e?.cachedFor && !s.linkedActivity?.displayInSpellbook) continue;
     const level=Number(s.level ?? 0);
-    if (!groups.has(level)) groups.set(level,[]);
+    const pact=level>0 && !item.flags?.dnd5e?.cachedFor && (s.method || s.preparation?.mode)==="pact";
+    const group=pact ? section("pact",pactLevel) : section("spell"+level,level);
     const labels = item.labels ?? {};
     const prep = !level ? "戏法" : s.prepared===2 ? "始终准备" : canPrepare(item) ? s.prepared ? "已准备" : "未准备"
       : item.flags?.dnd5e?.cachedFor ? "关联法术" : item.hasRecharge ? "充能" : "无需准备";
@@ -117,21 +133,18 @@ function spellbook(actor, items, config, das) {
     const target=labels.target || acts[0]?.labels?.target || config.individualTargetTypes?.[s.target?.affects?.type]?.label;
     const concentration = s.properties?.has?.("concentration") || s.duration?.concentration;
     const tools=controls(actor,item,das);
-    groups.get(level).push({
-      ...tools,id:item.id, name:item.name, prep, roll, concentration,
+    group.spells.push({
+      ...tools,level,id:item.id, name:item.name, prep, roll, concentration,
       time:labels.activation || activations[s.activation?.type] || "—", range:labels.range || "—",target:target || "—",
       canPrepare:canPrepare(item), prepared:!!s.prepared,
       directUse:tools.owner && item.canUse !== false && typeof item.use === "function",
-      info:join([concentration && "专注",Array.isArray(labels.classes) ? labels.classes.join("/") : labels.classes,
+      info:join([pact && level+" 环",concentration && "专注",Array.isArray(labels.classes) ? labels.classes.join("/") : labels.classes,
         labels.components?.vsm,labels.duration,s.properties?.has?.("ritual") && "仪式",uses(s)])
     });
   }
-  return {
-    casters, otherSlots:slots.filter(s=>!s.level), spellSlots:slots.sort((a,b)=>a.order-b.order),
-    spellGroups:Array.from(groups,([level,list])=>({
-      level, slots:slots.filter(s=>s.level===level), label:level ? level+" 环" : "戏法", spells:list.sort(byName)
-    })).sort((a,b)=>a.level-b.level)
-  };
+  const spellGroups=Array.from(groups.values()).sort((a,b)=>a.order-b.order);
+  for (const group of spellGroups) group.spells.sort((a,b)=>a.level-b.level || byName(a,b));
+  return {casters,otherSlots,spellSlots:slots.sort((a,b)=>a.order-b.order),spellGroups};
 }
 
 export async function enrich(value, document, owner) {

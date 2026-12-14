@@ -29,10 +29,10 @@ test("spell levels, names within a level, preparation states and pact slots",asy
     actor.items.push(spell);
   }
   const {casters,spellSlots,spellGroups}=await read(actor,"spells");
-  assert.deepEqual(spellGroups.map(g=>g.level),[0,1,2,3,9]);
-  assert.deepEqual(spellGroups[3].spells.map(r=>r.name),["Alpha","Zeta"]);
-  assert.equal(spellGroups[2].spells[0].canPrepare,false);
-  assert.equal(spellGroups[2].spells[0].prep,"始终准备");
+  assert.deepEqual(spellGroups.map(g=>g.key),["spell0","pact","spell1","spell2","spell3","spell9"]);
+  assert.deepEqual(spellGroups[4].spells.map(r=>r.name),["Alpha","Zeta"]);
+  assert.equal(spellGroups[3].spells[0].canPrepare,false);
+  assert.equal(spellGroups[3].spells[0].prep,"始终准备");
   assert.deepEqual(spellSlots.map(s=>s.value),[3,2,1]);
   assert.equal(casters[0].attack,"+7");
   assert.equal(casters[0].dc,15);
@@ -76,4 +76,51 @@ test("common actions only appear in combat, while sourced and similarly named fe
   assert.equal((await read(actor,"actions")).actions.length,actor.items.length);
   const {featureGroups}=await read(actor,"features");
   assert.deepEqual(featureGroups.flatMap(g=>g.rows.map(r=>r.name)),["职业能力","灵巧冲刺"]);
+});
+
+test("pact magic combines base levels under its own casting level and keeps multiclass pools independent",async()=>{
+  const actor=adventurer();
+  const add=(name,level,method)=>{
+    const spell=item(name,"spell");
+    Object.assign(spell.system,{level,method,prepared:1,canPrepare:true});
+    actor.items.push(spell);
+    return spell;
+  };
+  actor.system.spells.pact={level:5,max:3,value:2};
+  actor.system.spells.spell5={max:2,value:1};
+  add("高环契约",5,"pact");
+  add("低环契约",1,"pact");
+  add("普通五环",5,"spell");
+  add("契约戏法",0,"pact");
+  const linked=add("关联物品",2,"pact");
+  linked.flags={dnd5e:{cachedFor:"item"}};
+  linked.system.linkedActivity={displayInSpellbook:true};
+  const {spellGroups}=await read(actor,"spells");
+  const pact=spellGroups.find(g=>g.key==="pact");
+  assert.equal(pact.label,"契约魔法 — 5 环");
+  assert.deepEqual(pact.spells.map(s=>s.name),["低环契约","高环契约"]);
+  assert.equal(pact.spells[0].canPrepare,true);
+  assert.match(pact.spells[0].info,/1 环/);
+  assert.deepEqual(pact.slots.map(s=>[s.key,s.value,s.max]),[["pact",2,3]]);
+  assert.ok(spellGroups[0].spells.some(s=>s.name==="契约戏法"));
+  const regular=spellGroups.find(g=>g.key==="spell5");
+  assert.deepEqual(regular.slots.map(s=>s.key),["spell5"]);
+  assert.deepEqual(regular.spells.map(s=>s.name),["普通五环"]);
+  assert.equal(spellGroups.flatMap(g=>g.spells).length,actor.items.filter(i=>i.type==="spell").length);
+});
+
+test("pact-only spellbooks avoid phantom standard levels and missing or spent slots never hide spells",async()=>{
+  const actor=adventurer();
+  actor.system.spells={pact:{level:5,value:0,max:3}};
+  for (const spell of actor.items.filter(i=>i.type==="spell")) spell.system.method="pact";
+  const view=async()=>(await read(actor,"spells")).spellGroups;
+  const groups=await view();
+  assert.deepEqual(groups.map(g=>g.key),["spell0","pact"]);
+  assert.equal(groups[1].slots[0].pips.length,3);
+  assert.ok(groups[1].slots[0].pips.every(p=>!p.filled));
+  delete actor.system.spells.pact;
+  assert.equal((await view())[1].label,"契约魔法");
+  assert.equal((await view())[1].spells.length,4);
+  for (const spell of actor.items.filter(i=>i.type==="spell")) spell.system.method="spell";
+  assert.deepEqual((await view()).map(g=>g.key),["spell0","spell1","spell2"]);
 });

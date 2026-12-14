@@ -36,6 +36,7 @@ function preview(){
   actor.items.find(i=>i.id==="守护指环").system.uses={value:0,max:3};
   actor.items.find(i=>i.id==="草药工具").system.uses={spent:2,max:5};
   actor.items.find(i=>i.id==="艾恩石").system.uses={value:4,max:6};
+  delete actor.system.spells.pact;
   actor.system.traits.size="med";
   actor.system.attributes.hd={value:5,max:7,bySize:{d10:5}};
   actor.system.attributes.encumbrance={value:89.5,max:150,thresholds:{encumbered:50,heavilyEncumbered:100}};

@@ -220,11 +220,45 @@ function loadData(system, config) {
 
 export const currencyCodes = ["pp","gp","ep","sp","cp"];
 
-export function charges(data) {
-  const u = data?.uses;
+function remaining(u) {
   if (!(u?.max > 0) || !Number.isFinite(Number(u.max))) return;
   const value = u.value ?? Math.max(0, u.max - (u.spent ?? 0));
-  return value + "/" + u.max;
+  if (Number.isFinite(Number(value))) return {value:Number(value),max:Number(u.max)};
+}
+
+export function charges(data) {
+  const pool = remaining(data?.uses);
+  if (pool) return pool.value + "/" + pool.max;
+}
+
+// Display the pools themselves, never each activity that consumes a shared pool.
+function resourceList(system, items, isGM) {
+  const rows = [], gear = [];
+  function add(name, pool, source, id, list = rows) {
+    if (!pool || !name) return;
+    const {value,max} = pool;
+    const pips = Number.isInteger(max) && max <= 8 && Number.isInteger(value) && value <= max
+      ? Array.from({length:max}, (_,i)=>i<value) : [];
+    list.push({name,source,id,value,max,pips});
+  }
+  for (const key of ["primary","secondary","tertiary"]) {
+    const resource = system.resources?.[key];
+    if (resource?.label?.trim()) add(resource.label,remaining(resource),"角色资源");
+  }
+  const kinds = {feat:"特性",spell:"法术",class:"职业",subclass:"子职业"};
+  for (const item of items.values()) {
+    const s = item.system;
+    if ((!isGM && s.identified === false) || item.flags?.dnd5e?.cachedFor) continue;
+    const name = displayName(item,isGM);
+    const list = isPossession(item) ? gear : rows;
+    add(name,remaining(s.uses),kinds[item.type] ?? "物品",item.id,list);
+    for (const activity of Array.from(s.activities ?? [])) {
+      if (activity.isHidden) continue;
+      add(activity.name || name,remaining(activity.uses),name,item.id,list);
+    }
+  }
+  rows.push(...gear);
+  return {rows,preview:rows.slice(0,2)};
 }
 
 function possessions(actor, bag, isGM, items) {
@@ -275,23 +309,27 @@ function distance(n, units) {
 }
 const speedLabels = { walk: "步行", fly: "飞行", swim: "游泳", climb: "攀爬", burrow: "掘穴" };
 
-function movementStats({ speeds = {}, units, hover }, types = {}) {
+function movementStats(movement, types = {}) {
+  const { speeds, units, hover } = movement;
   const keys = new Set([...Object.keys(speedLabels), ...Object.keys(types)]);
-  const modes = [];
+  const breakdown = [];
   for (const key of keys) {
     if (types[key]?.hidden || key === "jump") continue;
-    const speed = speeds[key];
-    if (!Number.isFinite(speed) || (key !== "walk" && speed <= 0)) continue;
+    // Only consult legacy fields on actors without the prepared 6.1 speeds map.
+    const raw = (speeds ?? movement)[key];
+    const speed = typeof raw === "string" && raw.trim() ? Number(raw) : raw;
+    const known = Number.isFinite(speed);
+    const active = known && (key === "walk" || speed > 0);
     const label = key === "fly" && hover ? "飞行·悬浮" : speedLabels[key] ?? types[key]?.label ?? key;
-    modes.push({ mode: key, label, value: distance(speed, units) });
+    breakdown.push({mode:key,label,active,value:known ? distance(speed,units) : "—"});
   }
-  if (!modes.length) return [{ label: "移速", value: "—" }];
-  const detail = modes.map(m => m.label + " " + m.value).join(" · ");
-  if (modes.length === 1 && modes[0].mode === "walk") modes[0].label = "移速";
-  // Keep the standard five modes visible even if another module registers more.
-  const visible = modes.slice(0, 5);
+  const modes = breakdown.filter(m=>m.active);
+  const detail = breakdown.map(m => m.label + " " + m.value).join(" · ");
+  const visible = modes.slice(0,5).map(m=>({...m,detail}));
+  if (!visible.length) visible.push({label:"移速",value:"—",mode:"unknown",detail});
+  if (visible.length === 1 && visible[0].mode === "walk") visible[0].label = "移速";
   if (modes.length > 5) visible[4].label += " +" + (modes.length - 5);
-  return visible.map(m => ({ ...m, detail }));
+  return {visible,breakdown};
 }
 
 function percentage(value, max) {
@@ -312,6 +350,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
   const system = actor.system ?? {};
   const { attributes: a = {}, details = {} } = system;
   const { hp = {}, movement = {}, senses = {} } = a;
+  const speeds = movementStats(movement,config.movementTypes);
   const max = hp.effectiveMax ?? hp.max;
   const classes = Object.values(actor.classes ?? {}).sort((a,b) => b.system.levels - a.system.levels);
   const summary = [details.race?.name,
@@ -360,10 +399,12 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     inspiration: a.inspiration, exhaustion: system.conditions?.exhaustion ?? 0,
     hp: { value: hp.value ?? "—", max: max ?? "—", temp: hp.temp ?? 0, pct: percentage(hp.value, max) },
     death: { success: dots(a.death?.success), failure: dots(a.death?.failure) },
+    resources:resourceList(system,items,isGM),
+    speedDetail:speeds.breakdown,
     effects, stats: [
-      {label:"护甲 AC", ac:true, value:a.ac?.value ?? "—"},
+      {label:"AC", ac:true, value:a.ac?.value ?? "—"},
       {label:"先攻", value:signed(a.init?.total), roll:"initiative"},
-      ...movementStats(movement, config.movementTypes),
+      ...speeds.visible,
       {label:"熟练", value:signed(a.prof)}
     ],
     abilities: Object.entries(abilities).map(([key, label]) => {

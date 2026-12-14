@@ -139,3 +139,40 @@ test("Akra: mace and real shield take hands, crossbow shows its own ammunition, 
   bow.system.equipped=false;
   assert.equal(view(actor).cells[0].ammo.label,"无匹配弹药");
 });
+
+test("movement reads final values including zero and never grants a speed from an item description",()=>{
+  const actor=sample(),m=actor.system.attributes.movement;
+  Object.assign(m,{fly:30,swim:30,speeds:{walk:"30",fly:0,swim:0}});
+  actor.items[0].system.description={value:"飞行 30 尺，游泳 30 尺"};
+  assert.deepEqual(view(actor).stats.filter(s=>s.mode).map(s=>s.mode),["walk"]);
+  assert.deepEqual(view(actor).speedDetail.slice(1,3).map(s=>s.value),["0 ft","0 ft"]);
+  m.speeds={walk:30,fly:"30",swim:30};
+  assert.deepEqual(view(actor).stats.filter(s=>s.mode).map(s=>s.mode),["walk","fly","swim"]);
+  delete m.speeds;
+  assert.deepEqual(view(actor).stats.filter(s=>s.mode).map(s=>s.mode),["fly","swim"]);
+});
+
+test("resource list uses visible native pools, including depleted resources and independent activities",()=>{
+  const actor=sample();
+  assert.equal(view(actor).resources.rows.length,0);
+  actor.system.resources={primary:{label:"气",value:0,max:18},secondary:{label:"",max:5},tertiary:{label:"灵感",value:1,max:2}};
+  const feat=actor.items.find(i=>i.type==="feat");
+  feat.system.uses={spent:2,max:"4"};
+  feat.system.activities=[{name:"共用次数",consumption:{targets:[{type:"itemUses"}]}},
+    {name:"独立能力",uses:{max:2,value:0}},{name:"隐藏能力",isHidden:true,uses:{max:2}}];
+  for (const i of actor.items.slice(0,3)) i.system.uses={max:1};
+  actor.items[0].isHidden=true;
+  actor.items[1].system.identified=false;
+  actor.items[2].flags={dnd5e:{cachedFor:"other"}};
+  actor.items.find(i=>i.type==="spell").system.uses={max:1,spent:1};
+  const before=structuredClone(actor);
+  const {rows,preview}=view(actor).resources;
+  assert.deepEqual(rows.map(r=>[r.name,r.value,r.max]),[
+    ["气",0,18],["灵感",1,2],["祝福术",0,1],["神圣感知",2,4],["独立能力",0,2]
+  ]);
+  assert.deepEqual(preview,rows.slice(0,2));
+  assert.deepEqual(rows[0].pips,[]);
+  assert.deepEqual(rows[3].pips,[true,true,false,false]);
+  assert.equal(rows[4].id,feat.id);
+  assert.deepEqual(actor,before);
+});

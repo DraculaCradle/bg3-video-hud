@@ -109,9 +109,17 @@
           <div class="rpg-stat" {{#if ac}}data-attribution="attributes.ac" data-attribution-caption="AC"
             data-tooltip-class="property-attribution" data-tooltip-direction="DOWN" tabindex="0"
             data-tooltip-html="{{#if @root.acTooltip}}{{@root.acTooltip}}{{else}}&lt;section class=&quot;loading&quot; data-uuid=&quot;{{@root.actorUuid}}&quot;&gt;…&lt;/section&gt;{{/if}}"{{/if}}
-            {{#if mode}}data-speed="{{mode}}" title="{{detail}}"{{/if}}>{{label}}<b>{{value}}</b></div>
+            {{#if mode}}data-speed="{{mode}}" tabindex="0" aria-label="移动速度 · {{detail}}"{{/if}}>{{#if ac}}<svg class="rpg-shield" viewBox="0 0 56 60" aria-hidden="true">
+              <path d="M28 2Q40 7 53 7L52 27Q51 45 28 58Q5 45 4 27L3 7Q16 7 28 2Z" fill="#261d11" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M28 6Q39 10 49 10L48 27Q47 43 28 54Q9 43 8 27L7 10Q17 10 28 6Z" fill="#17130f" stroke="#87683d"/>
+              <path d="M28 7V53Q47 42 47 27L48 11Q39 11 28 7Z" fill="#dec083" opacity=".07"/>
+            </svg>{{/if}}{{label}}<b>{{value}}</b></div>
         {{/if}}
       {{/each}}
+      <div class="rpg-speed-detail" aria-hidden="true">
+        <strong>当前移动速度</strong>
+        {{#each speedDetail}}<div class="{{#unless active}}inactive{{/unless}}"><span>{{label}}</span><b>{{value}}</b></div>{{/each}}
+      </div>
     </div>
     <div class="rpg-status">
       <button type="button" data-action="rpgRoll" class="rpg-rest" data-roll="concentration" title="专注豁免 {{concentration}}" aria-label="专注豁免 {{concentration}}" {{#unless canAct}}disabled{{/unless}}>
@@ -129,6 +137,29 @@
         <button type="button" class="rpg-rest" data-action="rpgRest" data-rest="long" title="长休" aria-label="长休">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="m8 3 2-1 2 3 2-3 2 1-2.7 4L23 21H1L10.7 7ZM12 12l-4.8 7h9.6Z"/></svg>
         </button>
+      {{/if}}
+      {{#if resources.rows.length}}
+      <details class="rpg-resources">
+        <summary title="查看全部消耗资源">
+          <svg width="15" height="16" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 1 17 10 9 19 1 10Z"/><path d="M9 5 12 10 9 15 6 10Z" fill="currentColor"/></svg>
+          消耗资源 <b>{{resources.rows.length}}</b>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 3 5 7 9 3"/></svg>
+          {{#unless unlocked}}{{#each resources.preview}}
+            <span title="{{name}} · {{value}} / {{max}}"><span>{{name}}</span><b>{{value}}/{{max}}</b></span>
+          {{/each}}{{/unless}}
+        </summary>
+        <div class="rpg-resource-panel" role="region" aria-label="消耗资源" tabindex="0">
+          {{#each resources.rows}}
+            <div class="rpg-resource-row">
+              {{#if id}}<button type="button" data-action="rpgItem" data-id="{{id}}" data-operation="open" title="查看{{source}} · {{name}}">{{name}}</button>
+              {{else}}<span title="{{name}}">{{name}}</span>{{/if}}
+              <small title="{{source}}">{{source}}</small>
+              <span class="rpg-resource-pips" aria-hidden="true">{{#each pips}}<i {{#if this}}class="filled"{{/if}}></i>{{/each}}</span>
+              <b>{{value}} / {{max}}</b>
+            </div>
+          {{/each}}
+        </div>
+      </details>
       {{/if}}
       {{#if exhaustion}}<b>力竭　{{exhaustion}}</b>{{/if}}
       {{#if unlocked}}

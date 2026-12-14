@@ -258,6 +258,60 @@ test("PC registration, layout, navigation and window isolation", async t => {
     if (process.env.CAPTURE_DIR) await page.screenshot({path:process.env.CAPTURE_DIR + "/" + id + ".png"});
   };
   await snapshot("inventory");
+  assert.equal(await page.locator(".rpg-resources").count(),0);
+  await page.evaluate(async()=>{
+    sheet.document.system.resources={primary:{label:"圣疗",max:35,value:18}};
+    sheet.document.items.find(i=>i.id==="祝福术").system.uses={max:1,value:1};
+    sheet.document.system.attributes.movement.speeds={walk:30,swim:0,fly:0,climb:0,burrow:0};
+    await sheet.render();
+  });
+  assert.equal(await page.locator(".rpg-shield").count(),1);
+  assert.equal((await page.locator("[data-attribution]").textContent()).trim(),"AC20");
+  await page.locator("[data-speed=walk]").hover();
+  assert.ok(await page.locator(".rpg-speed-detail").isVisible());
+  assert.match(await page.locator(".rpg-speed-detail").textContent(),/飞行0 ft.*游泳0 ft/s);
+  await snapshot("speed-detail");
+  await page.evaluate(async()=>{
+    Object.assign(sheet.document.system.attributes.movement.speeds,{fly:30,swim:30});
+    await sheet.render();
+  });
+  await page.mouse.move(1,1);
+  const summary=page.locator(".rpg-resources summary"),panel=page.locator(".rpg-resource-panel");
+  const headerHeight=()=>page.locator(".rpg-top").evaluate(el=>el.offsetHeight);
+  const initialHeight=await headerHeight();
+  await snapshot("overview");
+  await summary.click();
+  assert.ok(await panel.isVisible());
+  assert.equal(await headerHeight(),initialHeight);
+  assert.equal(await panel.locator(".rpg-resource-row").count(),6);
+  assert.equal(await panel.locator(".rpg-resource-pips i.filled").count(),11);
+  assert.equal(await panel.locator(".rpg-resource-row b").first().textContent(),"18 / 35");
+  await snapshot("resources");
+  await panel.locator("[data-id=神圣感知]").click();
+  assert.equal(await page.evaluate(()=>calls.pop()),"open:神圣感知");
+  await page.keyboard.press("Escape");
+  assert.ok(!await panel.isVisible());
+  await page.keyboard.press("Enter");
+  assert.ok(await panel.isVisible());
+  await page.locator(".rpg-level").click();
+  assert.ok(!await panel.isVisible());
+  await page.evaluate(async()=>{
+    delete sheet.document.system.resources;
+    delete sheet.document.items.find(i=>i.id==="祝福术").system.uses;
+    sheet.document.system.attributes.movement.speeds={walk:30};
+    await sheet.render();
+  });
+  assert.equal(await panel.locator(".rpg-resource-row").count(),4);
+  await page.evaluate(async()=>{
+    sheet.document.items.find(i=>i.id==="神圣感知").system.uses.value=0;
+    await sheet.render();
+  });
+  assert.match(await summary.textContent(),/神圣感知0\/4/);
+  await page.evaluate(async()=>{
+    sheet.document.items.find(i=>i.id==="神圣感知").system.uses.value=4;
+    await sheet.render();
+  });
+  assert.match(await summary.textContent(),/神圣感知4\/4/);
   // Check the actual track spacing, including the two rows of drop targets.
   const gridGeometry=()=>page.locator(".rpg-grid").evaluate(grid=>{
     const boxes=[...grid.children].filter(n=>!n.hidden).map(n=>n.getBoundingClientRect());
@@ -278,11 +332,16 @@ test("PC registration, layout, navigation and window isolation", async t => {
     const docs=sheet.document.items;
     const names=["炼金瓶","羊皮纸","提灯","墨水笔","治疗药水瓶","滚珠轴承","镰刀","文件袋","口粮","墨水","燃油","书籍","净水珠","解毒剂"];
     names.forEach((name,i)=>docs.push({name,id:"test"+i,uuid:"Actor.pc.Item.test"+i,img:docs[(i+9)%13].img,
-      type:"loot",system:{quantity:i%4===1?10:1,uses:i%3===0?{max:3,value:2}:undefined}}));
+      type:"loot",system:{quantity:i%4===1?10:1,uses:i%2===0?{max:3,value:2}:undefined}}));
     await sheet.render();
   });
   assert.equal(await page.locator(".rpg-grid [data-item-id]").count(),18);
   await snapshot("inventory-18");
+  await summary.click();
+  assert.ok(await panel.evaluate(n=>n.scrollHeight>n.clientHeight));
+  await panel.locator(".rpg-resource-row").last().scrollIntoViewIfNeeded();
+  assert.ok(await panel.evaluate(n=>n.lastElementChild.getBoundingClientRect().bottom<=n.getBoundingClientRect().bottom+1));
+  await summary.click();
   await verifyGrid(5,true);
   await page.locator(".rpg-search input").fill("解毒剂");
   await verifyGrid(3,false);
@@ -299,7 +358,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   sheet.document.items.push({id:"strike",type:"weapon",name:"徒手打击",system:{identifier:"unarmed-strike"}});
   await page.locator(".rpg-sheet .window-content").evaluate((el,html)=>el.innerHTML=html,render(await sheet._prepareContext()));
   assert.deepEqual(await page.locator("[data-speed]").allTextContents(),["步行30 ft","飞行60 ft","游泳20 ft"]);
-  assert.equal(await page.locator('[data-speed="swim"]').getAttribute("title"),"步行 30 ft · 飞行 60 ft · 游泳 20 ft");
+  assert.match(await page.locator('[data-speed="swim"]').getAttribute("aria-label"),/步行 30 ft · 飞行 60 ft · 游泳 20 ft/);
   assert.equal(await page.locator('[data-item-id="strike"]').count(),0);
   await page.evaluate(()=>sheet._onRender());
   await snapshot("speeds");

@@ -185,7 +185,19 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    root.addEventListener("pointerdown", event=>{
+      const menu = root.querySelector(".rpg-resources[open]");
+      if (menu && !menu.contains(event.target)) menu.open = false;
+    },true);
     root.addEventListener("keydown", event=>{
+      const menu = event.key==="Escape" && root.querySelector(".rpg-resources[open]");
+      if (menu) {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.open = false;
+        menu.querySelector("summary").focus();
+        return;
+      }
       const input = event.target;
       if (!input.matches("input[data-rpg-number]") || !["Enter","Escape"].includes(event.key)) return;
       event.preventDefault();

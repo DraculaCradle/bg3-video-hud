@@ -323,16 +323,22 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.match(await attune("守护指环").getAttribute("title"),/已同调.*解除同调/);
   assert.match(await attune("幸运石").getAttribute("title"),/可选同调.*未同调/);
   assert.notEqual(await attune("庇护斗篷").evaluate(n=>getComputedStyle(n).color),await attune("守护指环").evaluate(n=>getComputedStyle(n).color));
-  assert.ok(await page.locator(".rpg-attune").evaluateAll(buttons=>buttons.every(button=>{
+  const checkAttunePosition=async()=>assert.ok(await page.locator("[data-item-id]>.rpg-attune").evaluateAll(buttons=>buttons.every(button=>{
     const rect=button.getBoundingClientRect();
-    const obstacles=button.parentElement.querySelectorAll(".rpg-charges,.rpg-ammo,.rpg-quick");
-    return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) &&
+    const tile=button.parentElement;
+    const right=tile.getBoundingClientRect().right-rect.right;
+    const name=tile.querySelector(":scope>b,:scope>.rpg-item-name");
+    const gap=name.getBoundingClientRect().top+parseFloat(getComputedStyle(name).paddingTop)-rect.bottom;
+    const obstacles=tile.querySelectorAll(".rpg-charges,.rpg-ammo,.rpg-quick");
+    return right>=1 && right<=3.1 && gap>=-0.1 && gap<=1.1 &&
+      button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) &&
       [...obstacles].every(el=>{
         const other=el.getBoundingClientRect();
         return rect.bottom<=other.top || other.bottom<=rect.top || rect.right<=other.left || other.right<=rect.left;
       });
   })));
   assert.equal(await page.locator("[data-action=rpgLock]").getAttribute("aria-pressed"),"false");
+  await checkAttunePosition();
   await snapshot("attunement");
   await toggleAttune("草药工具",true);
   await page.evaluate(()=>sheet.render());
@@ -796,7 +802,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
         +(bonus?row("add",5,"护盾术"):"")+row("",bonus?23:18,"总计")+'</table>';
     };
     const bow='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#281815"/><path d="M6 7Q6 42 41 42ZM7 41 39 9" fill="none" stroke="#edce90" stroke-width="2"/><path d="M6 7Q6 42 41 42" fill="none" stroke="#cb8136" stroke-width="4"/></svg>');
-    docs.push({id:"bow",img:bow,name:"轻弩",type:"weapon",system:{type:{value:"simpleR"},equipped:true,ammunition:{type:"crossbowBolt"}}},
+    docs.push({id:"bow",img:bow,name:"轻弩",type:"weapon",system:{type:{value:"simpleR"},equipped:true,attunement:"required",ammunition:{type:"crossbowBolt"}}},
       {id:"bolts",img,name:"弩矢",type:"consumable",system:{type:{value:"ammo",subtype:"crossbowBolt"},quantity:20}});
     await sheet.render();
   });
@@ -826,6 +832,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   const counter=page.locator("[data-slot=ranged] .rpg-ammo");
   assert.equal((await counter.textContent()).trim(),"60");
   assert.equal(await counter.getAttribute("title"),"匹配弹药总量 60\n弩矢 × 20\n备用弩矢 × 40");
+  await checkAttunePosition();
   await snapshot("ammo-total");
   await page.evaluate(async()=>{
     sheet.document.items.at(-1).system.quantity--;
@@ -905,6 +912,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.mouse.up();
   await drag('[data-slot=ranged]','.rpg-grid','.rpg-grid [data-item-id=bow] .rpg-ammo');
   assert.equal((await page.locator(".rpg-grid [data-item-id=bow] .rpg-ammo").textContent()).trim(),"20");
+  await checkAttunePosition();
   await drag('[data-slot=offHand] img','[data-page=inventory]','.rpg-grid [data-item-id="圣徽鸢盾"]');
   await drag('[data-item-id="圣徽鸢盾"] .rpg-cell-icon img','[data-slot=offHand]','[data-slot=offHand][data-item-id="圣徽鸢盾"]');
   await drag('[data-item-id="治疗药水"] .rpg-cell-icon','[data-bag="背包"]','[data-item-id="治疗药水"][title*="背包"]');

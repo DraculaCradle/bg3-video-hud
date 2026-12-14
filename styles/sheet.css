@@ -394,12 +394,15 @@
   box-shadow:0 0 5px #d8983a88,0 1px 3px #000c
 }
 .rpg-sheet .rpg-body button.rpg-attune:enabled:hover {border-color:#fff0bc;color:#fff0bc;background:#443017}
-.rpg-sheet .rpg-body [data-item-id]>.rpg-attune {position:absolute;top:1px;right:1px}
-.rpg-sheet .rpg-body :is(.rpg-grid [data-item-id],[data-item-id]:has(.rpg-ammo))>.rpg-attune {left:1px;right:auto}
-.rpg-sheet .rpg-grid [data-item-id]:has(.rpg-attune)>small {left:22px}
-.rpg-sheet .rpg-body .rpg-floating [data-item-id]:has(.rpg-charges)>.rpg-attune {
-  top:auto;bottom:14px;width:18px;height:18px
+/* Keep the name's 14px line and bottom padding clear across all tile sizes. */
+.rpg-sheet .rpg-body [data-item-id]>.rpg-attune {
+  position:absolute;right:1px;bottom:16px;width:18px;height:18px
 }
+.rpg-sheet .rpg-grid [data-item-id]:has(.rpg-attune) .rpg-quick {top:15px;height:16px}
+.rpg-sheet .rpg-grid [data-item-id]:has(.rpg-attune):has(.rpg-ammo) .rpg-quick {top:19px;height:14px}
+.rpg-sheet .rpg-body .rpg-floating [data-item-id]>.rpg-attune {bottom:15px}
+.rpg-sheet .rpg-floating [data-item-id]:has(.rpg-attune) .rpg-charges {top:0;padding-block:0}
+.rpg-sheet .rpg-doll [data-item-id]:has(.rpg-attune) .rpg-charges {max-width:calc(100% - 21px);padding-inline:2px}
 .rpg-sheet .rpg-filters { display: flex; gap: 4px; }
 .rpg-sheet .rpg-skills>div {display:flex;align-items:center}
 .rpg-sheet .rpg-skills [data-roll] {flex:1}

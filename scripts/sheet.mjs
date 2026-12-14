@@ -1,4 +1,4 @@
-import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber } from "./native.mjs";
+import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor } from "./native.mjs";
 import { abilities, attunementState, characterData, displayName, isPossession, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
@@ -133,6 +133,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   #queries = new Map();
   #moving = false;
   #cancelDrag;
+  #useView;
 
   static async #lock() {
     if (!canAct(this.document) || this.#saving || this.#moving) return;
@@ -195,6 +196,23 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     }
     const text = this.#queries.get(this.#page);
     if (text) searchPanel(this.element,text);
+    // An embedded document update redraws the whole sheet. Keep the DM's
+    // place without reusing old descriptions or resource values.
+    const view = this.#useView;
+    this.#useView = undefined;
+    if (view?.page === this.#page) {
+      const panel = this.element.querySelector("[data-rpg-panel]");
+      for (const button of panel?.querySelectorAll("button.rpg-icon[data-expand]") ?? []) {
+        if (view.expanded.has(button.dataset.expand)) button.click();
+      }
+      if (panel) panel.scrollTop = view.top;
+      const resources = this.element.querySelector(".rpg-resources[open]");
+      if (resources) {
+        resources.querySelector(".rpg-resource-panel").scrollTop = view.resourceTop;
+        const doc = this.element.ownerDocument;
+        if (doc.activeElement === doc.body) resources.querySelector("summary").focus({preventScroll:true});
+      }
+    }
   }
 
   async close(options = {}) {
@@ -206,6 +224,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   }
 
   _onClose(options) {
+    this.#useView = undefined;
     this.#cancelDrag?.();
     this.#cancelDrag = null;
     return super._onClose(options);
@@ -218,10 +237,13 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const menu = root.querySelector(".rpg-resources[open]");
       if (menu && !menu.contains(event.target)) menu.open = false;
     },true);
-    const inlineInputs = "input[data-rpg-number],input[data-rpg-name]";
+    const inlineInputs = "input[data-rpg-number],input[data-rpg-name],input[data-rpg-uses]";
+    root.addEventListener("focusin",event=>{
+      if (event.target.matches("input[data-rpg-uses]")) event.target.select();
+    });
     root.addEventListener("keydown", event=>{
       if (event.isComposing || event.keyCode===229) return;
-      const menu = event.key==="Escape" && root.querySelector(".rpg-resources[open]");
+      const menu = event.key==="Escape" && !event.target.matches(inlineInputs) && root.querySelector(".rpg-resources[open]");
       if (menu) {
         event.preventDefault();
         event.stopPropagation();
@@ -235,6 +257,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       event.stopPropagation();
       if (event.key==="Escape") input.value=input.defaultValue;
       input.blur();
+      input.closest(".rpg-resources[open]")?.querySelector("summary").focus({preventScroll:true});
     },true);
     root.addEventListener("change", async event=>{
       const input = event.target;
@@ -244,7 +267,21 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const reset = ()=>{input.value=input.defaultValue;};
       if (this.#saving || !input.checkValidity()) return reset();
       try {
-        if (input.hasAttribute("data-rpg-name")) {
+        if (input.hasAttribute("data-rpg-uses")) {
+          const {rpgUses,useActivity:activityId,resource} = input.dataset;
+          const ref = {id:rpgUses || undefined,activityId,resource};
+          if (input.valueAsNumber === Number(input.defaultValue)) return reset();
+          const panel = root.querySelector("[data-rpg-panel]");
+          this.#useView = {
+            page:this.#page, top:panel?.scrollTop ?? 0,
+            resourceTop:root.querySelector(".rpg-resource-panel")?.scrollTop ?? 0,
+            expanded:new Set(Array.from(root.querySelectorAll('[data-expand][aria-expanded="true"]'),b=>b.dataset.expand))
+          };
+          if (!await updateUses(this.document,ref,input.valueAsNumber)) {
+            this.#useView = undefined;
+            return reset();
+          }
+        } else if (input.hasAttribute("data-rpg-name")) {
           const name = input.value.trim();
           if (!name || !this.#unlocked || !canAct(this.document)) return reset();
           if (name!==this.document.name) await this.document.update({name});
@@ -254,6 +291,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         }
         input.defaultValue=input.value;
       } catch (error) {
+        this.#useView = undefined;
         reset();
         ui.notifications.warn(error.message);
       }
@@ -443,6 +481,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const actor = this.document;
     const items = visibleItems(actor);
     const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items);
+    if (game.user.isGM && data.resources) {
+      for (const row of data.resources.rows) row.editor = usageEditor(actor,items,row);
+    }
     const token = !actor.limited && sceneToken(actor);
     if (token) {
       data.tokenImg = token.texture?.src ?? data.tokenImg;
@@ -471,6 +512,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     return {
       ...context,
       unlocked:this.#unlocked,
+      resourceOpen:!!this.element?.querySelector(".rpg-resources[open]"),
       actorUuid:actor.uuid,
       noXP:game.settings.get("dnd5e","levelingMode")==="noxp",
       search:searchable.has(page) ? pages[page] : "",

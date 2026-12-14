@@ -1,4 +1,4 @@
-import { abilities, proficiency, currencyCodes, originItem, visibleItems } from "./character.mjs";
+import { abilities, proficiency, currencyCodes, originItem, remaining, visibleItems } from "./character.mjs";
 
 export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
@@ -14,6 +14,47 @@ export async function updateNumber(actor,key,value,unlocked) {
   else if (unlocked && Object.hasOwn(abilities,key) && actor.system.abilities?.[key]) path="system.abilities."+key+".value";
   else return false;
   await actor.update({[path]:value});
+  return true;
+}
+
+// Resolve the native pool again on commit. Activity uses and item uses are
+// independent even when both are present. Only the prepared maximum is numeric.
+export function usageEditor(actor, items, {id, activityId, resource}) {
+  if (!globalThis.game?.user?.isGM || !canAct(actor) || actor.canUserModify?.(game.user,"update") === false) return;
+  let pool;
+  if (resource !== undefined) {
+    if (id !== undefined || activityId !== undefined || !["primary","secondary","tertiary"].includes(resource)) return;
+    const entry = actor.system.resources?.[resource];
+    if (!entry?.label?.trim()) return;
+    pool = remaining(entry);
+  } else {
+    const item = items.get(id);
+    if (!item || item.isOwner === false || item.flags?.dnd5e?.cachedFor
+      || item.canUserModify?.(game.user,"update") === false) return;
+    if (activityId !== undefined) {
+      if (!activityId || !item.updateActivity) return;
+      const activity = Array.from(item.system.activities ?? []).find(a=>a.id===activityId);
+      if (!activity || activity.isHidden || activity.dependentOrigin?.active === false) return;
+      pool = remaining(activity.uses);
+    } else pool = remaining(item.system.uses);
+  }
+  if (!pool || !Number.isSafeInteger(pool.max) || !Number.isSafeInteger(pool.value)) return;
+  return {...pool,id,activityId,resource};
+}
+
+export async function updateUses(actor, ref, value) {
+  if (!Number.isSafeInteger(value) || value < 0) return false;
+  const items = visibleItems(actor);
+  const pool = usageEditor(actor,items,ref);
+  if (!pool || value > pool.max) return false;
+  if (value === pool.value) return true;
+  if (pool.resource) await actor.update({["system.resources."+pool.resource+".value"]:value});
+  else {
+    const item = items.get(pool.id);
+    const spent = pool.max - value;
+    if (pool.activityId) await item.updateActivity(pool.activityId,{"uses.spent":spent});
+    else await item.update({"system.uses.spent":spent});
+  }
   return true;
 }
 

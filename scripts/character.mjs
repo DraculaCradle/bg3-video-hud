@@ -251,7 +251,7 @@ function loadData(system, config) {
 
 export const currencyCodes = ["pp","gp","ep","sp","cp"];
 
-function remaining(u) {
+export function remaining(u) {
   if (!(u?.max > 0) || !Number.isFinite(Number(u.max))) return;
   const value = u.value ?? Math.max(0, u.max - (u.spent ?? 0));
   if (Number.isFinite(Number(value))) return {value:Number(value),max:Number(u.max)};
@@ -265,16 +265,16 @@ export function charges(data) {
 // Display the pools themselves, never each activity that consumes a shared pool.
 function resourceList(system, items, isGM) {
   const rows = [], gear = [];
-  function add(name, pool, source, id, list = rows) {
+  function add(name, pool, source, ref, list = rows) {
     if (!pool || !name) return;
     const {value,max} = pool;
     const pips = Number.isInteger(max) && max <= 8 && Number.isInteger(value) && value <= max
       ? Array.from({length:max}, (_,i)=>i<value) : [];
-    list.push({name,source,id,value,max,pips});
+    list.push({name,source,...ref,value,max,pips});
   }
   for (const key of ["primary","secondary","tertiary"]) {
     const resource = system.resources?.[key];
-    if (resource?.label?.trim()) add(resource.label,remaining(resource),"角色资源");
+    if (resource?.label?.trim()) add(resource.label,remaining(resource),"角色资源",{resource:key});
   }
   const kinds = {feat:"特性",spell:"法术",class:"职业",subclass:"子职业"};
   for (const item of items.values()) {
@@ -282,10 +282,10 @@ function resourceList(system, items, isGM) {
     if ((!isGM && s.identified === false) || item.flags?.dnd5e?.cachedFor) continue;
     const name = displayName(item,isGM);
     const list = isPossession(item) ? gear : rows;
-    add(name,remaining(s.uses),kinds[item.type] ?? "物品",item.id,list);
+    add(name,remaining(s.uses),kinds[item.type] ?? "物品",{id:item.id},list);
     for (const activity of Array.from(s.activities ?? [])) {
       if (activity.isHidden) continue;
-      add(activity.name || name,remaining(activity.uses),name,item.id,list);
+      add(activity.name || name,remaining(activity.uses),name,{id:item.id,activityId:activity.id ?? ""},list);
     }
   }
   rows.push(...gear);

@@ -1,4 +1,4 @@
-import { controls, dasAdapter, effectData, favoriteKey } from "./native.mjs";
+import { controls, dasAdapter, effectData, favoriteKey, usageEditor } from "./native.mjs";
 import { abilities, proficiency, attunementState, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
@@ -50,13 +50,15 @@ function actionRows(actor,items, isGM,das) {
       const labels = a.labels ?? {};
       const roll = Number.isFinite(labels.modifier) ? signed(labels.modifier) : labels.toHit;
       const damage = labels.damage?.map?.(part => part.label).filter(Boolean).join(" + ");
+      const ownUses = uses(a);
+      const editor = usageEditor(actor,items,{id:item.id,activityId:ownUses ? a.id ?? "" : undefined});
       rows.push({
-        ...tools,
+        ...tools, editor,
         favorite:tools.favorite || actor.system?.favorites?.some(f=>f.type==="activity" && f.id===activityPrefix+a.id),
         id:item.id, activity:a.id, activityName:a.name, type, tag:activations[type],
         name:activities.length > 1 && a.name && a.name !== item.name ? name + " · " + a.name : name,
         verb:item.type === "spell" ? "施放" : a.type === "attack" ? "攻击" : "使用",
-        info:join([roll && "命中 " + roll, damage, labels.range || item.labels?.range, uses(a) || uses(s)])
+        info:join([roll && "命中 " + roll, damage, labels.range || item.labels?.range, !editor && (ownUses || uses(s))])
       });
     }
   }
@@ -132,13 +134,14 @@ function spellbook(actor, items, config, das) {
     const target=labels.target || acts[0]?.labels?.target || config.individualTargetTypes?.[s.target?.affects?.type]?.label;
     const concentration = s.properties?.has?.("concentration") || s.duration?.concentration;
     const tools=controls(actor,item,das);
+    const editor = usageEditor(actor,items,{id:item.id});
     group.spells.push({
-      ...tools,level,id:item.id, name:item.name, prep, roll, concentration,
+      ...tools,editor,level,id:item.id, name:item.name, prep, roll, concentration,
       time:labels.activation || activations[s.activation?.type] || "—", range:labels.range || "—",target:target || "—",
       canPrepare:canPrepare(item), prepared:!!s.prepared,
       directUse:tools.owner && item.canUse !== false && typeof item.use === "function",
       info:join([pact && level+" 环",concentration && "专注",Array.isArray(labels.classes) ? labels.classes.join("/") : labels.classes,
-        labels.components?.vsm,labels.duration,s.properties?.has?.("ritual") && "仪式",uses(s)])
+        labels.components?.vsm,labels.duration,s.properties?.has?.("ritual") && "仪式",!editor && uses(s)])
     });
   }
   const spellGroups=Array.from(groups.values()).sort((a,b)=>a.order-b.order);
@@ -192,6 +195,7 @@ function features(actor,items, isGM,das) {
   }
   const rows = entries.map(({group,item}) => ({
     ...controls(actor,item,das), group, id:item.id, name:item.name,
+    editor:item.type==="feat" ? usageEditor(actor,items,{id:item.id}) : undefined,
     order:item.type==="subclass" ? 1 : 0,
     info:item.type==="class" ? "职业 Lv." + item.system.levels : item.type==="subclass" ? "子职业 · " + (actor.classes?.[item.system.classIdentifier]?.name ?? item.system.classIdentifier ?? "") : uses(item.system),
     directUse:actor.isOwner && !actor.pack && item.isOwner!==false && usableActivities(item).length>0

@@ -132,6 +132,23 @@
 .rpg-sheet .rpg-body .rpg-resource-row button:hover {color:#ffdf97;text-decoration:underline}
 .rpg-sheet .rpg-resource-row small {max-width:75px;text-overflow:ellipsis;overflow:hidden}
 .rpg-sheet .rpg-resource-row b {min-width:44px;text-align:right}
+.rpg-sheet .rpg-use-count {
+  display:inline-flex;flex:none;gap:4px;align-items:center;white-space:nowrap;
+  font:500 11px/1.3 var(--sans);color:var(--muted);cursor:text
+}
+.rpg-sheet .rpg-body input[data-rpg-uses] {
+  appearance:textfield;field-sizing:content;min-width:26px;max-width:9ch;height:21px;padding:0 3px;
+  font:700 12px/1 var(--sans);font-variant-numeric:tabular-nums;text-align:center;
+  color:#f4d698;background:#100d0866;caret-color:#ffe1a2;border:0;border-bottom:1px solid #bc924f;border-radius:3px 3px 0 0
+}
+.rpg-sheet .rpg-body input[data-rpg-uses]::-webkit-inner-spin-button {appearance:none}
+.rpg-sheet .rpg-body input[data-rpg-uses]:is(:hover,:focus) {
+  outline:0;background:#e9b66120;border-color:#ffe1a2;color:#fff3cd
+}
+.rpg-sheet .rpg-body input[data-rpg-uses]:invalid {color:#ffa284;border-color:#e57958}
+.rpg-sheet .rpg-spell-id:has(.rpg-use-count) {flex-wrap:wrap;row-gap:2px}
+.rpg-sheet .rpg-spell-id:has(.rpg-use-count) .rpg-primary {min-width:50%}
+.rpg-sheet .rpg-spell-id .rpg-use-count {margin-left:auto}
 .rpg-sheet .rpg-resource-pips {display:flex;justify-content:flex-end;gap:3px;flex:none;width:79px}
 .rpg-sheet .rpg-resource-pips i {width:7px;height:7px;border-radius:50%;border:1px solid #957647;background:#100d09}
 .rpg-sheet .rpg-resource-pips .filled {background:radial-gradient(circle at 38% 30%,#fff5ca,#d1a04d);border-color:#edce8f;box-shadow:0 0 4px #ecbb5950}

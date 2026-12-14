@@ -355,3 +355,51 @@ test("proficiency changes reject stale permissions, locked sheets and unsafe or 
     assert.equal(await cycleProficiency(actor,kind,key,true),false);
   }
 });
+
+test("GM edits use the calculated limit and update only the native pool that owns the count",async()=>{
+  const {updateUses}=require("../scripts/native.mjs");
+  global.game={user:{isGM:true}};
+  const actor=adventurer(), writes=[];
+  const feat=actor.items.find(i=>i.id==="神圣感知");
+  feat._source={system:{uses:{max:"@abilities.wis.mod",recovery:[{period:"lr"}]}}};
+  feat.system.uses={value:1,max:2,spent:1};
+  feat.system.activities[0].uses={max:"6",spent:5};
+  feat.update=delta=>writes.push(delta);
+  feat.updateActivity=(id,delta)=>writes.push([id,delta]);
+  actor.system.resources={primary:{label:"圣疗",value:15,max:20}};
+  actor.update=delta=>writes.push(delta);
+  assert.ok(await updateUses(actor,{id:feat.id},2));
+  assert.ok(await updateUses(actor,{id:feat.id},0));
+  assert.ok(await updateUses(actor,{id:feat.id,activityId:"感知"},3));
+  assert.ok(await updateUses(actor,{resource:"primary"},0));
+  assert.deepEqual(writes,[{"system.uses.spent":0},{"system.uses.spent":2},
+    ["感知",{"uses.spent":3}],{"system.resources.primary.value":0}]);
+  assert.deepEqual(feat._source.system.uses,{max:"@abilities.wis.mod",recovery:[{period:"lr"}]});
+});
+
+test("remaining uses reject stale permissions, hidden pools, invalid targets and out-of-range edits",async()=>{
+  const {updateUses}=require("../scripts/native.mjs");
+  global.game={user:{isGM:false}};
+  const actor=adventurer(), feat=actor.items.find(i=>i.type==="feat");
+  const ref={id:feat.id};
+  feat.update=feat.updateActivity=actor.update=()=>assert.fail("unexpected write");
+  assert.equal(await updateUses(actor,ref,0),false);
+  game.user.isGM=true;
+  for(const flags of [{pack:"items"},{limited:true},{isOwner:false},{canUserModify:()=>false}]) {
+    assert.equal(await updateUses({...actor,...flags},ref,0),false);
+  }
+  for(const flags of [{isOwner:false},{isHidden:true},{canUserModify:()=>false},{flags:{dnd5e:{cachedFor:"x"}}}]) {
+    assert.equal(await updateUses({...actor,items:[{...feat,...flags}]},ref,0),false);
+  }
+  for(const value of [-1,5,1.25,Infinity,NaN,"2"]) assert.equal(await updateUses(actor,ref,value),false);
+  for(const target of [{resource:"primary.value"},{...ref,resource:"primary"},{id:"gone"},
+    {...ref,activityId:"missing"},{...ref,activityId:"感知"}]) {
+    assert.equal(await updateUses(actor,target,0),false);
+  }
+  Object.assign(feat.system.activities[0],{isHidden:true,uses:{max:3,value:2}});
+  assert.equal(await updateUses(actor,{...ref,activityId:"感知"},0),false);
+  for(const max of [0,1,undefined,"@abilities.wis.mod",2.5]) {
+    feat.system.uses.max=max;
+    assert.equal(await updateUses(actor,ref,2),false);
+  }
+});

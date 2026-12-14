@@ -29,6 +29,16 @@
     {{> icon}}<span><b>{{name}}</b>{{#if spell}}<small title="{{info}}">{{info}}</small>{{/if}}</span>
   </button>
 {{/inline}}
+{{#*inline "useCount"}}
+  <label class="rpg-use-count" title="{{name}} · 修改剩余次数（0–{{editor.max}}），回车或移开焦点保存，Esc 还原">
+    {{#unless compact}}剩余{{/unless}}
+    <input type="number" min="0" max="{{editor.max}}" required step="1" value="{{editor.value}}"
+      aria-label="{{name}}剩余次数" data-rpg-uses="{{editor.id}}"
+      {{#if editor.activityId}}data-use-activity="{{editor.activityId}}"{{/if}}
+      {{#if editor.resource}}data-resource="{{editor.resource}}"{{/if}}>
+    / {{editor.max}}
+  </label>
+{{/inline}}
 {{#*inline "spellSlots"}}
   <span class="rpg-spellslot" role="img" aria-label="{{label}} 法术位 {{value}} / {{max}}" title="{{label}} 法术位 {{value}} / {{max}}" data-pool="{{key}}">
     {{prefix}}{{#each pips}}<i class="{{#if filled}}filled{{/if}}"></i>{{/each}}{{#if overflow}}{{value}}/{{max}}{{/if}}
@@ -167,7 +177,7 @@
         </button>
       {{/if}}
       {{#if resources.rows.length}}
-      <details class="rpg-resources">
+      <details class="rpg-resources" {{#if resourceOpen}}open{{/if}}>
         <summary title="查看全部消耗资源">
           <svg width="15" height="16" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 1 17 10 9 19 1 10Z"/><path d="M9 5 12 10 9 15 6 10Z" fill="currentColor"/></svg>
           消耗资源 <b>{{resources.rows.length}}</b>
@@ -183,7 +193,7 @@
               {{else}}<span title="{{name}}">{{name}}</span>{{/if}}
               <small title="{{source}}">{{source}}</small>
               <span class="rpg-resource-pips" aria-hidden="true">{{#each pips}}<i {{#if this}}class="filled"{{/if}}></i>{{/each}}</span>
-              <b>{{value}} / {{max}}</b>
+              {{#if editor}}{{> useCount compact=true}}{{else}}<b>{{value}} / {{max}}</b>{{/if}}
             </div>
           {{/each}}
         </div>
@@ -280,7 +290,7 @@
           {{#each actions}}
           <div class="rpg-row" data-match="{{name}} {{activityName}}">
             <span class="rpg-tag">{{tag}}</span>
-            <div>{{> itemName}}{{> badge}}{{#if info}}<small>{{info}}</small>{{/if}}</div>
+            <div>{{> itemName}}{{> badge}}{{#if info}}<small>{{info}}</small>{{/if}}{{#if editor}}{{> useCount}}{{/if}}</div>
             {{#if @root.canAct}}<button type="button" data-action="rpgItem" data-operation="use" data-id="{{id}}" data-activity="{{activity}}">{{verb}}</button>{{/if}}
           </div>
           {{else}}<small>暂无可用战斗动作</small>{{/each}}
@@ -348,7 +358,7 @@
           {{#each rows}}
           <div class="rpg-entry rpg-feature" data-match="{{name}} {{info}}">
             <div class="rpg-row">
-              {{> primaryItem verb="使用"}}{{> badge}}<small>{{info}}</small>
+              {{> primaryItem verb="使用"}}{{> badge}}{{#if editor}}{{> useCount}}{{else}}<small>{{info}}</small>{{/if}}
               {{> tools}}
             </div>
             <div class="rpg-description" hidden>暂无说明</div>
@@ -375,7 +385,10 @@
           {{#each spells}}
           <div class="rpg-entry" data-match="{{name}}">
             <div class="rpg-spell">
-              <div class="rpg-spell-id">{{> primaryItem verb="施放" spell=true}}{{> badge}}</div>
+              <div class="rpg-spell-id">
+                {{> primaryItem verb="施放" spell=true}}{{> badge}}
+                {{#if editor}}{{> useCount}}{{/if}}
+              </div>
               <span title="{{time}}">{{time}}</span><span title="{{range}}">{{range}}</span><span title="{{target}}">{{target}}</span><span title="{{roll}}">{{roll}}</span>
               <div class="rpg-operations">
                 {{#if canPrepare}}

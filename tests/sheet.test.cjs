@@ -229,6 +229,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
               const obj=parts.reduce((o,k)=>o[k]??={},actor);
               if (leaf.startsWith("-=")) delete obj[leaf.slice(2)];
               else obj[leaf]=value;
+              if (key.startsWith("system.resources.")) return sheet.render();
               if (leaf==="proficient") {
                 obj.save.prof.multiplier=value;
                 obj.save.value=obj.mod+value*actor.system.attributes.prof;
@@ -391,6 +392,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.ok(await panel.isVisible());
   await page.locator(".rpg-level").click();
   assert.ok(!await panel.isVisible());
+  await checkUseCounts(page,snapshot);
   await page.evaluate(async()=>{
     delete sheet.document.system.resources;
     delete sheet.document.items.find(i=>i.id==="祝福术").system.uses;
@@ -1239,4 +1241,118 @@ async function checkDiscard(page,snapshot) {
     document.querySelector("#another-sheet").remove();
   });
   await page.setViewportSize({width:1160,height:720});
+}
+
+async function checkUseCounts(page,snapshot) {
+  const turn=async id=>{
+    await page.locator("[data-page="+id+"]").click();
+    await page.waitForSelector("[data-rpg-panel="+id+"]");
+  };
+  await turn("features");
+  assert.equal(await page.locator("[data-rpg-uses]").count(),0);
+  assert.match(await page.locator(".rpg-feature:has([data-id=神圣感知])").textContent(),/剩余 3\/4/);
+  await page.evaluate(async()=>{
+    game.user.isGM=true;
+    const actor=sheet.document;
+    const feature=actor.items.find(i=>i.id==="神圣感知");
+    const activity=feature.system.activities[0];
+    activity.uses={max:3,value:1};
+    feature.system.uses={max:2,value:1};
+    const apply=(pool,spent)=>{
+      pool.spent=spent;
+      pool.value=pool.max-spent;
+      return sheet.render();
+    };
+    feature.updateActivity=async(id,delta)=>{
+      calls.push([id,delta]);
+      return apply(activity.uses,delta["uses.spent"]);
+    };
+    for(const item of actor.items.filter(i=>i.system.uses)){
+      const original=item.update;
+      item.update=async delta=>{
+        if(!("system.uses.spent" in delta)) return original(delta);
+        calls.push([item.id,delta]);
+        return apply(item.system.uses,delta["system.uses.spent"]);
+      };
+    }
+    await sheet.render();
+  });
+  const input=page.locator(".rpg-feature [data-rpg-uses=神圣感知]");
+  const count=await page.evaluate(()=>calls.length);
+  assert.equal(await page.locator("[data-action=rpgLock]").getAttribute("aria-pressed"),"false");
+  await page.locator(".rpg-feature [data-expand=神圣感知]").click();
+  await page.waitForSelector(".rpg-feature .rpg-description[data-loaded]");
+  await input.click();
+  await snapshot("feature-uses");
+  for(const [value,key] of [["0","Escape"],["3","Enter"],["-1","Enter"],["0.5","Enter"],["","Enter"]]){
+    await input.fill(value);
+    await input.press(key);
+    assert.equal(await input.inputValue(),"1");
+  }
+  await input.fill("2");
+  await page.evaluate(()=>game.user.isGM=false);
+  await input.blur();
+  await page.evaluate(()=>game.user.isGM=true);
+  assert.equal(await input.inputValue(),"1");
+  assert.equal(await page.evaluate(()=>calls.length),count);
+  await input.fill("0");
+  await input.press("Enter");
+  await page.waitForSelector(".rpg-feature [data-rpg-uses=神圣感知][value='0']");
+  assert.deepEqual(await page.evaluate(()=>calls.slice(-1)),[["神圣感知",{"system.uses.spent":2}]]);
+  assert.ok(await page.locator(".rpg-feature .rpg-description:visible").count());
+  await page.locator(".rpg-resources summary").click();
+  const panel=page.locator(".rpg-resource-panel");
+  const feature=panel.locator("[data-rpg-uses=神圣感知]:not([data-use-activity])");
+  assert.equal(await feature.inputValue(),"0");
+  await feature.fill("2");
+  await feature.blur();
+  await page.waitForSelector(".rpg-feature [data-rpg-uses=神圣感知][value='2']");
+  assert.ok(await panel.isVisible());
+  assert.equal(await feature.evaluate(el=>el.closest(".rpg-resource-row").querySelectorAll(".filled").length),2);
+  await snapshot("resource-uses");
+  const resource=panel.locator("[data-resource=primary]");
+  await resource.fill("0");
+  await resource.press("Enter");
+  await page.waitForSelector(".rpg-resource-panel [data-resource=primary][value='0']");
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{"system.resources.primary.value":0});
+  assert.match(await page.locator(".rpg-resources summary").textContent(),/圣疗0\/35/);
+  await feature.fill("0");
+  await feature.press("Escape");
+  assert.equal(await feature.inputValue(),"2");
+  await page.keyboard.press("Escape");
+  assert.ok(!await panel.isVisible());
+  await turn("actions");
+  const action=page.locator(".rpg-action-list [data-use-activity=感知]");
+  assert.equal(await action.inputValue(),"1");
+  await action.fill("3");
+  await action.press("Enter");
+  await page.waitForSelector(".rpg-action-list [data-use-activity=感知][value='3']");
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),["感知",{"uses.spent":0}]);
+  assert.equal(await feature.inputValue(),"2");
+  await turn("spells");
+  const spell=page.locator(".rpg-spell [data-rpg-uses=祝福术]");
+  assert.equal(await spell.locator("xpath=ancestor::button").count(),0);
+  await spell.fill("0");
+  await spell.press("Enter");
+  await page.waitForSelector(".rpg-spell [data-rpg-uses=祝福术][value='0']");
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),["祝福术",{"system.uses.spent":1}]);
+  assert.ok(await page.locator(".rpg-spell").evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth)));
+  await turn("inventory");
+  await page.locator(".rpg-resources summary").click();
+  const ring=panel.locator("[data-rpg-uses=守护指环]");
+  await ring.fill("3");
+  await ring.press("Enter");
+  await page.waitForSelector(".rpg-resource-panel [data-rpg-uses=守护指环][value='3']");
+  assert.equal((await page.locator('[data-item-id="守护指环"] .rpg-charges').textContent()).trim(),"3/3");
+  await ring.fill("0");
+  await ring.press("Enter");
+  await page.waitForSelector(".rpg-resource-panel [data-rpg-uses=守护指环][value='0']");
+  await page.keyboard.press("Escape");
+  await page.evaluate(async()=>{
+    game.user.isGM=false;
+    const feature=sheet.document.items.find(i=>i.id==="神圣感知");
+    delete feature.system.activities[0].uses;
+    feature.system.uses={max:4,value:3};
+    await sheet.render();
+  });
 }

@@ -1,5 +1,5 @@
 import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber } from "./native.mjs";
-import { abilities, attunementState, characterData, displayName, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
+import { abilities, attunementState, characterData, displayName, isPossession, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
 
@@ -44,6 +44,21 @@ function searchPanel(root, text) {
     const label = root.querySelector("[data-result-count]");
     if (label) label.textContent = count;
   }
+}
+
+function canDeleteItem(actor, item) {
+  return !!item && canAct(actor) && item.isOwner !== false && item.canDelete !== false
+    && !item.flags?.dnd5e?.cachedFor && typeof item.deleteDialog === "function"
+    && item.canUserModify?.(game.user,"delete") !== false;
+}
+
+// Only an actual drop on the surrounding play surface counts. In particular,
+// leaving the browser, crossing another sheet or dropping on UI is a cancel.
+function outsideSheet(root, hit, x, y) {
+  if (!hit || !hit.matches("html,body,#board,#interface,#canvas,canvas")
+    || hit.closest(".application,.app,dialog,[data-action],#sidebar,#hotbar")) return false;
+  const rect = root.getBoundingClientRect();
+  return x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom;
 }
 
 function canRest(actor) {
@@ -254,11 +269,11 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         event.preventDefault();
         return RPGCharacterSheet.#proficiency.call(this,event,rank);
       }
-      const cell = event.target.closest(".rpg-equipment [data-item-id],.rpg-grid [data-item-id]");
+      const cell = event.target.closest(".rpg-equipment [data-item-id],.rpg-grid [data-item-id],.rpg-container-info");
       if (!cell || this.#saving) return;
       event.preventDefault();
       RPGCharacterSheet.#item.call(this,event,cell.querySelector(".rpg-quick") ??
-        {dataset:{id:cell.dataset.itemId,operation:"more"}});
+        {dataset:{id:cell.dataset.itemId ?? cell.dataset.containerId,operation:"more"}});
     });
     root.addEventListener("click", async event=>{
       const toggle = event.target.closest("[data-expand]");
@@ -286,6 +301,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     });
     // Handle only gestures begun on this sheet. A click on the item's
     // button must still reach Foundry, and a drag must never activate it.
+    const discard = Symbol("discard");
     let drag, movedPointer;
     const clear = () => {
       if (!drag) return;
@@ -295,7 +311,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       root.ownerDocument.removeEventListener("keydown", cancel, true);
       root.ownerDocument.defaultView.removeEventListener("blur", clear);
       source.classList.remove("rpg-dragging");
-      target?.classList.remove("rpg-drop");
+      if (target !== discard) target?.classList.remove("rpg-drop");
       if (root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer);
     };
     this.#cancelDrag = clear;
@@ -305,9 +321,14 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       event.preventDefault();
       clear();
     };
+    const previewPosition = (point, size, limit) => point + 12 + size <= limit
+      ? point + 12 : Math.max(0, point - size - 12);
     const destination = event => {
       const hit = root.ownerDocument.elementFromPoint(event.clientX, event.clientY);
-      if (!root.contains(hit)) return null;
+      if (!root.contains(hit)) {
+        return drag.deletable && outsideSheet(root,hit,event.clientX,event.clientY) ? discard : null;
+      }
+      if (drag.source.matches(".rpg-container-info")) return null;
       if (drag?.source.matches(".rpg-hands [data-slot]") && hit.closest(".rpg-reserve")) {
         return hit.closest(".rpg-reserve");
       }
@@ -325,6 +346,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const source = event.target.closest("[data-rpg-movable]");
       if (!source || event.target.closest(".rpg-quick,.rpg-attune")) return;
       clear();
+      // Capture on the original element until the threshold is crossed so
+      // even one fast move beyond the frame is seen without stealing clicks.
+      event.target.setPointerCapture(event.pointerId);
       drag = { source, pointer:event.pointerId, x:event.clientX, y:event.clientY };
     }, true);
     root.addEventListener("pointermove", event => {
@@ -340,32 +364,39 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         const body = drag.source.closest(".rpg-body");
         drag.preview = body.ownerDocument.createElement("div");
         drag.preview.className = "rpg-drag-preview";
+        drag.preview.popover = "manual";
+        drag.item = visibleItems(this.document).get(drag.source.dataset.itemId ?? drag.source.dataset.containerId);
+        drag.deletable = canDeleteItem(this.document,drag.item) && isPossession(drag.item);
         const icon = drag.source.querySelector(":scope > img, .rpg-cell-icon img");
         if (icon) {
           const copy = icon.cloneNode(false);
           copy.loading = "eager";
           drag.preview.append(copy);
+        } else if (drag.item?.img) {
+          const image = body.ownerDocument.createElement("img");
+          image.src = drag.item.img;
+          drag.preview.append(image);
         }
         const label = body.ownerDocument.createElement("span");
         label.textContent = drag.source.title;
         drag.preview.append(label);
         body.append(drag.preview);
-        drag.width = drag.preview.offsetWidth;
-        drag.height = drag.preview.offsetHeight;
-        drag.bounds = body.getBoundingClientRect();
-        drag.scale = body.offsetWidth / drag.bounds.width;
+        // A manual popover stays under .rpg-sheet for styles but escapes
+        // the clipped, possibly scaled window and follows viewport coordinates.
+        drag.preview.showPopover();
         drag.source.classList.add("rpg-dragging");
       }
-      let x = (event.clientX - drag.bounds.left) * drag.scale + 12;
-      if (x + drag.width > drag.bounds.width * drag.scale) x -= drag.width + 24;
-      let y = (event.clientY - drag.bounds.top) * drag.scale + 12;
-      if (y + drag.height > drag.bounds.height * drag.scale) y -= drag.height + 24;
-      drag.preview.style.transform = `translate(${x}px, ${y}px)`;
       const target = destination(event);
-      if (drag.target === target) return;
-      drag.target?.classList.remove("rpg-drop");
-      drag.target = target;
-      target?.classList.add("rpg-drop");
+      if (drag.target !== target) {
+        if (drag.target !== discard) drag.target?.classList.remove("rpg-drop");
+        drag.target = target;
+        if (target !== discard) target?.classList.add("rpg-drop");
+        drag.preview.classList.toggle("rpg-discard",target === discard);
+      }
+      const view = root.ownerDocument.defaultView;
+      const x = previewPosition(event.clientX,drag.preview.offsetWidth,view.innerWidth);
+      const y = previewPosition(event.clientY,drag.preview.offsetHeight,view.innerHeight);
+      drag.preview.style.transform = `translate(${x}px, ${y}px)`;
     }, true);
     root.addEventListener("pointercancel", clear, true);
     root.addEventListener("lostpointercapture", event => {
@@ -373,12 +404,16 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     });
     root.addEventListener("pointerup", async event => {
       if (drag?.pointer !== event.pointerId) return;
-      const { source, active } = drag;
+      const { source, active, item } = drag;
       const target = active && destination(event);
       clear();
       if (!active || this.#moving || this.#saving || !root.contains(source)) return;
       event.preventDefault();
-      if (!target || target === source) return;
+      if (!target || target === source || event.button !== 0) return;
+      if (target === discard) {
+        await this.#confirmDeletion(item);
+        return;
+      }
       // Dragging a hand onto a reserve weapon is the inverse of dragging it into that hand.
       const reverse = target.matches(".rpg-reserve");
       const slot = reverse ? source.dataset.slot : target.matches(".rpg-floating") ? "slotless" : target.dataset.slot;
@@ -453,6 +488,22 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     };
   }
 
+  async #confirmDeletion(item) {
+    if (this.#moving || this.#saving || !canDeleteItem(this.document,item)) return;
+    if (visibleItems(this.document).get(item.id) !== item || (!this.#unlocked && !isPossession(item))) return;
+    this.#moving = true;
+    try {
+      // Let dnd5e handle advancement and the special container contents prompt.
+      const quantity = item.system.quantity;
+      const label = displayName(item,game.user.isGM) + (quantity > 1 ? " × "+quantity : "");
+      await item.deleteDialog({window:{title:"删除物品 · "+label},defaultYes:false,rejectClose:false});
+    } catch (error) {
+      ui.notifications.warn(error.message);
+    } finally {
+      this.#moving = false;
+    }
+  }
+
   static async #item(event, button) {
     const actor = this.document;
     const { id, activity } = button.dataset;
@@ -465,17 +516,15 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       if (canAct(actor) && item.isOwner!==false) {
         if (item.displayCard) actions.share="发送到聊天";
         if (actor.system.addFavorite) actions.favorite=controls(actor,item).favorite ? "取消收藏" : "收藏";
-        if (this.#unlocked) {
-          actions.edit="编辑";
-          if (item.canDelete!==false && !item.flags?.dnd5e?.cachedFor) actions.delete="删除";
-        }
+        if (this.#unlocked) actions.edit="编辑";
+        if ((this.#unlocked || isPossession(item)) && canDeleteItem(actor,item)) actions.delete="删除";
         if (button.dataset.das) actions.das="DAS 问题标记";
       }
       operation=await foundry.applications.api.DialogV2.wait({
         window:{title:displayName(item,game.user.isGM)},content:"",rejectClose:false,
         buttons:Object.entries(actions).map(([action,label])=>({action,label,callback:()=>action}))
       });
-      if (!operation || !visibleItems(actor).has(id)) return;
+      if (!operation || visibleItems(actor).get(id)!==item) return;
     }
     if (operation === "open") return openItem(item);
     if (!canAct(actor) || item.isOwner === false) return;
@@ -491,7 +540,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       }
     }
     if (operation==="edit" && this.#unlocked) return openItem(item,true);
-    if (operation==="delete" && this.#unlocked && item.canDelete!==false && !item.flags?.dnd5e?.cachedFor) return item.deleteDialog();
+    if (operation==="delete") return this.#confirmDeletion(item);
     if (operation==="favorite") return toggleFavorite(actor,item);
     if (operation==="share") return item.displayCard?.();
     if (operation==="das") {

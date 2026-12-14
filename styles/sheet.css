@@ -389,12 +389,20 @@
 .rpg-sheet [data-rpg-movable] { cursor: grab; touch-action: none; user-select: none; }
 .rpg-sheet [data-rpg-movable], .rpg-sheet [data-rpg-movable] * { -webkit-user-drag: none; }
 .rpg-sheet .rpg-drag-preview {
-  position:absolute;top:0;left:0;display:flex;align-items:center;gap:8px;
-  max-width:225px;padding:3px 9px 3px 3px;pointer-events:none;z-index:10;
+  position:fixed;inset:0 auto auto 0;margin:0;width:max-content;height:auto;overflow:visible;
+  display:flex;align-items:center;gap:8px;max-width:225px;padding:3px 9px 3px 3px;pointer-events:none;z-index:10;
   color:#fff0cd;background:#17130ef5;border:1px solid #c49e60;border-radius:6px;box-shadow:0 4px 12px #000a
 }
 .rpg-sheet .rpg-drag-preview img {width:46px;height:46px;flex:none;border-radius:4px;object-fit:cover}
 .rpg-sheet .rpg-drag-preview span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rpg-sheet .rpg-drag-preview::backdrop {pointer-events:none;background:none}
+.rpg-sheet .rpg-drag-preview.rpg-discard {
+  color:#ffe1c8;background:linear-gradient(110deg,#381a16,#1e100e);border-color:#dc8064;
+  box-shadow:0 4px 15px #000b,0 0 10px #9f392b55;min-width:155px;min-height:54px
+}
+.rpg-sheet .rpg-discard span::after {
+  content:"松开后确认删除";display:block;margin-top:3px;color:#ff9e82;font-weight:700
+}
 .rpg-sheet .rpg-dragging {opacity:.75}
 .rpg-sheet:has(.rpg-dragging) { cursor: grabbing; }
 .rpg-sheet .rpg-body .rpg-drop { outline: 3px solid #e2b463; outline-offset: -3px; box-shadow: inset 0 0 0 4px #5b411e; }

@@ -1031,6 +1031,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.equal(await page.locator("[data-item-id=stone7]").count(),1);
   await page.locator("[data-item-id=stone7]").evaluate(n=>n.parentNode.scrollLeft=n.parentNode.scrollWidth);
   await drag(".rpg-floating [data-item-id=stone7]","[data-page=inventory]",".rpg-grid [data-item-id=stone7]");
+  await checkDiscard(page,snapshot);
   // Reopen the saved page, change it directly, autosave on locking, switching and closing.
   const turn=async id=>{
     await page.locator("[data-page="+id+"]").click();
@@ -1118,3 +1119,124 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.ok(!restricted.includes("晨曦战盔")&&!restricted.includes("rpgRoll"));
   assert.deepEqual(errors,[]);
 });
+
+// Use a mock canvas and mock Item documents. A deleteDialog call alone must not remove anything.
+async function checkDiscard(page,snapshot) {
+  await page.setViewportSize({width:1460,height:720});
+  await page.evaluate(()=>{
+    const board=document.createElement("canvas");
+    board.id="board";
+    board.style.cssText="position:fixed;inset:0 0 0 1160px;width:300px;height:100%;background:radial-gradient(ellipse at top,#393334,#171719)";
+    document.body.append(board);
+    const other=document.createElement("div");
+    other.id="another-sheet";
+    other.className="application";
+    other.style.cssText="position:fixed;left:1180px;top:40px;width:180px;height:100px";
+    document.body.append(other);
+    const actor=sheet.document;
+    window.sampleItem=actor.items.find(i=>i.id==="治疗药水");
+    sampleItem.system.quantity=5;
+    sampleItem.deleteDialog=options=>new Promise(resolve=>{
+      calls.push(options);
+      window.answerDeletion=async accepted=>{
+        if (accepted) {
+          actor.items.splice(actor.items.indexOf(sampleItem),1);
+          await sheet.render();
+        }
+        resolve(accepted);
+      };
+    });
+    return sheet.render();
+  });
+  const preview=page.locator(".rpg-drag-preview.rpg-discard");
+  const start=async (selector,x=1190,y=360)=>{
+    await page.locator(selector).hover();
+    await page.mouse.down();
+    await page.mouse.move(x,y);
+  };
+  const potion='.rpg-grid [data-item-id="治疗药水"] .rpg-cell-icon';
+  const count=await page.evaluate(()=>calls.length);
+  await start(potion);
+  assert.equal(await preview.count(),1);
+  assert.ok(await preview.evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    return rect.left>1160 && rect.right<innerWidth && el.querySelector("img").naturalWidth>0 &&
+      getComputedStyle(el.querySelector("span"),"::after").content.includes("松开后确认删除");
+  }));
+  await page.evaluate(()=>document.querySelector("#another-sheet").style.visibility="hidden");
+  await snapshot("drag-delete");
+  await page.evaluate(()=>document.querySelector("#another-sheet").style.visibility="visible");
+  await page.mouse.move(180,20);
+  assert.equal(await preview.count(),0);
+  await page.mouse.up();
+  await start(potion,1210,80);
+  assert.equal(await preview.count(),0);
+  await page.mouse.up();
+  await start(potion);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await start(potion);
+  await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+  await page.mouse.up();
+  await start(potion);
+  await page.evaluate(()=>sheet.document.isOwner=false);
+  await page.mouse.up();
+  await page.evaluate(()=>sheet.document.isOwner=true);
+  await start(potion);
+  await page.evaluate(()=>sampleItem.isHidden=true);
+  await page.mouse.up();
+  await page.evaluate(()=>sampleItem.isHidden=false);
+  for (const key of ["isOwner","canDelete","canUserModify","flags"]) {
+    await page.evaluate(k=>sampleItem[k]=k==="canUserModify" ? ()=>false : k==="flags" ? {dnd5e:{cachedFor:"x"}} : false,key);
+    await start(potion);
+    assert.equal(await preview.count(),0);
+    await page.mouse.up();
+    await page.evaluate(k=>delete sampleItem[k],key);
+  }
+  assert.equal(await page.evaluate(()=>calls.length),count);
+  assert.equal(await page.locator(".rpg-drag-preview,.rpg-dragging,.rpg-drop").count(),0);
+  await start(potion);
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(()=>calls.slice(-1)),[{window:{title:"删除物品 · 治疗药水 × 5"},defaultYes:false,rejectClose:false}]);
+  await page.evaluate(()=>answerDeletion(false));
+  assert.equal(await page.locator(potion).count(),1);
+  // The right-click alternative works even when the user has no spare canvas space.
+  await page.evaluate(()=>{
+    const dialog=foundry.applications.api.DialogV2;
+    const previous=dialog.wait;
+    dialog.wait=async ({buttons})=>{
+      dialog.wait=previous;
+      return buttons.find(b=>b.action==="delete").callback();
+    };
+  });
+  await page.locator(potion).click({button:"right"});
+  assert.equal(await page.evaluate(()=>calls.length),count+2);
+  await page.evaluate(()=>answerDeletion(false));
+  for (const [selector,id] of [["[data-slot=offHand] img","圣徽鸢盾"],[".rpg-floating [data-item-id=艾恩石] img","艾恩石"]]) {
+    await start(selector);
+    await page.mouse.up();
+    assert.equal(await page.evaluate(()=>calls.at(-1)),"confirm:"+id);
+    assert.equal(await page.locator(selector).count(),1);
+  }
+  await page.locator('[data-bag="次元袋"]').click();
+  await start(".rpg-container-info .rpg-item-name");
+  await page.mouse.up();
+  assert.equal(await page.evaluate(()=>calls.at(-1)),"confirm:次元袋");
+  await page.locator("[data-bag=all]").click();
+  await page.waitForSelector(potion);
+  await page.locator("[data-action=rpgLock]").click();
+  await page.waitForSelector("[data-action=rpgLock][aria-pressed=true]");
+  await start(potion);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(()=>calls.at(-1).window.title),"删除物品 · 治疗药水 × 5");
+  await page.evaluate(()=>answerDeletion(true));
+  await page.locator("[data-action=rpgLock]").click();
+  await page.waitForSelector("[data-action=rpgLock][aria-pressed=false]");
+  assert.equal(await page.locator(potion).count(),0);
+  assert.equal(await page.locator(".rpg-grid [data-item-id=火把]").count(),1);
+  await page.evaluate(()=>{
+    document.querySelector("#board").remove();
+    document.querySelector("#another-sheet").remove();
+  });
+  await page.setViewportSize({width:1160,height:720});
+}

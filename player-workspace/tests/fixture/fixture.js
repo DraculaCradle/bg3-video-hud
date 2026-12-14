@@ -501,8 +501,9 @@ const scenes = new Map([
 canvas.scene = scenes.get('fixture');
 canvas.level = [...canvas.scene.availableLevels][1];
 globalThis.game = {
-  user, modules: new Map([['player-workspace-demo', {}]]), combat: params.get('exploration') === '1' ? null : combat,
+  user, modules: new Map([['player-workspace', {}]]), combat: params.get('exploration') === '1' ? null : combat,
   settings: {
+    storage: new Map([['world', { getItem: key => key === 'player-workspace-demo.circularTokens' ? 'false' : null }]]),
     entries: new Map(),
     register(scope, key, options) { this.entries.set(`${scope}.${key}`, { ...options, value: options.default }); },
     get(scope, key) { return this.entries.get(`${scope}.${key}`)?.value; },

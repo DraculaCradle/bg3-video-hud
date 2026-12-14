@@ -1,5 +1,5 @@
 import {
-  MODULE_ID, attackTimings, canUseActor, portraitColor, reorder, selectActor, slotPools, toggleId, values
+  LEGACY_ID, MODULE_ID, attackTimings, canUseActor, portraitColor, reorder, selectActor, slotPools, toggleId, values
 } from './model.js';
 import { endTurn, canEndTurn, rechargeOwned, useOwnedItem } from './actions.js';
 import { DAS_ID, dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
@@ -15,6 +15,7 @@ import { SceneBar } from './scene-bar.js';
 import { styleSceneControls } from './scene-control-icons.js';
 import { ChatSidebar } from './chat-sidebar.js';
 import { TokenHover } from './token-hover.js';
+import { STATUS_ARC_SETTING, TokenStatus } from './token-status.js';
 import { CIRCULAR_TOKENS_SETTING, CircularTokens } from './circular-tokens.js';
 import { registerWorkspaceActorSheet } from './actor-sheet.js';
 import { attackPreview, combatHistory, rowList, spellFilters } from './panels.js';
@@ -43,7 +44,7 @@ const state = {
   query: '', globalQuery: '', spellQuery: '', filters: defaultFilters(), rollMode: 'normal', pending: null, busy: false
 };
 let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, chatSidebar, tokenHover, currentKey, dockPage, sidebarObserver, watching = [];
-let circularTokens;
+let circularTokens, tokenStatus;
 let queued = false, focusNext;
 
 const localize = text => game.i18n?.localize?.(text) || text;
@@ -86,6 +87,7 @@ function clearCanvasUi() {
   initiativeBar?.hide();
   tokenHover?.hide();
   circularTokens?.clear();
+  tokenStatus?.clear();
   sidebarObserver?.disconnect();
   sidebarObserver = null;
   watching = [];
@@ -93,6 +95,7 @@ function clearCanvasUi() {
 
 function clear() {
   circularTokens?.setActive(false);
+  tokenStatus?.setActive(false);
   sceneBar?.hide();
   chatSidebar?.hide();
   clearCanvasUi();
@@ -810,6 +813,7 @@ function render() {
   document.body.classList.toggle('pw-workspace-theme', enabled);
   if (!enabled) return clear();
   circularTokens?.setActive(game.settings.get(MODULE_ID, CIRCULAR_TOKENS_SETTING), globalThis.canvas);
+  tokenStatus?.setActive(game.settings.get(MODULE_ID, STATUS_ARC_SETTING), globalThis.canvas);
   tokenHover?.render();
   chatSidebar?.render();
   sceneBar?.render(globalThis.canvas);
@@ -899,10 +903,16 @@ function autoSelect() {
 
 Hooks.once('init', () => {
   registerWorkspaceActorSheet();
+  const oldCircle = game.settings.storage?.get('world')?.getItem?.(LEGACY_ID + '.' + CIRCULAR_TOKENS_SETTING);
+  game.settings.register(MODULE_ID, STATUS_ARC_SETTING, {
+    name: 'Token 顶部环形状态',
+    hint: '将场景 Token 的普通状态图标裁成圆形，在顶部沿弧线居中排列。保留战败等原生覆盖图。',
+    scope: 'world', config: true, type: Boolean, default: true, onChange: refresh
+  });
   game.settings.register(MODULE_ID, CIRCULAR_TOKENS_SETTING, {
     name: 'PC Token 强制圆形',
     hint: '将地图上的玩家角色 Token 裁切成圆形，边框采用所属用户的颜色。',
-    scope: 'world', config: true, type: Boolean, default: true, onChange: refresh
+    scope: 'world', config: true, type: Boolean, default: oldCircle !== 'false', onChange: refresh
   });
   game.keybindings.register(MODULE_ID, 'toggle', {
     name: '战术工作台 · 显示/隐藏', editable: [{ key: 'KeyW', modifiers: ['Alt'] }],
@@ -917,6 +927,7 @@ Hooks.once('ready', () => {
   chatSidebar = new ChatSidebar(() => selectedSubject().selected, warn);
   tokenHover = new TokenHover(game);
   circularTokens = new CircularTokens(game);
+  tokenStatus = new TokenStatus(game);
   game.modules.get(MODULE_ID).api = { toggle, refresh };
   if (!game.modules.get('bg3-video-hud')?.active) {
     autoSelect();
@@ -925,15 +936,23 @@ Hooks.once('ready', () => {
 });
 Hooks.on('canvasReady', canvas => {
   circularTokens?.sync(canvas);
+  tokenStatus?.sync(canvas);
   if (store) { autoSelect(); refresh(); }
 });
 Hooks.on('canvasTearDown', clearCanvasUi);
-Hooks.on('drawToken', token => circularTokens?.refresh(token));
+Hooks.on('drawToken', token => {
+  circularTokens?.refresh(token);
+  tokenStatus?.refresh(token);
+});
 Hooks.on('refreshToken', (token, flags) => {
   circularTokens?.refresh(token, flags);
+  tokenStatus?.refresh(token, flags);
   if (store && flags?.refreshVisibility && party?.visibilityChanged(token)) refresh();
 });
-Hooks.on('destroyToken', token => circularTokens?.remove(token));
+Hooks.on('destroyToken', token => {
+  circularTokens?.remove(token);
+  tokenStatus?.remove(token);
+});
 Hooks.on('updateActor', (actor, changes = {}) => {
   if (Object.hasOwn(changes, 'ownership')) circularTokens?.sync(globalThis.canvas, actor);
 });

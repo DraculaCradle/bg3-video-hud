@@ -1,3 +1,4 @@
+import { testStatus } from './token-status-browser.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
@@ -31,7 +32,8 @@ try {
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
   console.log('Chromium ' + browser.version() + ' · dnd5e ' + systemVersion + ' fixture');
   await mkdir(artifactDir, { recursive: true });
-  for (const [width, height, spells] of [[1280, 720, 120], [1920, 1080, 200]]) {
+  await testStatus(browser, 'http://127.0.0.1:' + server.address().port, artifactDir);
+  if (!process.env.PW_STATUS_ONLY) for (const [width, height, spells] of [[1280, 720, 120], [1920, 1080, 200]]) {
     const viewport = width + '×' + height;
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     page.setDefaultTimeout(6000);
@@ -41,7 +43,7 @@ try {
     page.on('response', response => { if (!response.ok() && response.status() >= 400) errors.push(response.status() + ' ' + response.url()); });
     const query = new URLSearchParams({ spells: String(spells), system: systemVersion });
     const url = 'http://127.0.0.1:' + server.address().port + '/tests/fixture/index.html?' + query;
-    const hud = page.locator('#player-workspace-demo');
+    const hud = page.locator('#player-workspace');
     const dock = hud.locator('.pw-dock');
     const library = hud.locator('.pw-library');
     const tooltip = hud.getByRole('tooltip');
@@ -245,7 +247,7 @@ try {
         right.insertAdjacentHTML('beforeend', '<div><button type="button" class="originate-level-up">Originate 升级</button></div>');
         right.querySelector('.originate-level-up').onclick = () => fixture.calls.push({ name: 'originate.level-up' });
       });
-      const registeredSheet = fixture.actorSheetChoices.get('player-workspace-demo.WorkspaceCharacterSheet').cls;
+      const registeredSheet = fixture.actorSheetChoices.get('player-workspace.WorkspaceCharacterSheet').cls;
       const app = new registeredSheet(options);
       fixture.workspaceSheet = app;
       const sheetBody = sheet.querySelector('.sheet-body');
@@ -265,7 +267,7 @@ try {
       option.types ?? [], option.cls.prototype instanceof dnd5e.applications.actor.CharacterActorSheet]));
     assert.deepEqual(choices, [
       ['dnd5e.CharacterActorSheet', true, [], false],
-      ['player-workspace-demo.WorkspaceCharacterSheet', false, ['character'], true]
+      ['player-workspace.WorkspaceCharacterSheet', false, ['character'], true]
     ]);
     const sheet = page.locator('#pw-test-sheet');
     const skillStats = sheet.locator('.pw-sheet-skill-stats');

@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+
+export async function testStatus(browser, origin, artifactDir) {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 720 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(origin + '/tests/fixture/index.html');
+  await page.waitForSelector('.pw-dock');
+  await page.addScriptTag({ url: '/node_modules/pixi.js/dist/pixi.min.js' });
+  await page.evaluate(async () => {
+    await document.fonts.load('900 40px "Font Awesome 6 Free"');
+    const app = new PIXI.Application({ width: 1000, height: 308, antialias: true, backgroundAlpha: 0, autoStart: false,
+      resolution: 2, autoDensity: true, preserveDrawingBuffer: true });
+    const panel = document.createElement('section');
+    panel.id = 'arc';
+    panel.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:999999;background:linear-gradient(#15171a99,#171512dd),url(/tests/fixture/abbey.webp) center / cover';
+    panel.append(app.view);
+    app.view.style.display = 'block';
+    document.body.append(panel);
+    const portrait = await PIXI.Assets.load('/tests/fixture/portrait.webp');
+    const symbols = ['\uf06c','\uf06d','\uf2dc','\uf0e7','\uf132','\uf6e2','\uf004','\uf54c'];
+    const art = symbols.map((glyph, i) => {
+      const image = document.createElement('canvas');
+      image.width = image.height = 100;
+      const ctx = image.getContext('2d');
+      ctx.fillStyle = ['#205934','#8e311e','#295a7e','#8f5a18','#383273','#71547a','#971e41','#336360'][i];
+      ctx.fillRect(0,0,100,100);
+      ctx.font = '900 56px "Font Awesome 6 Free"';
+      ctx.fillStyle = '#fff4cf';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(glyph,50,52);
+      return PIXI.Texture.from(image);
+    });
+    game.modules.set('dnd5e-combat', { active: true });
+    window.samples = [1,2,5,8].map((count, j) => {
+      const token = new PIXI.Container();
+      app.stage.addChild(token);
+      token.position.set(35+250*j,54);
+      const circle = token.addChild(new PIXI.Graphics().beginFill(0xffffff).drawCircle(90,90,90).endFill());
+      const photo = token.addChild(new PIXI.Sprite(portrait));
+      photo.width = photo.height = 180;
+      photo.mask = circle;
+      token.addChild(new PIXI.Graphics().lineStyle(7,[0x87b68a,0xdaae65,0x598dc4,0xb397d8][j]).drawCircle(90,90,86));
+      const effects = token.effects = token.addChild(new PIXI.Container());
+      effects.bg = effects.addChild(new PIXI.Graphics());
+      const sprites = art.slice(0,count).map((texture,i) => {
+        const icon = effects.addChild(new PIXI.Sprite(texture));
+        icon.width = icon.height = 36;
+        icon.y = i*36;
+        return icon;
+      });
+      effects.overlay = effects.addChild(new PIXI.Sprite(art[1]));
+      effects.overlay.anchor.set(0.5);
+      effects.overlay.position.set(90,90);
+      effects.overlay.visible = false;
+      if (j === 2) {
+        token.detectionFilter = {};
+        token.addChild(new PIXI.Graphics().lineStyle(3,0x8ccdff).beginFill(0x111923).drawCircle(14,14,23).endFill());
+        const ear = token.addChild(new PIXI.Text('\uf2a2',{fontFamily:'Font Awesome 6 Free',fontWeight:'900',fontSize:24,fill:0x8ccdff}));
+        ear.anchor.set(0.5);
+        ear.position.set(14,14);
+      }
+      const label = token.addChild(new PIXI.Text(['单个状态','偶数对称','DAS 感知提示','多状态排列'][j],
+        {fontFamily:'Noto Serif CJK SC',fontSize:18,fill:0xf2e2bd,fontWeight:'bold'}));
+      label.anchor.set(0.5);
+      label.position.set(90,215);
+      token.document = { getSize: () => ({width:180,height:180}), parent:{grid:{size:180}} };
+      token.renderFlags = {set(flags) { token.restoreRequested = flags.refreshEffects; }};
+      fixture.emit('drawToken',token);
+      return { token, sprites };
+    });
+    app.render();
+  });
+  await page.locator('#arc').screenshot({ path:resolve(artifactDir,'token-status.png') });
+  const checks = await page.evaluate(async () => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const { token, sprites } = samples[2];
+    const icon = sprites[0], effects = token.effects, mask = icon.mask;
+    const results = {
+      clip: samples.every(({sprites}) => sprites.every(s => {
+        const centre = s.mask.toGlobal(new PIXI.Point());
+        const box = s.getBounds();
+        return Math.abs(centre.x - box.x - box.width/2) < 0.01
+          && Math.abs(centre.y - box.y - box.height/2) < 0.01;
+      })),
+      settings: game.settings.get('player-workspace','circularTokens') === false
+        && game.settings.get('player-workspace','statusArc') === true,
+      masked: samples.every(({sprites}) => sprites.every(s => s.mask instanceof PIXI.Graphics)),
+      centred: Math.abs(samples[0].sprites[0].getBounds().x + samples[0].sprites[0].width / 2 - 125) < 0.01,
+      clean: effects.children.length === 7 && !effects.overlay.mask && effects.overlay.x === 90
+    };
+    effects.overlay.visible = true;
+    icon.position.set(0,0);
+    fixture.emit('refreshToken', token, {refreshEffects:true});
+    results.refresh = icon.x !== 0 && icon.mask === mask && !effects.overlay.mask && effects.overlay.x === 90;
+    sprites[4].destroy({children:true});
+    fixture.emit('refreshToken', token, {refreshEffects:true});
+    results.reflow = Math.abs(sprites[1].x + sprites[2].x + sprites[1].width - 180) < 0.01;
+    token.document.hidden = true;
+    fixture.emit('refreshToken',token,{refreshVisibility:true});
+    results.restore = !icon.mask && icon.x === 0 && icon.width === 36 && mask.destroyed && token.restoreRequested;
+    token.document.hidden = false;
+    const other = icon.mask = icon.addChild(new PIXI.Graphics());
+    fixture.emit('refreshToken',token,{refreshEffects:true});
+    results.external = icon.mask === other && !other.destroyed;
+    fixture.emit('destroyToken',samples[0].token);
+    results.destroy = !samples[0].sprites[0].mask;
+    game.settings.set('player-workspace', 'statusArc', false);
+    await frame();
+    results.off = !samples[1].sprites[0].mask;
+    game.settings.set('player-workspace', 'statusArc', true);
+    await frame();
+    fixture.emit('drawToken', samples[1].token);
+    results.on = Boolean(samples[1].sprites[0].mask);
+    fixture.emit('canvasTearDown');
+    results.teardown = !samples[1].sprites[0].mask;
+    return results;
+  });
+  for (const [key, ok] of Object.entries(checks)) assert(ok, key);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log('PASS PixiJS · 圆形状态、居中重排、覆盖图、外部遮罩、隐藏与清理');
+}

@@ -1,4 +1,5 @@
-export const MODULE_ID = 'player-workspace-demo';
+export const MODULE_ID = 'player-workspace';
+export const LEGACY_ID = 'player-workspace-demo';
 export const GROUPS = ['Weapons', 'Items', 'Features', 'Spells'];
 export const DEFAULT_RATIOS = [2, 2, 3, 5];
 

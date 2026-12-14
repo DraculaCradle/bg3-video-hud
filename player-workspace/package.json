@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "^6.7.2",
+    "pixi.js": "7.4.3",
     "playwright": "^1.59.1"
   }
 }

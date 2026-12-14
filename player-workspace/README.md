@@ -1,4 +1,4 @@
-# 战术工作台 v1.0.12
+# 战术工作台 v1.1.0
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -7,14 +7,22 @@
 在 Foundry 的「附加模组 → 安装模组」中，将以下地址粘贴到「清单 URL」。
 
 ```text
-https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/demo/player-workspace/player-workspace-demo/module.json
+https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/player-workspace/player-workspace/module.json
 ```
 
 ### 手动安装
 
-下载 [v1.0.12 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.0.12/player-workspace-demo-v1.0.12.zip)，解压，将其中的 `player-workspace-demo` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace-demo/module.json` 存在，在世界中启用「战术工作台」。已有 Demo 可通过模组的更新入口升级。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.1.0 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.1.0/player-workspace-v1.1.0.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+
+### 从旧版升级
+
+正式版使用独立的模组 ID `player-workspace`。先在世界中停用 `player-workspace-demo`，再通过上方清单安装并启用正式版。无需删除旧版目录，旧版的更新按钮无法跨 ID 安装。后续更新使用正式版自身的清单。
+
+旧数据仍可读取时，工作台会沿用各角色的个人布局、同一浏览器的组队栏位置和原来的 PC 圆形设置。修改只写入新 ID。若原来选用了工作台自带人物卡，请在卡片配置里重新选择一次。自定义按键也需要重新设置。独立三栏人物卡无需更换。
 
 ## 操作
+
+- 「Token 顶部环形状态」默认开启，适用于场景中的 PC 和 NPC。单个普通状态在正上方，多项沿顶部圆弧对称排列，数量增加时自动缩小。战败等原生覆盖图保持居中。DAS 感知滤镜生效时为左上角的提示预留空间。DAS 的耳朵和右键菜单沿用其自身行为。仅想恢复原生状态图标时，可单独关闭此设置。
 
 - 有参战者时，地图顶部的透明战斗 HUD 显示先攻顺序与当前轮次。切换回合时，先攻头像横向循环移动，当前行动者居中。轮末和下一轮首位之间以竖线分隔。点击骰子投掷先攻，点击可见头像定位地图。有修改权限时可在头像下方编辑先攻，按 Enter 或移开焦点提交，按 Escape 取消。标记战败后，原生骷髅覆盖头像中心，地图同步显示战败覆盖图。有权限的用户可点击头像上的骷髅恢复。GM 的「结束战斗」打开 Foundry 原生确认。
 - 点击头像打开角色当前选用的人物卡。在角色卡右上角菜单打开卡片配置，可以给当前角色选择「D&D 5e 角色卡」或「D&D 5e · 战术工作台人物卡」。GM 也可以在「默认卡」中设置角色类型默认方案。首次安装沿用已有的卡片选择。
@@ -64,4 +72,4 @@ npm run test:browser
 npm run package
 ```
 
-可用 `PW_CHROMIUM=/path/to/chromium` 指定已有的 Chromium。浏览器测试默认运行 dnd5e 6.1.2 夹具，设置 `PW_DND5E_VERSION=6.1.1` 可运行 6.1.1 夹具。浏览器脚本默认把截图和布局测量写入 `artifacts/`，可用 `PW_ARTIFACT_DIR` 覆盖。安装包仅含运行文件与安装说明。验收与已知限制见 [测试报告](https://github.com/DraculaCradle/bg3-video-hud/blob/demo/player-workspace/player-workspace-demo/TEST_REPORT.md)。
+可用 `PW_CHROMIUM=/path/to/chromium` 指定已有的 Chromium。浏览器测试默认运行 dnd5e 6.1.2 夹具，设置 `PW_DND5E_VERSION=6.1.1` 可运行 6.1.1 夹具。浏览器脚本默认把截图和布局测量写入 `artifacts/`，可用 `PW_ARTIFACT_DIR` 覆盖。安装包仅含运行文件与安装说明。验收与已知限制见 [测试报告](https://github.com/DraculaCradle/bg3-video-hud/blob/player-workspace/player-workspace/TEST_REPORT.md)。

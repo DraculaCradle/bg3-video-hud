@@ -1,4 +1,4 @@
-import { MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, useCount, values } from './model.js';
+import { LEGACY_ID, MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, useCount, values } from './model.js';
 import { portraitConditions } from './conditions.js';
 import { hpView } from './view-model.js';
 import { append, button, el, icon, image } from './ui.js';
@@ -273,7 +273,8 @@ export class PartyHud {
     this.requestFit = requestFit;
     this.storageKey = MODULE_ID + '.party.' + (game.world?.id ?? 'world') + '.' + game.user.id;
     try {
-      const value = JSON.parse(localStorage.getItem(this.storageKey));
+      const value = JSON.parse(localStorage.getItem(this.storageKey)
+        ?? localStorage.getItem(this.storageKey.replace(MODULE_ID, LEGACY_ID)));
       if (Number.isFinite(value?.x) && Number.isFinite(value?.y)) this.position = value;
     } catch { /* Browser storage is optional. */ }
 
@@ -342,7 +343,7 @@ export class PartyHud {
   save() {
     try {
       if (this.position) localStorage.setItem(this.storageKey, JSON.stringify(this.position));
-      else localStorage.removeItem(this.storageKey);
+      else localStorage.setItem(this.storageKey, 'null'); // Home also overrides a legacy position.
     } catch { /* Drag remains available without browser storage. */ }
   }
 

@@ -1,4 +1,4 @@
-import { MODULE_ID, normalizeLayout } from './model.js';
+import { LEGACY_ID, MODULE_ID, normalizeLayout } from './model.js';
 
 // Hex encoding avoids dots and UUID collisions in Foundry's dotted flag paths.
 export function actorKey(actor) {
@@ -11,7 +11,9 @@ export class LayoutStore {
 
   read(actor) {
     const layouts = this.user.getFlag(MODULE_ID, 'layouts');
-    return normalizeLayout(layouts?.[actorKey(actor)]);
+    // getFlag rejects inactive module scopes. Only read old data, one actor at a time.
+    const key = actorKey(actor);
+    return normalizeLayout(layouts?.[key] ?? this.user.flags?.[LEGACY_ID]?.layouts?.[key]);
   }
 
   update(actor, transform) {

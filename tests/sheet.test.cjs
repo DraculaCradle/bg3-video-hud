@@ -730,7 +730,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   });
   assert.equal(await page.locator(".rpg-slot").count(),15);
   assert.deepEqual(await page.locator(".rpg-hands b").allTextContents(),["硬头锤","盾牌 Shield","轻弩"]);
-  assert.equal(await page.locator("[data-slot=ranged] .rpg-ammo").getAttribute("title"),"弩矢 × 20");
+  assert.equal(await page.locator("[data-slot=ranged] .rpg-ammo").getAttribute("title"),"匹配弹药总量 20\n弩矢 × 20");
   assert.ok(await page.locator(".rpg-ammo img").evaluate(img=>img.naturalWidth>0));
   assert.ok(await page.locator("[data-slot=ranged]").evaluate(el=>{
     const badge=el.querySelector(".rpg-ammo").getBoundingClientRect();
@@ -738,6 +738,35 @@ test("PC registration, layout, navigation and window isolation", async t => {
     const slot=el.getBoundingClientRect();
     return badge.right<=slot.right && badge.top>=slot.top && badge.bottom<=name.top;
   }));
+  // Reproduce the empty last selection with a 60-unit inventory split across two stacks.
+  await page.evaluate(async()=>{
+    const docs=sheet.document.items;
+    const bow=docs.find(i=>i.id==="bow"),bolts=docs.find(i=>i.id==="bolts");
+    const extra=structuredClone(bolts);
+    Object.assign(extra,{id:"reserve-ammo",name:"备用弩矢"});
+    Object.assign(extra.system,{container:"背包",quantity:40});
+    docs.push(extra);
+    bow.flags={dnd5e:{last:{atk:{ammunition:""}}}};
+    Object.assign(bow.system,{activities:[{id:"atk"}],properties:new Set(["amm"]),
+      ammunitionOptions:[bolts,extra].map(item=>({item,value:item.id}))});
+    await sheet.render();
+  });
+  const counter=page.locator("[data-slot=ranged] .rpg-ammo");
+  assert.equal((await counter.textContent()).trim(),"60");
+  assert.equal(await counter.getAttribute("title"),"匹配弹药总量 60\n弩矢 × 20\n备用弩矢 × 40");
+  await snapshot("ammo-total");
+  await page.evaluate(async()=>{
+    sheet.document.items.at(-1).system.quantity--;
+    await sheet.render();
+  });
+  assert.equal((await counter.textContent()).trim(),"59");
+  await page.evaluate(async()=>{
+    const docs=sheet.document.items;
+    docs.pop();
+    docs.find(i=>i.id==="bow").system.ammunitionOptions.pop();
+    await sheet.render();
+  });
+  assert.equal((await counter.textContent()).trim(),"20");
   const readAc=async()=>{
     await ac.hover();
     return ac.evaluate(el=>{
@@ -792,6 +821,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await drag('[data-slot=ranged]','.rpg-grid','.rpg-grid [data-item-id=bow] .rpg-ammo');
+  assert.equal((await page.locator(".rpg-grid [data-item-id=bow] .rpg-ammo").textContent()).trim(),"20");
   await drag('[data-slot=offHand] img','[data-page=inventory]','.rpg-grid [data-item-id="圣徽鸢盾"]');
   await drag('[data-item-id="圣徽鸢盾"] .rpg-cell-icon img','[data-slot=offHand]','[data-slot=offHand][data-item-id="圣徽鸢盾"]');
   await drag('[data-item-id="治疗药水"] .rpg-cell-icon','[data-bag="背包"]','[data-item-id="治疗药水"][title*="背包"]');

@@ -118,6 +118,7 @@ test("Akra: mace and real shield take hands, crossbow shows its own ammunition, 
   bolts.system.quantity=20;
   const magic=structuredClone(bolts);
   magic.id="magic";
+  magic.name="魔法弩矢";
   magic.system.quantity=3;
   const spell=item("护盾术","spell",true,"shield");
   spell.system.isPhysical=true;
@@ -128,16 +129,16 @@ test("Akra: mace and real shield take hands, crossbow shows its own ammunition, 
   assert.deepEqual(v.slots.hands.map(p=>p.item.name),["硬头锤","盾牌 Shield"]);
   assert.equal(v.floating.length,0);
   assert.deepEqual(v.slots.ranged.map(p=>p.label),["远程"]);
-  assert.deepEqual(v.slots.ranged[0].item.ammo,{img:"bolts.webp",count:20,label:"弩矢"});
+  assert.deepEqual(v.slots.ranged[0].item.ammo,{img:"bolts.webp",count:23,label:"匹配弹药总量 23\n弩矢 × 20\n魔法弩矢 × 3"});
   assert.equal(shield.name,"护盾术shield Shield");
   bow.flags={dnd5e:{last:{attack:{ammunition:"magic"}}}};
   bow.system.ammunitionOptions=[{value:bolts.id},{value:magic.id}];
-  assert.equal(view(actor).slots.ranged[0].item.ammo.count,3);
+  assert.equal(view(actor).slots.ranged[0].item.ammo.count,23);
   magic.system.quantity=0;
-  assert.equal(view(actor).slots.ranged[0].item.ammo.count,0);
+  assert.equal(view(actor).slots.ranged[0].item.ammo.count,20);
   actor.hiddenItems=new Set([magic.id,bolts.id]);
   bow.system.equipped=false;
-  assert.equal(view(actor).cells[0].ammo.label,"无匹配弹药");
+  assert.equal(view(actor).cells[0].ammo.label,"匹配弹药总量 0");
 });
 
 test("movement reads final values including zero and never grants a speed from an item description",()=>{
@@ -175,4 +176,40 @@ test("resource list uses visible native pools, including depleted resources and 
   assert.deepEqual(rows[3].pips,[true,true,false,false]);
   assert.equal(rows[4].id,feat.id);
   assert.deepEqual(actor,before);
+});
+
+test("compatible ammo totals ignore selection and respect native options, visibility and stack identity",()=>{
+  const bow=item("长弓","weapon",true,"martialR");
+  const loose=item("箭矢","consumable",true,"ammo");
+  const bag=item("箭袋","container");
+  const stored=item("银箭","consumable",false,"ammo",bag.id);
+  const other=item("弩矢","consumable",false,"ammo");
+  const actor={items:[bow,loose,bag,stored,other]};
+  loose.system.quantity="40";
+  stored.system.quantity=20;
+  other.system.quantity=75;
+  const options=[{item:loose,value:loose.id},{item:stored},{value:loose.id}];
+  Object.assign(bow.system,{properties:new Set(["amm"]),ammunitionOptions:options,activities:[{id:"atk"}]});
+  const read=()=>view(actor).slots.ranged[0].item.ammo;
+  for(const ammunition of [undefined,"","oldId",loose.id,stored.id]) {
+    bow.flags={dnd5e:{last:{atk:{ammunition}}}};
+    assert.equal(read().count,60);
+    assert.equal(bow.flags.dnd5e.last.atk.ammunition,ammunition);
+  }
+  stored.system.quantity--;
+  assert.equal(read().count,59);
+  stored.system.identified=false;
+  assert.doesNotMatch(read().label,/银箭/);
+  bag.system.canViewContents=false;
+  assert.equal(read().count,40);
+  bag.system.canViewContents=true;
+  loose.isHidden=true;
+  assert.equal(read().count,19);
+  for(const invalid of [0,-1,NaN,Infinity]) {
+    stored.system.quantity=invalid;
+    assert.equal(read().count,0);
+  }
+  stored.system.quantity=20;
+  bow.system.ammunitionOptions=[];
+  assert.equal(read().count,0);
 });

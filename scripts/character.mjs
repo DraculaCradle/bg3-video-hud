@@ -152,24 +152,30 @@ export function displayName(item, isGM) {
 
 function ammunition(item, items, isGM) {
   const s = item.system;
-  if (item.type !== "weapon" || !(s.properties?.has?.("amm") || s.ammunition?.type)) return;
   const type = s.ammunition?.type;
-  const options = (s.ammunitionOptions ?? []).map(o => items.get(o.value)).filter(Boolean);
-  if (!options.length) {
-    for (const candidate of items.values()) {
+  if (item.type !== "weapon" || !(s.properties?.has?.("amm") || s.properties?.includes?.("amm") || type)) return;
+  // The HUD counts all compatible inventory, independent of the last roll.
+  // Native options are authoritative even when empty. Resolve through the
+  // visible collection so inaccessible container contents stay private.
+  const options = s.ammunitionOptions;
+  const ids = options == null
+    ? Array.from(items.values()).filter(candidate => {
       const kind = candidate.system.type;
-      if (candidate.type === "consumable" && kind?.value === "ammo" && (!type || kind.subtype === type)) options.push(candidate);
-    }
+      return candidate.type === "consumable" && kind?.value === "ammo" && (!type || kind.subtype === type);
+    }).map(candidate => candidate.id)
+    : options.map(option => option.item?.id ?? option.value);
+  let count = 0, img;
+  const details = [];
+  for (const id of new Set(ids)) {
+    const stack = items.get(id);
+    if (!stack || stack.dependentOrigin?.active === false) continue;
+    const quantity = Number(stack.system.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0) continue;
+    count += quantity;
+    img ??= stack.img;
+    details.push(displayName(stack,isGM) + " × " + quantity);
   }
-  const last = item.flags?.dnd5e?.last;
-  // Follow the native attack dialog: honor its last selection (even an empty
-  // stack), otherwise show the default option, never sum incompatible stacks.
-  const selected = Array.from(s.activities ?? [], a => last?.[a.id]?.ammunition).find(id => id !== undefined);
-  const stack = selected === undefined ? options[0] : options.find(o => o.id === selected);
-  return {
-    img: stack?.img, count: stack?.system.quantity ?? 0,
-    label: stack ? displayName(stack, isGM) : (options.length ? "未选择弹药" : "无匹配弹药")
-  };
+  return {img, count, label:["匹配弹药总量 " + count, ...details].join("\n")};
 }
 
 export function gearItem(item) {

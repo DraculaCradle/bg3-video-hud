@@ -175,32 +175,58 @@ export function displayName(item, isGM) {
   return item.name;
 }
 
-function ammunition(item, items, isGM) {
-  const s = item.system;
-  const type = s.ammunition?.type;
-  if (item.type !== "weapon" || !(s.properties?.has?.("amm") || s.properties?.includes?.("amm") || type)) return;
-  // The HUD counts all compatible inventory, independent of the last roll.
-  // Native options are authoritative even when empty. Resolve through the
-  // visible collection so inaccessible container contents stay private.
-  const options = s.ammunitionOptions;
-  const ids = options == null
-    ? Array.from(items.values()).filter(candidate => {
-      const kind = candidate.system.type;
-      return candidate.type === "consumable" && kind?.value === "ammo" && (!type || kind.subtype === type);
-    }).map(candidate => candidate.id)
-    : options.map(option => option.item?.id ?? option.value);
-  let count = 0, img;
-  const details = [];
-  for (const id of new Set(ids)) {
-    const stack = items.get(id);
-    if (!stack || stack.dependentOrigin?.active === false) continue;
-    const quantity = Number(stack.system.quantity);
-    if (!Number.isFinite(quantity) || quantity <= 0) continue;
-    count += quantity;
-    img ??= stack.img;
-    details.push(displayName(stack,isGM) + " × " + quantity);
+// The HUD counts every compatible stack, even when a different stack is selected.
+export function ammunitionItems(item,items) {
+  const s=item.system, type=s.ammunition?.type;
+  const ids=s.ammunitionOptions?.filter(o=>!o.disabled).map(o=>o.item?.id ?? o.value)
+    ?? Array.from(items.values()).filter(i=>!type || i.system.type?.subtype===type).map(i=>i.id);
+  return Array.from(new Set(ids),id=>items.get(id)).filter(i=>i?.type==="consumable"
+    && i.system.type?.value==="ammo" && i.dependentOrigin?.active!==false
+    && Number.isFinite(Number(i.system.quantity)) && i.system.quantity>0);
+}
+
+// A menu entry represents a type in one bag. Keep the existing selected
+// native stack when possible, otherwise use the first compatible record.
+export function ammoGroups(options,selected) {
+  const stacks=inventoryStacks(new Map(options.map(i=>[i.id,i])));
+  const seen=new Set(), groups=[];
+  for (const stack of options) {
+    const group=stacks.get(stack.id);
+    if (group && seen.has(group)) continue;
+    if (group) seen.add(group);
+    const item=group?.ids.includes(selected?.id) ? selected : stack;
+    groups.push({item, quantity:group?.quantity ?? stack.system.quantity});
   }
-  return {img, count, label:["匹配弹药总量 " + count, ...details].join("\n")};
+  return groups;
+}
+
+export function ammoAttacks(item) {
+  if (item.type!=="weapon") return [];
+  return usableActivities(item).filter(a=>a.type==="attack" && a.id && !a.id.includes("."));
+}
+
+export function rememberedAmmo(item,activity) {
+  return item.flags?.dnd5e?.last?.[activity.id]?.ammunition;
+}
+
+function ammunition(item, items, isGM) {
+  const s=item.system;
+  if (item.type!=="weapon" || !(s.properties?.has?.("amm") || s.properties?.includes?.("amm") || s.ammunition?.type)) return;
+  const options=ammunitionItems(item,items);
+  const count=options.reduce((total,i)=>total+Number(i.system.quantity),0);
+  const lines=["匹配弹药总量 "+count];
+  const attacks=ammoAttacks(item);
+  const active=new Set(attacks.map(a=>rememberedAmmo(item,a)));
+  const selected=active.size===1 && options.find(i=>active.has(i.id));
+  const ammo={count,img:(selected || options[0])?.img};
+  if (attacks.length && options.length && item.isOwner!==false && s.ammunitionOptions) {
+    ammo.weapon=item.id;
+    if (selected) lines.push("默认弹药 · "+displayName(selected,isGM));
+    else if (active.size>1) lines.push("不同攻击的默认弹药不同");
+    lines.push("点击选择默认弹药");
+  }
+  for (const {item:stack,quantity} of ammoGroups(options,selected)) lines.push(displayName(stack,isGM)+" × "+quantity);
+  return {...ammo,label:lines.join("\n")};
 }
 
 export function gearItem(item) {
@@ -306,7 +332,60 @@ export function attunementState(item, isGM) {
   };
 }
 
-function possessions(actor, bag, isGM, items) {
+// Compare saved data, not derived actor values or translated display names.
+// Item ids, document history, sort order and quantity belong to each copy.
+function stackKey(item) {
+  const system=item.system;
+  if (!isPossession(item) || item.type==="container" || system.equipped || system.attuned
+      || system.attunement || system.identified===false || item.flags?.dnd5e?.cachedFor
+      || !Number.isSafeInteger(system.quantity) || system.quantity<=0) return;
+  const spent = u => u?.spent>0 || (u?.max>0 && u.value!=null && u.value<u.max);
+  if (spent(system.uses) || Array.from(system.activities ?? []).some(a=>spent(a.uses))) return;
+  const raw=item._source ?? item;
+  const {quantity,...properties}=raw.system;
+  const source=raw._stats?.compendiumSource ?? raw.flags?.core?.sourceId ?? null;
+  return JSON.stringify([item.type,item.name,item.img,source,system.container ?? null,system.rarity,
+    system.uses?.max,item.canUse,item.isOwner,properties,raw.effects ?? [],raw.flags ?? {}],
+    (key,value)=>{
+      if (value instanceof Set) return Array.from(value).sort();
+      if (value && typeof value==="object" && !Array.isArray(value)) {
+        return Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]]));
+      }
+      return value;
+    });
+}
+
+// Only materialize comparison keys for names repeated in the same container.
+// This is a view over existing documents. Opening a sheet never writes inventory.
+export function inventoryStacks(items) {
+  const candidates=new Map(), stacks=new Map();
+  for (const item of items.values()) {
+    if (!isPossession(item) || item.system.equipped || item.type==="container") continue;
+    const key=JSON.stringify([item.type,item.name,item.system.container ?? null]);
+    if (!candidates.has(key)) candidates.set(key,[]);
+    candidates.get(key).push(item);
+  }
+  for (const copies of candidates.values()) {
+    if (copies.length<2) continue;
+    const groups=new Map();
+    for (const item of copies) {
+      const key=stackKey(item);
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key,{ids:[],quantity:0});
+      const group=groups.get(key);
+      group.ids.push(item.id);
+      group.quantity+=item.system.quantity;
+    }
+    for (const group of groups.values()) {
+      if (group.ids.length>1 && Number.isSafeInteger(group.quantity)) {
+        for (const id of group.ids) stacks.set(id,group);
+      }
+    }
+  }
+  return stacks;
+}
+
+function possessions(actor, bag, isGM, items, expanded) {
   const worn = [], carried = [], containers = new Map();
   for (const item of items.values()) {
     const data = item.system;
@@ -334,18 +413,29 @@ function possessions(actor, bag, isGM, items) {
     ...Array.from(containers, ([id, name]) => ({id, name, real:true, img:items.get(id).img}))];
   const current = bags.find(entry => entry.id === bag) ?? bags[0];
   current.active = true;
-  const cells = [];
+  const cells = [], stacks = inventoryStacks(items), seen = new Set();
+  let hasStacks = false;
   carried.sort((a,b) => (items.get(a.id).sort ?? 0) - (items.get(b.id).sort ?? 0));
   for (const item of carried) {
     const parent = containers.has(item.container) ? item.container : "loose";
     if (current.id !== "all" && current.id !== parent) continue;
+    const group = stacks.get(item.id);
+    if (group) {
+      hasStacks = true;
+      if (!expanded) {
+        if (seen.has(group)) continue;
+        seen.add(group);
+        item.stackSize = group.ids.length;
+        item.quantity = group.quantity;
+      }
+    }
     item.bag = containers.get(parent) ?? (item.container && items.get(item.container) ? displayName(items.get(item.container), isGM) : "随身");
     item.badge = current.id === "all" ? Array.from(item.bag)[0] : null;
     cells.push(item);
   }
   const count = cells.length;
   while (cells.length < (Math.ceil(count / 8) + 2) * 8) cells.push(null);
-  return { ...equipment(worn, actor.flags?.[MODULE_ID]), bags, count, cells, currentBag: current.id };
+  return { ...equipment(worn, actor.flags?.[MODULE_ID]), bags, count, cells, hasStacks, expanded, currentBag: current.id };
 }
 
 export function signed(n) {
@@ -391,7 +481,7 @@ export function originItem(actor, items, key) {
   return current?.type === key ? current : Array.from(items.values()).find(i=>i.type===key);
 }
 
-export function characterData(actor, bag, config, isGM, items = visibleItems(actor)) {
+export function characterData(actor, bag, config, isGM, items = visibleItems(actor), expanded = false) {
   const identity = { name: actor.name, img: actor.img, limited: actor.limited };
   if (actor.limited) return identity;
   const system = actor.system ?? {};
@@ -473,6 +563,6 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
       label: key.toUpperCase(), value: system.currency?.[key] ?? 0
     })),
     weight: loadData(system, config),
-    ...possessions(actor, bag, isGM, items)
+    ...possessions(actor, bag, isGM, items, expanded)
   };
 }

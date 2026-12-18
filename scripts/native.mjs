@@ -1,4 +1,4 @@
-import { abilities, proficiency, currencyCodes, isPossession, originItem, remaining, usableActivities, visibleItems } from "./character.mjs";
+import { abilities, ammoAttacks, ammoGroups, ammunitionItems, rememberedAmmo, proficiency, currencyCodes, displayName, isPossession, originItem, remaining, usableActivities, visibleItems } from "./character.mjs";
 
 export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
@@ -196,6 +196,46 @@ export async function handleEffect(actor, data) {
     return effect.update({disabled:!effect.disabled});
   }
   if (operation==="delete") return effect.deleteDialog();
+}
+
+// dnd5e remembers a stack id per attack. Write only that leaf so attack
+// mode, mastery, ability and the choices on other weapons remain untouched.
+export async function chooseAmmo(actor,item) {
+  const allowed=()=>canUseItem(actor,item) && item.canUserModify?.(game.user,"update")!==false;
+  const items=visibleItems(actor);
+  if (!allowed() || items.get(item.id)!==item || !item.system.ammunitionOptions) return;
+  const attacks=ammoAttacks(item), options=ammunitionItems(item,items);
+  if (!attacks.length || !options.length) return;
+  const last=new Set(attacks.map(a=>rememberedAmmo(item,a)));
+  const select=document.createElement("select");
+  select.name="ammunition";
+  select.setAttribute("aria-label","默认弹药");
+  const selected=last.size===1 && options.find(i=>last.has(i.id));
+  const groups=ammoGroups(options,selected);
+  for (const {item:stack,quantity} of groups) {
+    const bag=items.get(stack.system.container);
+    const option=document.createElement("option");
+    option.value=stack.id;
+    option.textContent=displayName(stack,game.user.isGM)+" × "+quantity+" · "+
+      (bag ? displayName(bag,game.user.isGM) : "随身");
+    option.defaultSelected=last.size===1 && last.has(stack.id);
+    select.append(option);
+  }
+  const choice=await foundry.applications.api.DialogV2.wait({
+    window:{title:"默认弹药 · "+displayName(item,game.user.isGM)},rejectClose:false,
+    content:"<p>用于这把武器的所有攻击。掷骰时仍可改选。</p>"+select.outerHTML,
+    buttons:[{action:"select",label:"设为默认",callback:(_e,b)=>b.form.elements.ammunition.value},
+      {action:"cancel",label:"取消",callback:()=>null}]
+  });
+  if (!choice || !groups.some(g=>g.item.id===choice)) return;
+  const current=visibleItems(actor);
+  if (!allowed() || current.get(item.id)!==item || !item.system.ammunitionOptions
+    || !ammunitionItems(item,current).some(i=>i.id===choice && items.get(i.id)===i)) {
+    return ui.notifications.warn("弹药或权限已变化，请重新选择。");
+  }
+  const changes={};
+  for (const a of ammoAttacks(item)) changes[`flags.dnd5e.last.${a.id}.ammunition`]=choice;
+  if (Object.keys(changes).length) await item.update(changes);
 }
 
 // The dnd5e dialog factories call sheet._renderChild if a parent is supplied.

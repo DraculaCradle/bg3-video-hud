@@ -425,12 +425,17 @@
 .rpg-sheet .rpg-dragging {opacity:.75}
 .rpg-sheet:has(.rpg-dragging) { cursor: grabbing; }
 .rpg-sheet .rpg-body .rpg-drop { outline: 3px solid #e2b463; outline-offset: -3px; box-shadow: inset 0 0 0 4px #5b411e; }
-.rpg-sheet :is(.rpg-ammo,.rpg-charges) {
+.rpg-sheet .rpg-body button.rpg-ammo,.rpg-sheet .rpg-charges {
   position:absolute;z-index:1;display:flex;align-items:center;gap:2px;white-space:nowrap;
   padding:1px 4px 1px 2px;border:1px solid #947343;border-radius:10px;background:#100d09f2;
   color:#ffe4a8;font:700 10px/1.2 var(--sans);box-shadow:0 1px 3px #0009
 }
-.rpg-sheet .rpg-ammo {top:1px;right:1px}
+.rpg-sheet .rpg-body button.rpg-ammo {top:1px;right:1px;height:auto}
+.rpg-sheet .rpg-body button.rpg-ammo:disabled {opacity:1;cursor:default}
+.rpg-sheet .rpg-body button.rpg-ammo:enabled:hover {border-color:#ffdb8d;color:#fff4cf}
+.rpg-sheet .rpg-body button.rpg-ammo:enabled::after {content:"";border:3px solid transparent;border-top-color:currentColor;margin-top:3px}
+.rpg-sheet .rpg-body .rpg-stack-toggle {margin-right:auto;height:20px;padding:0 6px}
+.rpg-sheet .rpg-grid [data-stack-size]>span:not([class]) {color:#ffe2a2;font-weight:700}
 .rpg-sheet .rpg-body .rpg-ammo img {width:14px;height:14px;object-fit:cover;border-radius:50%}
 .rpg-sheet .rpg-doll [data-item-id]:has(.rpg-ammo)>span:first-child {display:none}
 .rpg-sheet .rpg-charges {bottom:16px;left:1px;color:#cbe8ff;border-color:#5886a4}

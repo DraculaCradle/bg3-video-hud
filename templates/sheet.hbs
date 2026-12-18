@@ -63,9 +63,9 @@
   </div>
 {{/inline}}
 {{#*inline "ammoBadge"}}
-  <span class="rpg-ammo" title="{{label}}" aria-label="{{label}}">
+  <button type="button" class="rpg-ammo" {{#if weapon}}data-action="rpgItem" data-operation="ammo" data-id="{{weapon}}" {{#unless @root.canAct}}disabled{{/unless}}{{else}}disabled{{/if}} title="{{label}}" aria-label="{{label}}">
     {{#if img}}<img draggable="false" src="{{img}}" alt="">{{else}}<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 14L13 3M8 3L14 2L13 8ZM5 11V7M5 11H9" stroke="currentColor" fill="currentColor"/></svg>{{/if}}{{count}}
-  </span>
+  </button>
 {{/inline}}
 {{#*inline "chargeBadge"}}
   {{#if charges}}<span class="rpg-charges" title="剩余充能 {{charges}}" aria-label="剩余充能 {{charges}}"><svg viewBox="0 0 12 16" width="9" height="12" fill="currentColor" aria-hidden="true"><path d="M7 0 0 9h5l-1 7 8-10H7Z"/></svg>{{charges}}</span>{{/if}}
@@ -334,11 +334,11 @@
             {{#if container.weightless}}<span>内容物无重</span>{{/if}}<small>{{container.coins}}</small>
           </div>
         {{/if}}
-        <div class="rpg-heading">物品 <small>未装备　<span data-result-count>{{count}}</span> 项</small></div>
+        <div class="rpg-heading">物品 {{#if hasStacks}}<button type="button" class="rpg-stack-toggle" data-action="rpgStacks" aria-pressed="{{#if expanded}}false{{else}}true{{/if}}" title="仅切换显示，不改变库存">{{#if expanded}}叠加显示{{else}}展开各叠{{/if}}</button>{{/if}}<small>未装备　<span data-result-count>{{count}}</span> 项</small></div>
         <div class="rpg-grid" aria-label="背包网格">
           {{#each cells}}
           {{#if this}}
-            <div data-match="{{name}}" data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}} × {{quantity}} · {{bag}}">
+            <div data-match="{{name}}" data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} {{#if stackSize}}data-stack-size="{{stackSize}}"{{/if}} title="{{name}} × {{quantity}} · {{bag}}{{#if stackSize}} · 共 {{stackSize}} 叠，双击查看首叠{{/if}}">
               {{#if badge}}<small>{{badge}}</small>{{/if}}{{#if ammo}}{{> ammoBadge ammo}}{{else}}<span>×{{quantity}}</span>{{/if}}
               <button type="button" class="rpg-cell-icon" data-action="rpgItem" data-id="{{id}}" data-operation="inspect" aria-label="双击查看 {{name}}">
                 {{#if img}}<img draggable="false" src="{{img}}" alt="" loading="lazy">{{else}}◇{{/if}}

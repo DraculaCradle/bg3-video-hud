@@ -1,6 +1,6 @@
-import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, registerItemDetails, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor, useItem } from "./native.mjs";
+import { canAct, chooseAmmo, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, registerItemDetails, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor, useItem } from "./native.mjs";
 import { abilities, attunementState, characterData, displayName, isPossession, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
-import { moveItem, quickSlot } from "./transfer.mjs";
+import { mergePlan, mergeStack, moveItem, quickSlot } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, filterRows, pageData } from "./pages.mjs";
 
 const pages = {
@@ -187,6 +187,10 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       rpgFilter: RPGCharacterSheet.#filter,
       rpgPage: RPGCharacterSheet.#changePage,
       rpgBag: RPGCharacterSheet.#changeBag,
+      rpgStacks() {
+        this.#expandedStacks=!this.#expandedStacks;
+        return this.render();
+      },
       rpgRoll: RPGCharacterSheet.#roll,
       rpgProficiency: RPGCharacterSheet.#proficiency,
       rpgRest: RPGCharacterSheet.#rest,
@@ -201,6 +205,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   // Local to each window, including when a document update forces a re-render.
   #page = "inventory";
   #bag = "all";
+  #expandedStacks = false;
   #saving = false;
   #baseline = new Map();
   #unlocked = false;
@@ -393,7 +398,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         event.preventDefault();
         return RPGCharacterSheet.#proficiency.call(this,event,rank);
       }
-      if (event.target.closest(".rpg-attune,.rpg-quick")) return;
+      if (event.target.closest(".rpg-attune,.rpg-quick,.rpg-ammo")) return;
       const cell = event.target.closest("[data-item-id],[data-container-id]");
       if (!cell || this.#saving) return;
       event.preventDefault();
@@ -408,7 +413,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     });
     root.addEventListener("dblclick", event=>{
       const cell = event.target.closest("[data-item-id]");
-      if (!cell || this.#moving || this.#saving || event.button!==0 || event.target.closest(".rpg-quick,.rpg-attune")) return;
+      if (!cell || this.#moving || this.#saving || event.button!==0 || event.target.closest(".rpg-quick,.rpg-attune,.rpg-ammo")) return;
       event.preventDefault();
       RPGCharacterSheet.#item.call(this,event,{dataset:{id:cell.dataset.itemId,operation:"open"}});
     });
@@ -481,7 +486,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       movedPointer = null;
       if (event.button !== 0 || !event.isPrimary || this.#moving || this.#saving || !canAct(this.document)) return;
       const source = event.target.closest("[data-rpg-movable]");
-      if (!source || event.target.closest(".rpg-quick,.rpg-attune")) return;
+      if (!source || event.target.closest(".rpg-quick,.rpg-attune,.rpg-ammo")) return;
       clear();
       // Capture on the original element until the threshold is crossed so
       // even one fast move beyond the frame is seen without stealing clicks.
@@ -548,7 +553,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       event.preventDefault();
       if (!target || target === source || event.button !== 0) return;
       if (target === discard) {
-        await this.#confirmDeletion(item);
+        await this.#confirmDeletion(item,source.dataset.stackSize);
         return;
       }
       // Dragging a hand onto a reserve weapon is the inverse of dragging it into that hand.
@@ -560,7 +565,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       this.#moving = true;
       try {
         await moveItem(this.document, (reverse ? target : source).dataset.itemId, {
-          slot, bag, sortTarget:reorder ? target.dataset.itemId ?? null : undefined
+          slot, bag, grouped:!this.#expandedStacks, sortTarget:reorder ? target.dataset.itemId ?? null : undefined
         });
         await this.render();
         if (slot==="slotless") {
@@ -579,7 +584,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const context = await super._prepareContext(options);
     const actor = this.document;
     const items = visibleItems(actor);
-    const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items);
+    const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items, this.#expandedStacks);
     if (game.user.isGM && data.resources) {
       for (const row of data.resources.rows) row.editor = usageEditor(actor,items,row);
     }
@@ -640,7 +645,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     };
   }
 
-  async #confirmDeletion(item) {
+  async #confirmDeletion(item,stackSize) {
     if (this.#moving || this.#saving || !canDeleteItem(this.document,item)) return;
     if (visibleItems(this.document).get(item.id) !== item || (!this.#unlocked && !isPossession(item))) return;
     this.#moving = true;
@@ -648,7 +653,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       // Let dnd5e handle advancement and the special container contents prompt.
       const quantity = item.system.quantity;
       const label = displayName(item,game.user.isGM) + (quantity > 1 ? " × "+quantity : "");
-      await item.deleteDialog({window:{title:"删除物品 · "+label},defaultYes:false,rejectClose:false});
+      await item.deleteDialog({window:{title:(stackSize ? "仅删除首叠 · " : "删除物品 · ")+label},defaultYes:false,rejectClose:false});
     } catch (error) {
       ui.notifications.warn(error.message);
     } finally {
@@ -663,16 +668,19 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const item = visibleItems(actor).get(id);
     if (!item) return;
     if (this.#saving) return;
+    const stackSize=button.closest?.("[data-stack-size]")?.dataset.stackSize;
     if (operation === "more") {
+      const plan=this.#page==="inventory" && isPossession(item) && !item.system.equipped ? mergePlan(actor,id) : null;
       const actions = {open:"查看详情"};
       if (canAct(actor) && item.isOwner!==false) {
         if (item.type==="container" && item.system.container) actions.extract="取出到随身";
         if (isPossession(item) && item.type!=="container" && item.canUse!==false && usableActivities(item).length
           && (game.user.isGM || item.system.identified!==false)) actions.use="使用";
+        if (plan) actions.merge="合并为一叠 × "+plan.quantity;
         if (item.displayCard) actions.share="发送到聊天";
         if (actor.system.addFavorite) actions.favorite=controls(actor,item).favorite ? "取消收藏" : "收藏";
         if (this.#unlocked) actions.edit="编辑";
-        if ((this.#unlocked || isPossession(item)) && canDeleteItem(actor,item)) actions.delete="删除";
+        if ((this.#unlocked || isPossession(item)) && canDeleteItem(actor,item)) actions.delete=stackSize ? "删除首叠 × "+item.system.quantity : "删除";
         if (button.dataset.das) actions.das="DAS 问题标记";
       }
       operation=await foundry.applications.api.DialogV2.wait({
@@ -680,6 +688,21 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         buttons:Object.entries(actions).map(([action,label])=>({action,label,callback:()=>action}))
       });
       if (!operation || visibleItems(actor).get(id)!==item) return;
+      if (operation==="merge" && plan && !this.#moving && !this.#saving) {
+        this.#moving=true;
+        try {
+          const ok=await api.DialogV2.confirm({
+            window:{title:"合并数量 · "+displayName(item,game.user.isGM)},
+            content:"<p>将同一位置的 "+(plan.remove.length+1)+" 叠合并为 × "+plan.quantity+
+              "。保留已被引用的物品或当前物品，移除其余记录。指向这些记录的快捷键或宏可能失效。</p>",
+            defaultYes:false,rejectClose:false
+          });
+          if (!ok) return;
+          await mergeStack(actor,plan);
+          return await this.render();
+        } catch (error) { ui.notifications.warn(error.message); }
+        finally { this.#moving=false; }
+      }
     }
     if (operation==="inspect" && event.detail!==0) return;
     if (operation === "open" || operation==="inspect") return openItem(item);
@@ -710,7 +733,12 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       }
     }
     if (operation==="edit" && this.#unlocked) return openItem(item,true);
-    if (operation==="delete") return this.#confirmDeletion(item);
+    if (operation==="delete") return this.#confirmDeletion(item,stackSize);
+    if (operation==="ammo" && !this.#moving && !button.disabled) {
+      try { await chooseAmmo(actor,item); }
+      catch (error) { ui.notifications.warn(error.message); }
+      return;
+    }
     if (operation==="favorite") return toggleFavorite(actor,item);
     if (operation==="share") return item.displayCard?.();
     if (operation==="das") {

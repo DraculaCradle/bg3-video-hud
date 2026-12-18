@@ -1053,6 +1053,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.deepEqual(await readAc(),[...base,["5","护盾术"],["23","总计"]]);
   assert.equal(await page.evaluate(()=>sheet.document.shield.name),"护盾术shield Shield");
   await snapshot("equipment");
+  await checkStacksAndAmmo(page,snapshot);
   const drag=async (from,to,after)=>{
     await page.dragAndDrop(from,to,{timeout:2500});
     await page.waitForSelector(after,{timeout:2500});
@@ -1180,7 +1181,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   const packed = sample();
   packed.img = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200"><rect width="800" height="1200"/></svg>');
   for (let i=0; i<100; i++) packed.items.push({
-    id:String(i), name:"长名称".repeat(10), type:"equipment", img:packed.img,
+    id:String(i), name:"长名称".repeat(10)+i, type:"equipment", img:packed.img,
     system:{equipped:i<9, quantity:12}
   });
   packed.effects = Array.from({length:40}, (_,i)=>({name:"状态效果"+i}));
@@ -1520,4 +1521,85 @@ async function checkBookActivities(page) {
     sheet.document.items.pop();
     await sheet.render();
   });
+}
+
+async function checkStacksAndAmmo(page,snapshot) {
+  await page.evaluate(async()=>{
+    const actor=sheet.document, docs=actor.items;
+    const bow=docs.find(i=>i.id==="bow"), ammo=docs.find(i=>i.id==="bolts"), potion=docs.find(i=>i.id==="治疗药水");
+    const extra=[1,2].map(n=>({...structuredClone(ammo),id:"extra"+n}));
+    const magic={...structuredClone(ammo),id:"magic",name:"弩矢 +1"};
+    Object.assign(magic.system,{magicalBonus:1,quantity:7,container:"背包",rarity:"uncommon"});
+    const copies=[1,2].map(n=>({...potion,id:"potion"+n}));
+    docs.push(...extra,magic,...copies);
+    const prev={...bow.system};
+    const buttons=foundry.applications.api.DialogV2,wait=buttons.wait;
+    const entries=[ammo,...extra,magic].map(item=>({value:item.id,item}));
+    Object.assign(bow.system,{activities:[{id:"atk",type:"attack"},{id:"shot",type:"attack"},{id:"other",type:"utility"}],
+      ammunitionOptions:entries});
+    bow.flags.dnd5e.last.atk.ability="dex";
+    window.selections=[];
+    bow.update=async data=>{
+      selections.push(data);
+      for(const [key,value] of Object.entries(data)) (bow.flags.dnd5e.last[key.split(".")[3]]??={}).ammunition=value;
+      await sheet.render();
+    };
+    window.merges=[];
+    actor.performBulkUpdate=async data=>{
+      merges.push(data);
+      for (const id of data.delete) docs.splice(docs.findIndex(i=>i.id===id),1);
+      await actor.updateEmbeddedDocuments("Item",data.item);
+    };
+    buttons.confirm=async()=>window.confirmMerge;
+    buttons.wait=async config=>{
+      const form=document.createElement("form");
+      form.innerHTML=config.content;
+      if (!form.elements.ammunition) return config.buttons.find(b=>b.action==="merge").callback();
+      window.ammoForm={options:Array.from(form.elements.ammunition.options,o=>o.label),value:form.elements.ammunition.value};
+      if (window.cancelSelection) return null;
+      form.elements.ammunition.value="magic";
+      return config.buttons[0].callback(null,{form});
+    };
+    window.restoreAmmo=async()=>{
+      buttons.wait=wait;
+      delete buttons.confirm;
+      delete actor.performBulkUpdate;
+      for (const i of [...extra,magic,...copies]) if (docs.includes(i)) docs.splice(docs.indexOf(i),1);
+      ammo.system.quantity=20;
+      bow.system=prev;
+      delete bow.update;
+      await sheet.render();
+    };
+    await sheet.render();
+  });
+  const badge=page.locator("[data-slot=ranged] .rpg-ammo");
+  const tab=page.locator("[data-action=rpgStacks]");
+  const tile=page.locator('.rpg-grid [data-item-id=bolts]');
+  assert.equal((await badge.innerText()).trim(),"67");
+  assert.equal(await page.locator(".rpg-grid [data-stack-size='3']").count(),2);
+  assert.match(await tile.innerText(),/×60/);
+  assert.match(await page.locator('.rpg-grid [data-item-id=治疗药水]').innerText(),/×3/);
+  await tab.click();
+  await page.waitForSelector('.rpg-grid [data-item-id=extra1]');
+  await tab.click();
+  await page.waitForSelector('.rpg-grid [data-stack-size]');
+  await badge.click();
+  await page.waitForSelector('[data-slot=ranged] .rpg-ammo[title*="默认弹药 · 弩矢 +1"]');
+  assert.deepEqual(await page.evaluate(()=>selections),[{"flags.dnd5e.last.atk.ammunition":"magic","flags.dnd5e.last.shot.ammunition":"magic"}]);
+  assert.equal((await badge.innerText()).trim(),"67");
+  await page.evaluate(()=>window.cancelSelection=true);
+  await badge.click();
+  assert.equal(await page.evaluate(()=>ammoForm.value),"magic");
+  assert.equal(await page.evaluate(()=>selections.length),1);
+  assert.deepEqual(await page.evaluate(()=>ammoForm.options),["弩矢 × 60 · 随身","弩矢 +1 × 7 · 背包"]);
+  await page.mouse.move(1,1);
+  await snapshot("stacks");
+  await tile.locator(".rpg-quick").click();
+  assert.equal(await page.evaluate(()=>merges.length),0);
+  await page.evaluate(()=>window.confirmMerge=true);
+  await tile.locator(".rpg-quick").click();
+  await page.waitForSelector('.rpg-grid [data-item-id=bolts]:not([data-stack-size])');
+  assert.match(await tile.innerText(),/×60/);
+  assert.equal(await page.evaluate(()=>merges.length),1);
+  await page.evaluate(()=>restoreAmmo());
 }

@@ -14,7 +14,7 @@ export async function testStatus(browser, origin, artifactDir) {
       resolution: 2, autoDensity: true, preserveDrawingBuffer: true });
     const panel = document.createElement('section');
     panel.id = 'arc';
-    panel.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:999999;background:linear-gradient(#15171a99,#171512dd),url(/tests/fixture/abbey.webp) center / cover';
+    panel.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:64;background:linear-gradient(#15171a99,#171512dd),url(/tests/fixture/abbey.webp) center / cover';
     panel.append(app.view);
     app.view.style.display = 'block';
     document.body.append(panel);
@@ -72,8 +72,38 @@ export async function testStatus(browser, origin, artifactDir) {
       return { token, sprites };
     });
     app.render();
+    canvas.app = app;
+    const sample = samples[0];
+    const token = sample.token;
+    token.actor = fixture.mage;
+    token.effects.children[1].effectId = 'fx1';
+    token.id = 'arc-token';
+    canvas.tokens.placeables.push(token);
   });
   await page.locator('#arc').screenshot({ path:resolve(artifactDir,'token-status.png') });
+  const tooltip = page.locator('.pw-status-preview');
+  await page.mouse.move(125,56);
+  await tooltip.waitFor({timeout:2500});
+  assert.match(await tooltip.innerText(), /抵挡伤害/);
+  assert.doesNotMatch(await tooltip.innerText(), /秘密/);
+  await page.locator('#arc').screenshot({path:resolve(artifactDir,'token-preview.png')});
+  await page.mouse.move(125,147);
+  await tooltip.waitFor({state:'detached',timeout:2500});
+  await page.evaluate(() => {
+    canvas.tokens.placeables.pop();
+    const effect = fixture.mage.temporaryEffects[0];
+    effect.origin = fixture.mage.uuid + '.Item.rapier';
+    const icon = samples[0].sprites[0];
+    delete icon.effectId;
+    icon.texture.textureCacheIds.push(effect.img);
+    canvas.tokens.placeables.push(samples[0].token);
+  });
+  await page.mouse.move(125,56);
+  await tooltip.waitFor({timeout:2500});
+  assert.match(await tooltip.innerText(), /轻巧的单手刺击武器/);
+  assert.doesNotMatch(await tooltip.innerText(), /只有 GM 可见/);
+  await page.evaluate(()=>{ canvas.tokens.placeables.pop(); fixture.emit('canvasPan',canvas); });
+  await tooltip.waitFor({state:'detached',timeout:2500});
   const checks = await page.evaluate(async () => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
     const { token, sprites } = samples[2];

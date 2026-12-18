@@ -71,8 +71,7 @@ export function actionPreview(root, row, cell, { localize, isGM } = {}) {
       : /^0\//.test(row.uses ?? '') ? '次数已用完' : issues[0]);
   const rich = row.spell && (isGM || row.item?.system?.identified !== false);
   const range = rich ? actionRange(row) : '';
-  const text = rich ? visibleDescription(row, isGM).replace(/\s+/g, ' ') : '';
-  const summary = text.length > 160 ? text.slice(0, 159).trimEnd() + '…' : text;
+  const summary = row.item ? visibleDescription(row, isGM) : '';
   const facts = [label, range && '射程 ' + range, row.schoolLabel && (localize?.(row.schoolLabel) ?? row.schoolLabel)].filter(Boolean);
   return append(panel, append(el('div', 'pw-preview-head'), el('strong', '', row.name),
     el('span', rich ? 'pw-level-tag' : 'pw-preview-type', rich ? (row.level ? row.level + ' 环' : '戏法') : label)),

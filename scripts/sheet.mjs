@@ -51,6 +51,48 @@ function searchPanel(root, text) {
   }
 }
 
+// Build a read-only copy in the sheet's own document. Keep the structure of
+// enriched tables without importing inline styles, links, actions or handlers.
+const previewTags = new Set(["p","div","br","strong","b","em","i","ul","ol","li",
+  "table","caption","thead","tbody","tfoot","tr","th","td"]);
+function previewBody(doc, html, gm) {
+  const template = doc.createElement("template");
+  template.innerHTML = html;
+  const hidden = "script,style,template,noscript,iframe,[hidden]";
+  template.content.querySelectorAll(gm ? hidden : hidden+",.secret,[data-visibility=gm],[data-visibility=owner]")
+    .forEach(node=>node.remove());
+  const body = doc.createElement("div");
+  if (!template.content.textContent.trim()) {
+    body.textContent = "暂无说明";
+    return body;
+  }
+  function copy(source, parent) {
+    for (const node of source.childNodes) {
+      if (node.nodeType===3) {
+        parent.append(node.data);
+        continue;
+      }
+      if (node.nodeType!==1) continue;
+      const tag = /^h[1-6]$/.test(node.localName) ? "p" : node.localName;
+      if (!previewTags.has(tag)) {
+        copy(node,parent);
+        continue;
+      }
+      if (tag==="p" && !node.textContent.trim()) continue;
+      const el = doc.createElement(tag);
+      if (tag==="td" || tag==="th") {
+        if (node.colSpan>1) el.colSpan=node.colSpan;
+        if (node.rowSpan!==1) el.rowSpan=node.rowSpan;
+      }
+      copy(node,el);
+      parent.append(el);
+    }
+  }
+  copy(template.content,body);
+  if (!body.querySelector("p,div,table,ul,ol,br")) body.className="rpg-preview-plain";
+  return body;
+}
+
 // Keep the tip in the sheet's document (including pop-outs) and in the top
 // layer so the scrollable equipment and spell lists cannot clip it.
 function bindDescriptions(root, actor) {
@@ -82,11 +124,9 @@ function bindDescriptions(root, actor) {
       const gm = game.user.isGM;
       const concealed = !gm && item.system.identified===false;
       const raw = concealed ? item.system.unidentified?.description : item.system.description?.value;
-      const template = doc.createElement("template");
+      let body;
       try {
-        const html = await enrich(raw,item,gm);
-        template.innerHTML = html.replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi,"\n");
-        template.content.querySelectorAll(gm ? "script,style" : "script,style,.secret,[data-visibility=gm],[data-visibility=owner]").forEach(n=>n.remove());
+        body = previewBody(doc,await enrich(raw,item,gm),gm);
       } catch { /* Keep the visible name if native enrichment failed. */ }
       if (current!==anchor || !anchor.isConnected || visibleItems(actor).get(key)!==item ||
           (!game.user.isGM && (gm || !concealed && item.system.identified===false))) return;
@@ -96,7 +136,7 @@ function bindDescriptions(root, actor) {
       tip.setAttribute("role","tooltip");
       const heading = doc.createElement("strong");
       heading.textContent = displayName(item,gm);
-      tip.append(heading,template.content.textContent.trim() || "暂无说明");
+      tip.append(heading,body ?? "暂无说明");
       root.querySelector(".rpg-body").append(tip);
       tip.showPopover();
       if (tip.scrollHeight > tip.clientHeight) heading.append(" · Shift + 滚轮阅读");

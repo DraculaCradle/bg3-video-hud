@@ -478,8 +478,25 @@
 .rpg-sheet .rpg-equipment [data-item-id]:has(.rpg-ammo) .rpg-quick {left:1px;right:auto}
 .rpg-sheet .rpg-body .rpg-item-preview {
   position:fixed;inset:auto;margin:0;pointer-events:none;width:max-content;max-width:min(350px,90vw);max-height:60vh;
-  overflow:hidden;overflow-wrap:anywhere;white-space:pre-line;padding:12px 14px;border-radius:6px;
+  overflow:hidden;overflow-wrap:anywhere;white-space:normal;padding:12px 14px;border-radius:6px;
   border:1px solid #907343;background:linear-gradient(145deg,#241d15,#100e0c 65%);color:var(--paper);
   font:13px/1.6 var(--display);box-shadow:0 7px 22px #000a
 }
-.rpg-sheet .rpg-item-preview strong {display:block;font-size:15px;color:#f3d18f;margin-bottom:6px;padding-bottom:5px;border-bottom:var(--line)}
+.rpg-sheet .rpg-item-preview > strong {display:block;font-size:15px;color:#f3d18f;margin-bottom:6px;padding-bottom:5px;border-bottom:var(--line)}
+.rpg-sheet .rpg-body .rpg-item-preview:has(table) {width:420px;max-width:calc(100vw - 16px);max-height:74vh}
+.rpg-sheet .rpg-item-preview .rpg-preview-plain {white-space:pre-line}
+.rpg-sheet .rpg-item-preview :is(p,ul,ol) {margin:0;font:inherit;color:inherit}
+.rpg-sheet .rpg-item-preview :is(ul,ol) {padding-left:1.5em}
+.rpg-sheet .rpg-item-preview :is(p,ul,ol,table)+:is(p,ul,ol,table) {margin-top:5px}
+.rpg-sheet .rpg-item-preview table {
+  width:100%;margin:8px 0 0;border-collapse:collapse;border:var(--line);background:#110e0b;
+  font:inherit;line-height:1.4;color:inherit;white-space:normal;overflow-wrap:anywhere
+}
+.rpg-sheet .rpg-item-preview table :is(caption,th) {font-weight:700;color:var(--gold);background:#302519}
+.rpg-sheet .rpg-item-preview table caption {caption-side:top;padding:5px 8px;border:var(--line);border-bottom:none;text-align:left}
+.rpg-sheet .rpg-item-preview table :is(thead,tbody,tfoot,tr) {background:none;color:inherit;text-shadow:none;border:0}
+.rpg-sheet .rpg-item-preview table tbody tr:nth-child(even) {background:#211c16}
+.rpg-sheet .rpg-item-preview table :is(th,td) {
+  border:var(--line);padding:4px 8px;vertical-align:middle;text-align:left;white-space:normal;overflow-wrap:anywhere
+}
+.rpg-sheet .rpg-item-preview table :is(th,td):first-child:not(:only-child) {text-align:center}

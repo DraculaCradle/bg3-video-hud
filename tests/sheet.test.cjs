@@ -357,6 +357,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.match(await page.locator(".rpg-item-preview").innerText(),/恢复生命/);
   assert.doesNotMatch(await page.locator(".rpg-item-preview").innerText(),/不可公开/);
   await snapshot("item-preview");
+  await checkTablePreview(page,snapshot);
   await page.locator('[data-item-id="临时戒指"] .rpg-cell-icon').click({button:"right"});
   await page.waitForSelector('[data-slot=ring2][data-item-id="临时戒指"]');
   await page.locator('[data-slot=ring2] img').click({button:"right"});
@@ -1670,4 +1671,78 @@ async function checkMagicArrows(page,snapshot) {
   assert.deepEqual(await page.evaluate(()=>magicUpdates),[{item:[{_id:"plus2","system.quantity":60}],delete:["plus0","plus1"]}]);
   await check("plus2");
   await page.evaluate(()=>restoreMagic());
+}
+
+async function checkTablePreview(page,snapshot) {
+  const tip=page.locator(".rpg-item-preview");
+  const art=page.locator('[data-item-id="cube"] .rpg-cell-icon');
+  const leave=async()=>{
+    await page.mouse.move(1,1);
+    await tip.waitFor({state:"detached"});
+  };
+  await leave();
+  await page.evaluate(async()=>{
+    const names=["异怪召唤术","野兽召唤术","构装召唤术","元素召唤术","精类召唤术","亡灵召唤术"];
+    const rows=names.map((name,i)=>`
+      <tr>
+        <td><p>${i+1}</p></td>
+        <td><p><a class="content-link" data-action="use" href="#spell">${name}</a></p></td>
+      </tr>`).join("\n\n");
+    const value=`
+      <p><em>奇物，珍稀</em></p>
+      <p>转动魔方的曲柄，掷骰决定出现的生物。召唤出的生物出现在魔方附近的空位。</p>
+      <p>以<strong>五环法术位</strong>施展，无需维持专注。使用后，魔方在次日黎明恢复魔力。</p>
+      <p>&nbsp;</p>
+      <figure>
+        <table style="width:1400px" onclick="alert(1)">
+          <caption>召唤魔方</caption>
+          <thead>
+            <tr><th>1d6</th><th>召唤法术</th></tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr class="secret"><td>秘密</td></tr>
+            <tr data-visibility="owner"><td>仅拥有者</td></tr>
+          </tbody>
+        </table>
+      </figure>
+      <div data-visibility="gm">仅主持人</div>
+      <style>body{display:none}</style><img src="missing" onerror="alert(1)">`;
+    const img="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#221628"/><path d="M11 17 32 6 53 17V40L32 51 11 40ZM11 17 32 28 53 17M32 28V51" stroke="#ecc589" stroke-width="2" fill="#5a3558"/></svg>');
+    sheet.document.items.push({id:"cube",name:"召唤魔方",img,type:"equipment",system:{
+      type:{value:"wondrous"},quantity:1,rarity:"rare",description:{value}}});
+    await sheet.render();
+  });
+  await art.hover();
+  await tip.waitFor();
+  assert.equal(await tip.locator("tbody tr").count(),6);
+  assert.deepEqual(await tip.locator("thead th").allTextContents(),["1d6","召唤法术"]);
+  assert.doesNotMatch(await tip.innerText(),/秘密|仅拥有者|仅主持人|Shift/);
+  assert.equal(await tip.locator("img,a,style,[onclick],[style],[data-action]").count(),0);
+  const layout=await tip.evaluate(el=>{
+    const table=el.querySelector("table");
+    const last=el.querySelector("div > p:last-of-type").getBoundingClientRect();
+    const [n,spell]=[...table.tBodies[0].rows[0].cells].map(c=>c.getBoundingClientRect());
+    return {gap:table.getBoundingClientRect().top-last.bottom,aligned:n.top===spell.top && n.right<=spell.left+1,
+      fits:el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight && el.getBoundingClientRect().bottom<=innerHeight};
+  });
+  assert.ok(layout.gap>=0 && layout.gap<20 && layout.aligned && layout.fits,JSON.stringify(layout));
+  await snapshot("table-preview");
+  await leave();
+  await page.evaluate(()=>{
+    const value='<table><thead><tr><th colspan="3">结果</th></tr></thead><tbody>'+
+      '<tr><td rowspan="2">1</td><td>目标</td><td>'+"LongName".repeat(14)+'</td></tr>'+
+      '<tr><td>范围</td><td>30 尺</td></tr>'+
+      '<tr><td>2</td><td>附加效果</td><td>一行<br>二行</td></tr>'.repeat(20)+'</tbody></table>';
+    sheet.document.items.at(-1).system.description.value=value;
+  });
+  await art.hover();
+  await tip.waitFor();
+  assert.match(await tip.innerText(),/Shift/);
+  assert.equal(await tip.locator('th[colspan="3"],td[rowspan="2"]').count(),2);
+  assert.equal(await tip.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await art.dispatchEvent("wheel",{shiftKey:true,deltaY:180,bubbles:true});
+  await page.waitForFunction(()=>document.querySelector(".rpg-item-preview")?.scrollTop>0);
+  await leave();
+  await page.evaluate(async()=>{sheet.document.items.pop();await sheet.render();});
 }

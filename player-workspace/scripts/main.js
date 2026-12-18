@@ -1,3 +1,4 @@
+import { bindCanvasPreviews, hideStatusPreview } from './status-preview.js';
 import {
   LEGACY_ID, MODULE_ID, attackTimings, canUseActor, portraitColor, reorder, selectActor, slotPools, toggleId, values
 } from './model.js';
@@ -82,6 +83,7 @@ function clearDock() {
 }
 
 function clearCanvasUi() {
+  hideStatusPreview();
   clearDock();
   party?.hide();
   initiativeBar?.hide();
@@ -808,6 +810,7 @@ function openChat(id) {
 }
 
 function render() {
+  hideStatusPreview();
   const enabled = state.active && game.system?.id === 'dnd5e' && !game.modules.get('bg3-video-hud')?.active;
   if (enabled && !document.body.classList.contains('pw-workspace-theme')) styleSceneControls();
   document.body.classList.toggle('pw-workspace-theme', enabled);
@@ -926,6 +929,7 @@ Hooks.once('ready', () => {
   initiativeBar = new InitiativeBar(game, refresh, warn);
   chatSidebar = new ChatSidebar(() => selectedSubject().selected, warn);
   tokenHover = new TokenHover(game);
+  bindCanvasPreviews();
   circularTokens = new CircularTokens(game);
   tokenStatus = new TokenStatus(game);
   game.modules.get(MODULE_ID).api = { toggle, refresh };

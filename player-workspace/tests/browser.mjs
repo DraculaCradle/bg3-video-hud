@@ -641,8 +641,8 @@ try {
     await count(2);
     assert.equal(await tile('rapier').getAttribute('title'), null);
     await tile('rapier').hover();
-    assert.match(await tooltip.innerText(), /^精锻细剑\s*动作$/);
-    assert((await tooltip.boundingBox()).height < 32);
+    assert.match(await tooltip.innerText(), /^精锻细剑\s*动作\s*轻巧的单手刺击武器/);
+    assert.doesNotMatch(await tooltip.innerText(), /只有 GM 可见/);
     assert(await hud.locator('.pw-paginator').isHidden());
     await page.mouse.move(width / 2, 110);
     await tooltip.waitFor({ state: 'detached' });
@@ -813,8 +813,15 @@ try {
     assert.equal((await caster.locator('.pw-party-hp').boundingBox()).height, 5);
     assert.equal((await caster.locator('.pw-party-slot').first().boundingBox()).width, 14);
     assert.equal((await caster.locator('.pw-party-effect').first().boundingBox()).width, 17);
-    assert.match(await party.locator('.pw-party-effect').first().getAttribute('title'), /防护结界.*2 轮/);
-    assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('title'), '中毒 · 1 轮');
+    const statusTip = page.locator('.pw-status-preview');
+    await caster.locator('.pw-party-effect').first().hover();
+    assert.match(await statusTip.innerText(), /防护结界.*2 轮[\s\S]*抵挡伤害/);
+    assert.doesNotMatch(await statusTip.innerText(), /秘密/);
+    if (width === 1280) await page.screenshot({path:resolve(artifactDir,'party-preview.png')});
+    await page.mouse.move(width/2,110);
+    await statusTip.waitFor({state:'detached'});
+    assert.match(await party.locator('.pw-party-effect').first().getAttribute('aria-label'), /防护结界.*2 轮/);
+    assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('aria-label'), '中毒 · 1 轮');
     await page.evaluate(() => {
       const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
       ally.visible = false;

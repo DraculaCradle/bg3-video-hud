@@ -33,7 +33,7 @@ export function portraitConditions(actor, token, registry = globalThis.CONFIG?.s
     const rounds = effect.duration?.remaining;
     const duration = effect.duration?.type === 'turns' && Number.isFinite(rounds) ? '剩余 ' + rounds + ' 轮'
       : effect.duration?.label;
-    add({ key, name: label(name, registeredId || '状态'), img, duration,
+    add({ key, effect, name: label(name, registeredId || '状态'), img, duration,
       harmful: statuses.some(id => harmfulStatuses.has(id)) });
     statuses.forEach(id => seen.add(id));
   }
@@ -42,7 +42,7 @@ export function portraitConditions(actor, token, registry = globalThis.CONFIG?.s
     if (seen.has(id)) continue;
     const definition = definitions.get(id);
     if (!definition) continue;
-    add({ key: `status.${id}`, name: label(definition?.name || definition?.label, id), img: definition?.img || definition?.icon || '',
+    add({ key: `status.${id}`, description:definition?.description, name: label(definition?.name || definition?.label, id), img: definition?.img || definition?.icon || '',
       harmful: harmfulStatuses.has(id) });
     seen.add(id);
   }

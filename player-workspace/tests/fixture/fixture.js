@@ -124,7 +124,7 @@ function actor(id, name, owned, img = avatar) {
 const longName = '璃安娜·银梧桐守望者与群星档案院第七席';
 const mage = actor('mage', longName, true);
 mage.classes = { primary: { name: spellCount === 120 ? '法师' : '牧师' } };
-mage.temporaryEffects.push({ id: 'fx1', name: '防护结界', img: conditionArt, active: true });
+mage.temporaryEffects.push({ id: 'fx1', name: '防护结界', description:'<p>魔法结界在下一次受击时抵挡伤害。</p><span class="secret">秘密</span>', img: conditionArt, active: true });
 mage.temporaryEffects[0].duration = { label: '2 轮' };
 mage.concentration = { effects: new Set(['fx1']) };
 const familiar = actor('familiar', '灰羽 · 魔宠', true, summonArt);

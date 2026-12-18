@@ -1,4 +1,4 @@
-# 战术工作台 v1.1.1
+# 战术工作台 v1.2.0
 
 面向 Foundry VTT 14.370、dnd5e 6.1.1／6.1.2 和 D&D 2024 的简体中文独立模组。桌面布局按 1280×720 至 1920×1080 CSS 视口验证。
 
@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/player-
 
 ### 手动安装
 
-下载 [v1.1.1 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.1.1/player-workspace-v1.1.1.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.2.0 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.2.0/player-workspace-v1.2.0.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ### 从旧版升级
 
@@ -33,6 +33,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/player-
 - 「行动与施法」可多选动作、附赠和反应。勾选收藏可进一步只显示已收藏的项目。点「全部」清除这些筛选，名称搜索可同时使用。
 - 「技能」上方显示 dnd5e 计算的熟练加值与被动察觉。角色数据刷新时同步更新。
 - 「所持物」中的货币输入框平分可用宽度，卡片较窄时自动换行。
+- 鼠标指向行动栏的物品、特性、法术图标，或地图 Token、左侧组队栏的状态图标，可查看说明。按住 Shift 滚动可读长说明。状态优先显示当前角色可见的来源物品说明，其次显示效应说明。若多个效应共用图标且无法确定来源，地图上不会猜测对应关系。
 - 鼠标悬停在地图 Token 上时，提示显示其名称、当前和最大生命值及护甲等级（AC）。提示随画布移动。主持人及拥有角色查看权限的玩家可以查看这些数值。
 - 世界的模组设置「PC Token 强制圆形」默认开启。dnd5e 玩家角色的 Token 使用随地图每格像素数缩放的圆框，绘制在 Token 图像及其原生重绘上方，血条和资源条显示在圆框上方。圆框优先使用角色已分配玩家的颜色，其次使用有拥有者权限的玩家颜色，无玩家归属的 PC 使用主持人颜色。NPC、怪物和载具使用 Foundry 原生绘制。关闭选项或按 Alt+W 可恢复原生外观。对其他模组已设置遮罩的 Token，沿用该模组的绘制方式。
 - 无边框行动栏停靠在可用地图区域的左下角。它随当前分类的项目数调整宽度，在地图可用宽度内尽可能展示一排能力，余下项目用箭头或 Page Up／Page Down 翻页。动作、附赠动作和反应用菱形、三角和空心圆区分。分类按钮支持左右方向键和 Home／End。选中分类显示全称与羊皮纸下划线。

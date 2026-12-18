@@ -1,3 +1,4 @@
+import { bindPartyPreview } from './status-preview.js';
 import { LEGACY_ID, MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, useCount, values } from './model.js';
 import { portraitConditions } from './conditions.js';
 import { hpView } from './view-model.js';
@@ -238,7 +239,7 @@ function unit(member, selected, selectedToken, api, game, canvas, ledger) {
     const badge = el('span', 'pw-party-effect' + (effect.harmful ? ' pw-party-debuff' : ''));
     const description = [effect.name, effect.duration].filter(Boolean).join(' · ');
     badge.setAttribute('aria-label', description);
-    partyHint(badge, description);
+    bindPartyPreview(badge, effect, actor, token);
     badge.append(effect.img ? image(effect.img) : icon('circle-exclamation'));
     flags.append(badge);
   }

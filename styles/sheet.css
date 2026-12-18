@@ -355,7 +355,9 @@
 /* Bags, weight and currency */
 .rpg-sheet [data-rpg-panel=inventory] {overflow:hidden}
 .rpg-sheet .rpg-bags {overflow-x:auto;padding:1px 0}
-.rpg-sheet .rpg-bags button {display:block;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.rpg-sheet .rpg-body .rpg-bags button {flex-flow:row nowrap;max-width:160px}
+.rpg-sheet .rpg-bags button img {flex:none;width:16px;height:16px;object-fit:cover;border-radius:3px}
+.rpg-sheet .rpg-bags button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rpg-sheet .rpg-container-info {flex-wrap:wrap}
 /* The scrollport may shrink, but each track must fit a full square drop target. */
 .rpg-sheet [data-rpg-panel] .rpg-grid {
@@ -469,7 +471,6 @@
 .rpg-sheet .rpg-body .rpg-equipment .rpg-quick {position:absolute;top:0;right:1px;z-index:2;width:14px;height:14px;border:0;background:#100d09dc;padding:0;color:var(--gold);opacity:0}
 .rpg-sheet .rpg-equipment [data-item-id]:is(:hover,:focus-within) .rpg-quick {opacity:1}
 .rpg-sheet .rpg-equipment [data-item-id]:has(.rpg-ammo) .rpg-quick {left:1px;right:auto}
-.rpg-sheet .rpg-bags button img {width:16px;height:16px;vertical-align:middle;object-fit:cover;border-radius:3px;margin-right:4px}
 .rpg-sheet .rpg-body .rpg-item-preview {
   position:fixed;inset:auto;margin:0;pointer-events:none;width:max-content;max-width:min(350px,90vw);max-height:60vh;
   overflow:hidden;overflow-wrap:anywhere;white-space:pre-line;padding:12px 14px;border-radius:6px;

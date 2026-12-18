@@ -309,6 +309,38 @@ test("PC registration, layout, navigation and window isolation", async t => {
   };
   await snapshot("inventory");
   assert.equal(await page.locator(".rpg-resources").count(),0);
+
+  // Host themes may render images as blocks. The selected bag must still fit
+  // on one line, with only the text of long bag names clipped.
+  const hostStyle=await page.addStyleTag({content:".application img {display:block}"});
+  const longBag="艾罗娜的箭袋 Quiver of Ehlonna · 长隔层 Long Compartment";
+  await page.evaluate(name=>{
+    const bag=sheet.document.items.find(i=>i.id==="背包");
+    sheet.document.items.push({...bag,id:"long-bag",name});
+    return sheet.render();
+  },longBag);
+  await page.locator('[data-bag="背包"] img').click();
+  await page.waitForSelector('[data-bag="背包"][aria-pressed=true]');
+  await page.mouse.move(1,1);
+  if (process.env.CAPTURE_DIR) await page.locator(".rpg-bags").screenshot({path:process.env.CAPTURE_DIR+"/bags.png"});
+  const tabs=await page.locator(".rpg-bags [data-container-id]").evaluateAll(buttons=>buttons.map(button=>{
+    const icon=button.querySelector("img").getBoundingClientRect();
+    const range=document.createRange();
+    range.selectNodeContents(button.lastChild);
+    const text=range.getBoundingClientRect();
+    return {id:button.dataset.bag, gap:text.left-icon.right, dy:Math.abs(text.top+text.height/2-icon.top-icon.height/2),
+      height:button.offsetHeight, fits:button.scrollHeight<=button.clientHeight};
+  }));
+  assert.equal(tabs.length,3);
+  for(const tab of tabs) assert.ok(tab.gap>=3 && tab.dy<=2 && tab.height===24 && tab.fits,JSON.stringify(tab));
+  const longLabel=page.locator('[data-bag="long-bag"] span');
+  assert.equal(await longLabel.textContent(),longBag);
+  assert.equal(await longLabel.evaluate(el=>el.scrollWidth>el.clientWidth && getComputedStyle(el).textOverflow==="ellipsis"),true);
+  assert.equal(await page.locator('[data-bag="背包"] span').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await hostStyle.evaluate(el=>el.remove());
+  await page.evaluate(()=>{sheet.document.items.pop();});
+  await page.locator('[data-bag=all]').click();
+  await page.waitForSelector('[data-bag=all][aria-pressed=true]');
   await page.evaluate(async()=>{
     const {items}=sheet.document;
     items.find(i=>i.id==="治疗药水").system.description={value:'<p>恢复生命。</p><p class="secret">不可公开</p>'};

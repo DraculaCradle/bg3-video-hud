@@ -326,7 +326,7 @@
       {{#if active.inventory}}
       <section data-rpg-panel="inventory">
         <div class="rpg-bags">
-          {{#each bags}}<button type="button" data-action="rpgBag" data-bag="{{id}}" {{#if real}}data-container-id="{{id}}" {{#if @root.canMove}}data-rpg-movable{{/if}}{{/if}} aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{name}}">{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}{{name}}</button>{{/each}}
+          {{#each bags}}<button type="button" data-action="rpgBag" data-bag="{{id}}" {{#if real}}data-container-id="{{id}}" {{#if @root.canMove}}data-rpg-movable{{/if}}{{/if}} aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{name}}">{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}<span>{{name}}</span></button>{{/each}}
         </div>
         {{#if container}}
           <div class="rpg-container-info" data-container-id="{{container.id}}" {{#if canMove}}data-rpg-movable{{/if}} title="{{container.name}}">

@@ -1,4 +1,4 @@
-import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor } from "./native.mjs";
+import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, registerItemDetails, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor, useItem } from "./native.mjs";
 import { abilities, attunementState, characterData, displayName, isPossession, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { moveItem, quickSlot } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, filterRows, pageData } from "./pages.mjs";
@@ -720,10 +720,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     if (operation === "prepare" && canPrepare(item)) {
       return item.update({ "system.prepared": Number(!item.system.prepared) });
     }
-    if (operation !== "use" || item.canUse === false || (!game.user.isGM && item.system.identified === false)) return;
-    // Let 5e handle targets, dialogs, resource consumption and chat cards.
-    const target = activity ? usableActivities(item).find(a => a.id === activity) : item;
-    return target?.use({ event }, { options: { sheet: this } });
+    if (operation==="use") return useItem(actor,item,activity,event);
   }
 
   #changedFields() {
@@ -812,6 +809,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
 
 Hooks.once("init", () => {
   if (game.system.id !== "dnd5e") return;
+  registerItemDetails();
   apps.DocumentSheetConfig.registerSheet(Actor, MODULE_ID, RPGCharacterSheet, {
     types: ["character"],
     label: "RPG 三栏人物卡",

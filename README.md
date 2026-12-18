@@ -1,8 +1,10 @@
-# RPG 三栏人物卡 · 0.15.1
+# RPG 三栏人物卡 · 0.15.2
 
 适用于 Foundry VTT 14.370 / 14.371 和 dnd5e 6.1.2 的独立 PC 人物卡。可与原生人物卡并存，无需安装战术工作台。
 
-## 0.15.1 操作指南
+## 0.15.2 操作指南
+
+- **物品与活动**　「⋮ → 使用」由 dnd5e 打开活动选择和使用配置。双击物品打开详情后，也可在「行动组合」直接点带播放图标的活动名称。这个入口仅对从三栏卡打开的可操作物品生效，编辑物品时隐藏。以「通晓卷册」为例，点「阅读」后在系统窗口填写本次阅读时数并确认。卷册用 48 次使用记录 48 小时进度，读满后按物品说明及世界自动化设置处理感知提升。三栏卡不自行扣次数或增加属性。
 
 - **悬浮说明**　鼠标停在物品、容器、特性或法术图标上即可阅读详情。按住 Shift 滚动可读长说明。
 
@@ -64,7 +66,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/rpg-character-shee
 
 进入世界后由 GM 启用「RPG Character Sheet · 三栏人物卡」。打开 PC，点击右上角菜单中的「表单配置」，选择「RPG 三栏人物卡」并保存。
 
-此模组使用独立更新清单。若此前手动安装了同版本的本地测试包，请在关闭世界后用[在线版安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/rpg-character-sheet-v0.15.1/rpg-character-sheet-0.15.1.zip)覆盖模组目录，确保清单包含后续更新地址。
+此模组使用独立更新清单。若此前手动安装了同版本的本地测试包，请在关闭世界后用[在线版安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/rpg-character-sheet-v0.15.2/rpg-character-sheet-0.15.2.zip)覆盖模组目录，确保清单包含后续更新地址。
 
 ## 手动安装
 

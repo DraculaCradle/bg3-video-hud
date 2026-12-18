@@ -12,7 +12,7 @@ async function fixture() {
   let init;
   const registered = [];
   global.Actor = class Actor {};
-  global.Hooks = { once(event, callback) { assert.equal(event, "init"); init = callback; } };
+  global.Hooks = { on(){}, once(event, callback) { assert.equal(event, "init"); init = callback; } };
   global.CONFIG = {DND5E:{senses:{darkvision:{label:"黑暗视觉"}},damageTypes:{poison:{label:"毒素"}}}};
   if (process.env.TEST_CURRENCY_DIR) {
     CONFIG.DND5E.currencies = Object.fromEntries(["platinum","gold","electrum","silver","copper"].map(name=>
@@ -286,7 +286,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
         });
       }}}
     }};
-    window.Hooks = {once: (_, fn) => fn()};
+    window.Hooks = {once: (_, fn) => fn(), on(name,fn){this[name]=fn;}};
   ` });
   await page.evaluate(() => import("/scripts/sheet.mjs"));
   await page.evaluate(()=>sheet._onRender());
@@ -309,6 +309,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
   };
   await snapshot("inventory");
   assert.equal(await page.locator(".rpg-resources").count(),0);
+
+  await checkBookActivities(page);
 
   // Host themes may render images as blocks. The selected bag must still fit
   // on one line, with only the text of long bag names clipped.
@@ -1445,6 +1447,77 @@ async function checkUseCounts(page,snapshot) {
     const feature=sheet.document.items.find(i=>i.id==="神圣感知");
     delete feature.system.activities[0].uses;
     feature.system.uses={max:4,value:3};
+    await sheet.render();
+  });
+}
+
+// dnd5e 6.1 opens both choice and configuration windows via the supplied
+// parent, or as standalone windows when no dnd5e parent was supplied.
+async function checkBookActivities(page) {
+  await page.evaluate(async()=>{
+    const actor=sheet.document;
+    const trace=window.bookTrace=[];
+    const show=(name,options)=>{
+      if (options?.sheet) options.sheet._renderChild({});
+      else trace.push(name);
+    };
+    const read={id:"read",name:"阅读",activation:{type:"action"},canUse:true,
+      use({event},dialog) { if(event.type==="click") show("hours",dialog?.options); }};
+    const reset={id:"reset",name:"重置进度",canUse:true,use(){trace.push("reset");}};
+    const item=window.book={id:"book",name:"通晓卷册",type:"equipment",isOwner:true,actor,
+      uuid:"Actor.pc.Item.book",system:{equipped:false,type:{value:"wondrous"},activities:[read,reset],
+        uses:{max:48,spent:0}},use(config,dialog){
+        show("choose",dialog?.options);
+        if (!window.dismissChoice) read.use(config,dialog);
+      }};
+    actor.items.push(item);
+    const root=document.createElement("aside");
+    root.id="book";
+    root.style.cssText="position:fixed;top:20px;left:20px;background:white";
+    root.innerHTML='<dnd5e-activities><ol>'+item.system.activities.map(a=>
+      '<li class="item activity" data-activity-id="'+a.id+'"><div class="item-row"><div class="item-name activity-name"><div class="name"><span class="title">'+a.name+'</span></div></div><button data-context-menu>⋮</button></div></li>'
+    ).join("")+'</ol></dnd5e-activities>';
+    item.sheet={document:item,isEditable:true,isEditMode:false,render(){
+      document.body.append(root);
+      Hooks.renderItemSheet5e(this,root);
+    }};
+    window.useMenu=()=>{
+      const dialog=foundry.applications.api.DialogV2,previous=dialog.wait;
+      dialog.wait=async({buttons})=>{
+        dialog.wait=previous;
+        return buttons.find(b=>b.action==="use").callback();
+      };
+    };
+    await sheet.render();
+  });
+  const menu=page.locator('[data-item-id=book] .rpg-quick');
+  await page.evaluate(()=>useMenu());
+  await menu.click();
+  assert.deepEqual(await page.evaluate(()=>bookTrace),["choose","hours"]);
+  await page.evaluate(()=>{dismissChoice=true;useMenu();});
+  await menu.click();
+  assert.deepEqual(await page.evaluate(()=>bookTrace),["choose","hours","choose"]);
+  await page.locator('[data-item-id=book] .rpg-cell-icon').dblclick();
+  const read=page.locator('#book [data-rpg-use-activity=read]');
+  await read.click();
+  await page.evaluate(()=>book.sheet.render());
+  assert.equal(await page.locator('#book [data-rpg-use-activity]').count(),2);
+  await read.press("Enter");
+  await page.locator("#book [data-context-menu]").first().click();
+  await page.evaluate(()=>book.actor.isOwner=false);
+  await read.click();
+  await page.evaluate(()=>{book.actor.isOwner=true; book.system.activities[0].isHidden=true;});
+  await read.click();
+  assert.deepEqual(await page.evaluate(()=>bookTrace),["choose","hours","choose","hours","hours"]);
+  await page.evaluate(()=>book.sheet.render());
+  assert.equal(await read.count(),0);
+  await page.evaluate(()=>{book.sheet.isEditMode=true;book.sheet.render();});
+  assert.equal(await page.locator("#book [data-rpg-use-activity]").count(),0);
+  await page.evaluate(()=>{Hooks.closeItemSheet5e(book.sheet);book.sheet.isEditMode=false;book.sheet.render();});
+  assert.equal(await page.locator("#book [data-rpg-use-activity]").count(),0);
+  await page.evaluate(async()=>{
+    document.querySelector("#book").remove();
+    sheet.document.items.pop();
     await sheet.render();
   });
 }

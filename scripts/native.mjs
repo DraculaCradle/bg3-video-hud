@@ -1,4 +1,4 @@
-import { abilities, proficiency, currencyCodes, originItem, remaining, visibleItems } from "./character.mjs";
+import { abilities, proficiency, currencyCodes, isPossession, originItem, remaining, usableActivities, visibleItems } from "./character.mjs";
 
 export function canAct(actor) {
   return !!actor.isOwner && !actor.limited && !actor.pack;
@@ -198,8 +198,69 @@ export async function handleEffect(actor, data) {
   if (operation==="delete") return effect.deleteDialog();
 }
 
+// The dnd5e dialog factories call sheet._renderChild if a parent is supplied.
+// Core ActorSheetV2 does not provide that dnd5e mixin. Let the system open
+// standalone choice and configuration windows, preserving the original event.
+export async function useItem(actor, item, activityId, event) {
+  if (!canUseItem(actor,item)) return;
+  const target = activityId ? usableActivities(item).find(a=>a.id===activityId) : item;
+  if (!target) return;
+  try {
+    return await target.use({event});
+  } catch (error) {
+    console.error("RPG 三栏人物卡 · 使用失败",error);
+    ui.notifications.error("使用失败，请查看控制台中的错误信息。");
+  }
+}
+
+function canUseItem(actor,item) {
+  return actor && canAct(actor) && item.isOwner!==false && item.canUse!==false
+    && (game.user.isGM || item.system.identified!==false);
+}
+
+// Only enhance owned inventory details opened from this sheet. dnd5e 6.1
+// renders the activity name as plain text even in play mode.
+const details = new WeakSet();
+
+export function registerItemDetails() {
+  Hooks.on("closeItemSheet5e", app=>{ details.delete(app); });
+  Hooks.on("renderItemSheet5e", (app,root)=>{
+    if (!details.has(app)) return;
+    const item=app.document, actor=item.actor;
+    for (const button of root.querySelectorAll("[data-rpg-use-activity]")) {
+      button.replaceWith(button.lastElementChild);
+    }
+    if (app.isEditMode || !app.isEditable || !canUseItem(actor,item) || visibleItems(actor).get(item.id)!==item) return;
+    const available = new Set(usableActivities(item).map(a=>a.id));
+    for (const row of root.querySelectorAll("dnd5e-activities li.activity[data-activity-id]")) {
+      const id = row.dataset.activityId;
+      const name = row.querySelector(":scope > .item-row .activity-name .name > .title");
+      if (!available.has(id) || !name || name.closest("button,a,[data-action]")) continue;
+      const button=root.ownerDocument.createElement("button");
+      button.type="button";
+      button.className="unbutton always-interactive";
+      button.dataset.rpgUseActivity=id;
+      button.title="使用 · "+name.textContent.trim();
+      const icon=root.ownerDocument.createElement("i");
+      icon.className="fa-solid fa-play fa-xs";
+      icon.setAttribute("aria-hidden","true");
+      name.replaceWith(button);
+      button.append(icon,name);
+      button.addEventListener("click",async event=>{
+        event.stopPropagation();
+        if (event.detail>1 || button.disabled || !details.has(app) || app.isEditMode || !app.isEditable
+          || app.document!==item || item.actor!==actor || visibleItems(actor).get(item.id)!==item) return;
+        button.disabled=true;
+        try { await useItem(actor,item,id,event); }
+        finally { button.disabled=false; }
+      });
+    }
+  });
+}
+
 export function openItem(item,edit=false) {
   const sheet = item.sheet;
+  if (!edit && isPossession(item) && canUseItem(item.actor,item)) details.add(sheet);
   const mode = sheet.constructor.MODES?.[edit?"EDIT":"PLAY"];
   return sheet.render({force:true,...(mode ? {mode} : {})});
 }

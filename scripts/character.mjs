@@ -332,6 +332,49 @@ export function attunementState(item, isGM) {
   };
 }
 
+// dnd5e 2024 builds +N ammunition by applying a fresh enchantment to
+// mundane ammunition. Only permanent, self-contained bonus enchantments
+// can discard per-application bookkeeping when comparing stacks.
+const ammoChanges = new Set(["name","system.description.value","system.properties",
+  "system.magicalBonus","system.rarity","system.price.value"]);
+function ammoEnchantment(item,effect) {
+  const duration=effect.duration ?? {}, data=effect.system ?? {};
+  const changes=data.changes ?? effect.changes;
+  if (effect.type!=="enchantment" || effect.disabled || effect.transfer===false || effect.isSuppressed || duration.expired
+      || duration.value!=null || duration.rounds!=null || duration.turns!=null || duration.seconds!=null
+      || duration.expiry || effect.flags?.dnd5e?.dependentOn || effect.statuses?.length
+      || Object.values(data.rider ?? {}).some(list=>list?.length || list?.size)
+      || effect.flags?.dnd5e?.riders?.statuses?.length
+      || !Array.isArray(changes) || !changes.some(c=>c.key==="system.magicalBonus" && Number(c.value)>0)
+      || changes.some(c=>!ammoChanges.has(c.key))) return;
+  const live=item.effects?.get?.(effect._id);
+  if (live && (live.active===false || live.isSuppressed || live.isTemporary)) return;
+  const {origin,changes:ignored,...rules}=data;
+  return {type:effect.type,transfer:effect.transfer,flags:effect.flags,
+    rules,changes:changes.map(({_id,...change})=>change)};
+}
+
+export function stackableAmmo(item) {
+  if (item.type!=="consumable" || item.system.type?.value!=="ammo") return;
+  const raw=item._source ?? item;
+  const enchantment=raw.effects?.length===1 && ammoEnchantment(item,raw.effects[0]);
+  if (!enchantment && (raw.effects?.length || item.effects?.size)) return;
+  const flags={...raw.flags};
+  if (flags.dnd5e) {
+    const dnd={...flags.dnd5e};
+    // When the enchantment created the ammunition, this local reference
+    // points to the enchantment on this very item, not an external grant.
+    if (dnd.dependentOn) {
+      if (!enchantment || !raw.effects[0]._id || dnd.dependentOn!==".ActiveEffect."+raw.effects[0]._id) return;
+      delete dnd.dependentOn;
+    }
+    delete dnd.gearSource;
+    if (Object.keys(dnd).length) flags.dnd5e=dnd;
+    else delete flags.dnd5e;
+  }
+  return {flags, effects:enchantment ? [enchantment] : [], selfBound:!!raw.flags?.dnd5e?.dependentOn};
+}
+
 // Compare saved data, not derived actor values or translated display names.
 // Item ids, document history, sort order and quantity belong to each copy.
 function stackKey(item) {
@@ -343,9 +386,14 @@ function stackKey(item) {
   if (spent(system.uses) || Array.from(system.activities ?? []).some(a=>spent(a.uses))) return;
   const raw=item._source ?? item;
   const {quantity,...properties}=raw.system;
+  const ammo=stackableAmmo(item);
+  if (system.type?.value==="ammo" && !ammo) return;
+  const effects=ammo?.effects ?? raw.effects ?? [];
+  const flags=ammo?.flags ?? raw.flags ?? {};
+  const bonus=ammo ? system.magicalBonus : undefined;
   const source=raw._stats?.compendiumSource ?? raw.flags?.core?.sourceId ?? null;
   return JSON.stringify([item.type,item.name,item.img,source,system.container ?? null,system.rarity,
-    system.uses?.max,item.canUse,item.isOwner,properties,raw.effects ?? [],raw.flags ?? {}],
+    system.uses?.max,item.canUse,item.isOwner,bonus,properties,effects,flags],
     (key,value)=>{
       if (value instanceof Set) return Array.from(value).sort();
       if (value && typeof value==="object" && !Array.isArray(value)) {

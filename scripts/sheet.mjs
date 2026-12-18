@@ -562,6 +562,18 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const bag = target.dataset.bag
         ?? (target.dataset.page === "inventory" ? "all" : this.#bag);
       const reorder = !slot && source.closest(".rpg-grid") && target.closest(".rpg-grid");
+      // Expanded stacks can be combined by dropping one onto another.
+      // Never turn an empty-cell drop or a normal reorder into a merge.
+      if (reorder && target.dataset.itemId) {
+        const actor=this.document, to=visibleItems(actor).get(target.dataset.itemId);
+        if (to && item && item.type===to.type && item.name===to.name && ["consumable","loot"].includes(item.type)) {
+          const plan=mergePlan(actor,to.id);
+          if (plan && [plan.id,...plan.remove].includes(item.id)) return this.#confirmMerge(to,plan);
+          if (item.system.type?.value==="ammo" && to.system.type?.value==="ammo") {
+            return ui.notifications.warn("无法合并这些弹药，请检查所在容器、加值、附魔、独立引用和权限。");
+          }
+        }
+      }
       this.#moving = true;
       try {
         await moveItem(this.document, (reverse ? target : source).dataset.itemId, {
@@ -645,6 +657,25 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     };
   }
 
+  async #confirmMerge(item,plan) {
+    if (this.#moving || this.#saving) return;
+    const actor=this.document;
+    this.#moving=true;
+    try {
+      const ok=await api.DialogV2.confirm({
+        window:{title:"合并数量 · "+displayName(item,game.user.isGM)},
+        content:"<p>将同一位置的 "+(plan.remove.length+1)+" 叠合并为 × "+plan.quantity+
+          "。保留已被引用的物品或当前物品，移除其余记录。指向这些记录的快捷键或宏可能失效。</p>",
+        defaultYes:false,rejectClose:false
+      });
+      if (!ok) return;
+      await mergeStack(actor,plan);
+      this.#expandedStacks=false;
+      return await this.render();
+    } catch (error) { ui.notifications.warn(error.message); }
+    finally { this.#moving=false; }
+  }
+
   async #confirmDeletion(item,stackSize) {
     if (this.#moving || this.#saving || !canDeleteItem(this.document,item)) return;
     if (visibleItems(this.document).get(item.id) !== item || (!this.#unlocked && !isPossession(item))) return;
@@ -688,21 +719,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         buttons:Object.entries(actions).map(([action,label])=>({action,label,callback:()=>action}))
       });
       if (!operation || visibleItems(actor).get(id)!==item) return;
-      if (operation==="merge" && plan && !this.#moving && !this.#saving) {
-        this.#moving=true;
-        try {
-          const ok=await api.DialogV2.confirm({
-            window:{title:"合并数量 · "+displayName(item,game.user.isGM)},
-            content:"<p>将同一位置的 "+(plan.remove.length+1)+" 叠合并为 × "+plan.quantity+
-              "。保留已被引用的物品或当前物品，移除其余记录。指向这些记录的快捷键或宏可能失效。</p>",
-            defaultYes:false,rejectClose:false
-          });
-          if (!ok) return;
-          await mergeStack(actor,plan);
-          return await this.render();
-        } catch (error) { ui.notifications.warn(error.message); }
-        finally { this.#moving=false; }
-      }
+      if (operation==="merge" && plan) return this.#confirmMerge(item,plan);
     }
     if (operation==="inspect" && event.detail!==0) return;
     if (operation === "open" || operation==="inspect") return openItem(item);

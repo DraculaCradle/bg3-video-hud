@@ -1053,6 +1053,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.deepEqual(await readAc(),[...base,["5","护盾术"],["23","总计"]]);
   assert.equal(await page.evaluate(()=>sheet.document.shield.name),"护盾术shield Shield");
   await snapshot("equipment");
+  await checkMagicArrows(page,snapshot);
   await checkStacksAndAmmo(page,snapshot);
   const drag=async (from,to,after)=>{
     await page.dragAndDrop(from,to,{timeout:2500});
@@ -1602,4 +1603,71 @@ async function checkStacksAndAmmo(page,snapshot) {
   assert.match(await tile.innerText(),/×60/);
   assert.equal(await page.evaluate(()=>merges.length),1);
   await page.evaluate(()=>restoreAmmo());
+}
+
+async function checkMagicArrows(page,snapshot) {
+  await page.evaluate(async()=>{
+    const actor=sheet.document, docs=actor.items;
+    const bow=docs.find(i=>i.id==="bow"), ammo=docs.find(i=>i.id==="bolts");
+    const buttons=foundry.applications.api.DialogV2, confirm=buttons.confirm;
+    const oldBow={...bow},oldAmmo={...ammo};
+    ammo.name="箭矢 Arrows";
+    ammo.system={type:{value:"ammo",subtype:"arrow"},quantity:60,container:"背包"};
+    const copies=[0,1,2].map(n=>({
+      id:"plus"+n,name:"箭矢 +1",type:"consumable",img:ammo.img,
+      system:{...ammo.system,quantity:20,rarity:"uncommon",magicalBonus:1},
+      flags:{dnd5e:{dependentOn:".ActiveEffect.effect"+n}},
+      effects:[{type:"enchantment",_id:"effect"+n,start:{time:n},transfer:true,
+        system:{origin:{message:"message"+n},changes:[{key:"system.magicalBonus",type:"add",value:1}]}}]
+    }));
+    docs.push(...copies);
+    bow.name="长弓";
+    bow.flags={dnd5e:{last:{atk:{ammunition:"plus2"}}}};
+    bow.system={...bow.system,ammunition:{type:"arrow"},activities:[{id:"atk",type:"attack"}]};
+    const refresh=()=>bow.system.ammunitionOptions=[ammo,...copies].filter(i=>docs.includes(i)).map(item=>({item,value:item.id}));
+    refresh();
+    window.magicUpdates=[];
+    actor.performBulkUpdate=async data=>{
+      magicUpdates.push(data);
+      for (const id of data.delete) docs.splice(docs.findIndex(i=>i.id===id),1);
+      refresh();
+      await actor.updateEmbeddedDocuments("Item",data.item);
+    };
+    buttons.confirm=async cfg=>{
+      window.magicPrompt=cfg.content;
+      return window.confirmMagic;
+    };
+    window.restoreMagic=async()=>{
+      buttons.confirm=confirm;
+      delete actor.performBulkUpdate;
+      for (const i of copies) if (docs.includes(i)) docs.splice(docs.indexOf(i),1);
+      Object.assign(bow,oldBow);
+      Object.assign(ammo,oldAmmo);
+      await sheet.render();
+    };
+    await sheet.render();
+  });
+  const tile=id=>'.rpg-grid [data-item-id="'+id+'"]';
+  const badge=page.locator("[data-slot=ranged] .rpg-ammo");
+  const check=async id=>{
+    assert.match(await page.locator(tile(id)).innerText(),/×60/);
+    assert.match(await page.locator(tile("bolts")).innerText(),/×60/);
+    assert.equal((await badge.innerText()).trim(),"120");
+    assert.match(await badge.getAttribute("title"),/默认弹药 · 箭矢 \+1/);
+  };
+  await check("plus0");
+  await page.mouse.move(1,1);
+  await snapshot("magic-arrows");
+  await page.locator("[data-action=rpgStacks]").click();
+  await page.waitForSelector(tile("plus1"));
+  const drag=()=>page.dragAndDrop(tile("plus0"),tile("plus1"),{timeout:2500});
+  await drag();
+  assert.match(await page.evaluate(()=>window.magicPrompt),/3 叠合并为 × 60/);
+  assert.equal(await page.evaluate(()=>magicUpdates.length),0);
+  await page.evaluate(()=>window.confirmMagic=true);
+  await drag();
+  await page.waitForSelector(tile("plus0"),{state:"detached",timeout:2500});
+  assert.deepEqual(await page.evaluate(()=>magicUpdates),[{item:[{_id:"plus2","system.quantity":60}],delete:["plus0","plus1"]}]);
+  await check("plus2");
+  await page.evaluate(()=>restoreMagic());
 }

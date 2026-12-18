@@ -116,3 +116,61 @@ test("ammo picker rechecks owner, visibility and stock after a player opens the 
   assert.equal(warnings.length,3);
   assert.deepEqual(updates,[]);
 });
+
+// dnd5e 6.1.2 creates an individual enchantment and a local dependency for
+// each compendium ammunition purchase. The bonus is derived, not saved.
+function enchantedArrows() {
+  const {actor,arrows,bow,view}=inventory();
+  const basic=item("箭矢 Arrows","consumable",false,"ammo","背包");
+  Object.assign(basic.system,{quantity:60,type:{value:"ammo",subtype:"arrow"}});
+  actor.items.push(basic);
+  for (const [n,i] of arrows.entries()) {
+    const id="enchant"+n;
+    Object.assign(i.system,{container:"背包",rarity:"uncommon"});
+    i.flags={dnd5e:{dependentOn:".ActiveEffect."+id}};
+    const effect={_id:id,type:"enchantment",disabled:false,transfer:true,start:{time:100+n},
+      _stats:{createdTime:n},duration:{value:null,units:"seconds",expired:false},
+      flags:{dnd5e:{enchantmentProfile:"bonus"}},
+      system:{origin:{activity:"source"+n,message:"message"+n},changes:[
+        {_id:"change"+n,key:"system.magicalBonus",type:"add",value:1}]}};
+    i._source={system:{...i.system,magicalBonus:null},flags:i.flags,effects:[effect]};
+    i.dependentOrigin={active:true};
+    i.effects=new Map([[id,i.dependentOrigin]]);
+  }
+  return {actor,arrows,bow,view};
+}
+
+test("permanent +1 ammunition groups by enchantment rules and keeps the selected stack",async()=>{
+  const {actor,arrows,bow,view}=enchantedArrows();
+  const [a,b,c]=arrows;
+  bow.flags={dnd5e:{last:{attack:{ammunition:b.id}}}};
+  const before=structuredClone(actor.items);
+  const writes=[];
+  actor.performBulkUpdate=async data=>writes.push(data);
+  assert.deepEqual(view().cells.filter(i=>i?.name.startsWith("箭矢")).map(i=>[i.name,i.quantity]),
+    [["箭矢 +1",60],["箭矢 Arrows",60]]);
+  assert.equal(view().slots.ranged[0].item.ammo.count,120);
+  const plan=mergePlan(actor,a.id);
+  assert.equal(plan.id,b.id);
+  assert.deepEqual(actor.items,before);
+  c._source.effects[0].duration.value=60;
+  await assert.rejects(mergeStack(actor,plan));
+  c._source.effects[0].duration.value=null;
+  await mergeStack(actor,plan);
+  assert.deepEqual(writes,[{item:[{_id:b.id,"system.quantity":60}],delete:[a.id,c.id]}]);
+});
+
+test("bonus, rider, expiry, suppression and external dependencies protect individual ammunition",()=>{
+  for (const change of [
+    e=>e.system.changes[0].value=2, e=>e.system.rider={items:["other"]},
+    e=>e.duration.value=60, e=>e.disabled=true, e=>e.statuses=["poisoned"],
+    e=>e.flags.dnd5e.dependentOn="other", (_,i)=>i.dependentOrigin.active=false,
+    (_,i)=>i.flags.dnd5e.dependentOn=".ActiveEffect.other", (_,i)=>i.system.magicalBonus=2
+  ]) {
+    const {actor,arrows:[a,b,c]}=enchantedArrows();
+    actor.performBulkUpdate=()=>{};
+    change(c._source.effects[0],c);
+    assert.equal(mergePlan(actor,c.id),undefined);
+    assert.deepEqual(mergePlan(actor,a.id).remove,[b.id]);
+  }
+});

@@ -1,4 +1,4 @@
-import { candidates, fits, gearItem, inventoryStacks, isBag, isContainer, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
+import { candidates, fits, gearItem, inventoryStacks, isBag, isContainer, isPossession, MODULE_ID, stackableAmmo, visibleItems, wornPositions } from "./character.mjs";
 
 function validateBag(actor, item, bag) {
   if (!isBag(bag) || bag.isOwner === false) {
@@ -44,7 +44,9 @@ export function mergePlan(actor,id) {
   const keep=linked[0] ?? id;
   for (const key of group.ids) {
     const doc=items.get(key), u=doc.system.uses;
-    if (doc.isOwner===false || doc.dependentOrigin || doc.effects?.size || doc.effects?.length
+    const ammo=stackableAmmo(doc);
+    if (doc.isOwner===false || (doc.dependentOrigin && !ammo?.selfBound)
+        || (!ammo && (doc.effects?.size || doc.effects?.length || doc._source?.effects?.length))
         || (doc._source && doc._source.system.quantity!==doc.system.quantity)
         || (u?.max>0 && !(Number(u.max)===1 && u.autoDestroy))
         || Array.from(doc.system.activities ?? []).some(a=>a.uses?.max>0)

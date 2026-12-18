@@ -310,6 +310,36 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await snapshot("inventory");
   assert.equal(await page.locator(".rpg-resources").count(),0);
   await page.evaluate(async()=>{
+    const {items}=sheet.document;
+    items.find(i=>i.id==="治疗药水").system.description={value:'<p>恢复生命。</p><p class="secret">不可公开</p>'};
+    items.find(i=>i.id==="次元袋").system.container="背包";
+    const ring=items.find(i=>i.id==="守护指环");
+    items.push({...ring,id:"临时戒指",name:"临时戒指",system:{type:{value:"ring"},equipped:false}});
+    await sheet.render();
+  });
+  const potionArt=page.locator('[data-item-id="治疗药水"] .rpg-cell-icon');
+  await potionArt.hover();
+  await page.waitForSelector(".rpg-item-preview");
+  assert.match(await page.locator(".rpg-item-preview").innerText(),/恢复生命/);
+  assert.doesNotMatch(await page.locator(".rpg-item-preview").innerText(),/不可公开/);
+  await snapshot("item-preview");
+  await page.locator('[data-item-id="临时戒指"] .rpg-cell-icon').click({button:"right"});
+  await page.waitForSelector('[data-slot=ring2][data-item-id="临时戒指"]');
+  await page.locator('[data-slot=ring2] img').click({button:"right"});
+  await page.waitForSelector('.rpg-grid [data-item-id="临时戒指"]');
+  await page.evaluate(()=>{
+    const dialog=foundry.applications.api.DialogV2, wait=dialog.wait;
+    dialog.wait=async ({buttons})=>{
+      window.bagMenu=buttons.map(b=>b.action);
+      dialog.wait=wait;
+      return "extract";
+    };
+  });
+  await page.locator('[data-bag="次元袋"]').click({button:"right"});
+  await page.waitForFunction(()=>sheet.document.items.find(i=>i.id==="次元袋").system.container===null);
+  assert.ok(await page.evaluate(()=>["extract","open","delete"].every(k=>bagMenu.includes(k))));
+  await page.evaluate(async()=>{sheet.document.items.pop(); await sheet.render();});
+  await page.evaluate(async()=>{
     sheet.document.system.resources={primary:{label:"圣疗",max:35,value:18}};
     sheet.document.items.find(i=>i.id==="祝福术").system.uses={max:1,value:1};
     sheet.document.system.attributes.movement.speeds={walk:30,swim:0,fly:0,climb:0,burrow:0};
@@ -726,12 +756,25 @@ test("PC registration, layout, navigation and window isolation", async t => {
       assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["prc","flute","act:拳击"]);
     }
     if(id==="inventory"){
-      await click('[data-operation="use"][data-id="治疗药水"]');
-      await click('[data-operation="open"][data-id="治疗药水"]');
+      const potion = page.locator('[data-item-id="治疗药水"] .rpg-cell-icon');
+      const before = await page.evaluate(()=>calls.length);
+      await potion.click();
+      assert.equal(await page.evaluate(()=>calls.length),before);
+      await potion.click({button:"right"});
+      await potion.dblclick();
       assert.deepEqual(await page.evaluate(()=>calls.slice(-2)),["use:治疗药水","open:治疗药水"]);
     }
     if(id==="features"){
       assert.equal(await page.locator(".rpg-feature").count(),6);
+      await page.locator('[data-id="神圣感知"] .rpg-thumb').hover();
+      await page.waitForSelector(".rpg-item-preview");
+      assert.match(await page.locator(".rpg-item-preview").innerText(), /天界生物/);
+      await snapshot("feature-preview");
+      await click('[data-filter="none"]');
+      await page.waitForSelector('[data-filter="none"][aria-pressed=true]');
+      assert.equal(await page.locator(".rpg-feature").count(),3);
+      await click('[data-filter="all"]');
+      await page.waitForSelector('[data-filter="all"][aria-pressed=true]');
       assert.equal(await page.locator(".rpg-description:visible").count(),0);
       await click('.rpg-feature:has([data-id="神圣感知"]) [data-expand]');
       assert.equal(await page.locator(".rpg-description:visible").count(),1);
@@ -744,6 +787,16 @@ test("PC registration, layout, navigation and window isolation", async t => {
       assert.equal(await page.evaluate(()=>calls.at(-1)),"use:神圣感知");
     }
     if(id==="spells"){
+      await click('[data-filter="unprepared"]');
+      await page.waitForSelector('[data-filter="unprepared"][aria-pressed=true]');
+      await click('[data-filter="bonus"]');
+      await page.waitForSelector('[data-filter="bonus"][aria-pressed=true]');
+      assert.deepEqual(await page.locator(".rpg-spell .rpg-primary b").allTextContents(),["虔诚护盾"]);
+      for(const group of ["spells","preparation"]) {
+        const selector='[data-group="'+group+'"][data-filter="all"]';
+        await click(selector);
+        await page.waitForSelector(selector+'[aria-pressed=true]');
+      }
       await page.locator('[data-action=rpgLock]').click();
       await page.waitForSelector('[data-action=rpgLock][aria-pressed=false]');
       // Simulate a multiclass character with three pact slots, independent of the two regular levels.
@@ -851,9 +904,13 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.equal(await temp.inputValue(),"12");
   assert.equal(await page.locator(".rpg-equipment>.rpg-heading,.rpg-grid .rpg-badge").count(),0);
   assert.deepEqual(await page.locator(".rpg-charges").allTextContents(),["0/3","4/6","3/5"]);
-  for (const selector of ["[data-roll=death]","[data-rest=short]","[data-rest=long]"]) {
-    await page.locator(selector+" svg").click();
-  }
+  assert.equal(await page.locator(".rpg-death").isVisible(),false);
+  await page.locator(".rpg-death-panel summary").click();
+  assert.equal(await page.locator(".rpg-death").isVisible(),true);
+  await snapshot("death-expanded");
+  await page.locator("[data-roll=death]").click();
+  await page.locator(".rpg-death-panel summary").click();
+  for (const selector of ["[data-rest=short]","[data-rest=long]"]) await page.locator(selector+" svg").click();
   assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),["skull","short","long"]);
   assert.equal(await page.locator("[data-action=rpgLock]").getAttribute("aria-pressed"),"false");
   if (process.env.TEST_CURRENCY_DIR) assert.equal(await page.locator(".rpg-coins img").evaluateAll(ns=>ns.filter(n=>n.naturalWidth).length),5);
@@ -1202,7 +1259,7 @@ async function checkDiscard(page,snapshot) {
   assert.deepEqual(await page.evaluate(()=>calls.slice(-1)),[{window:{title:"删除物品 · 治疗药水 × 5"},defaultYes:false,rejectClose:false}]);
   await page.evaluate(()=>answerDeletion(false));
   assert.equal(await page.locator(potion).count(),1);
-  // The right-click alternative works even when the user has no spare canvas space.
+  // The menu alternative works even when the user has no spare canvas space.
   await page.evaluate(()=>{
     const dialog=foundry.applications.api.DialogV2;
     const previous=dialog.wait;
@@ -1211,7 +1268,7 @@ async function checkDiscard(page,snapshot) {
       return buttons.find(b=>b.action==="delete").callback();
     };
   });
-  await page.locator(potion).click({button:"right"});
+  await page.locator('[data-item-id="治疗药水"] .rpg-quick').click();
   assert.equal(await page.evaluate(()=>calls.length),count+2);
   await page.evaluate(()=>answerDeletion(false));
   for (const [selector,id] of [["[data-slot=offHand] img","圣徽鸢盾"],[".rpg-floating [data-item-id=艾恩石] img","艾恩石"]]) {
@@ -1221,6 +1278,9 @@ async function checkDiscard(page,snapshot) {
     assert.equal(await page.locator(selector).count(),1);
   }
   await page.locator('[data-bag="次元袋"]').click();
+  await start('[data-bag="次元袋"]');
+  await page.mouse.up();
+  assert.equal(await page.evaluate(()=>calls.at(-1)),"confirm:次元袋");
   await start(".rpg-container-info .rpg-item-name");
   await page.mouse.up();
   assert.equal(await page.evaluate(()=>calls.at(-1)),"confirm:次元袋");

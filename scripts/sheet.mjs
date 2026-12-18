@@ -1,7 +1,7 @@
 import { canAct, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor } from "./native.mjs";
 import { abilities, attunementState, characterData, displayName, isPossession, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
-import { moveItem } from "./transfer.mjs";
-import { activations, canPrepare, editFields, enrich, pageData } from "./pages.mjs";
+import { moveItem, quickSlot } from "./transfer.mjs";
+import { activations, canPrepare, editFields, enrich, filterRows, pageData } from "./pages.mjs";
 
 const pages = {
   actions: "技能与动作",
@@ -13,6 +13,11 @@ const pages = {
   traits: "特殊选项"
 };
 const filters = {all:"全部", ...activations, favorite:"收藏"};
+const pageFilters = {
+  features:{all:"全部", ...activations, none:"无动作"},
+  spells:{all:"全部", ...activations},
+  preparation:{all:"全部", prepared:"已准备", unprepared:"未准备", ritual:"仪式"}
+};
 const searchable = new Set(["inventory","actions","features","spells","effects"]);
 
 function searchPanel(root, text) {
@@ -44,6 +49,76 @@ function searchPanel(root, text) {
     const label = root.querySelector("[data-result-count]");
     if (label) label.textContent = count;
   }
+}
+
+// Keep the tip in the sheet's document (including pop-outs) and in the top
+// layer so the scrollable equipment and spell lists cannot clip it.
+function bindDescriptions(root, actor) {
+  const selector = ".rpg-cell-icon,.rpg-primary .rpg-thumb,.rpg-equipment [data-item-id]>img,.rpg-bags img";
+  let current, tip, timer, titled, title;
+  const hide = () => {
+    clearTimeout(timer);
+    if (titled && !titled.hasAttribute("title")) titled.title = title;
+    titled = current = null;
+    tip?.remove();
+    tip = null;
+  };
+  root.addEventListener("pointerover", event => {
+    const anchor = event.target.closest(selector);
+    if (!anchor || anchor===current || event.buttons) return;
+    hide();
+    current = anchor;
+    titled = anchor.closest("[title]");
+    if (titled && root.contains(titled)) {
+      title = titled.title;
+      titled.removeAttribute("title");
+    } else titled = null;
+    const {id,itemId,containerId} = anchor.closest("[data-id],[data-item-id],[data-container-id]").dataset;
+    const key = id ?? itemId ?? containerId;
+    timer = setTimeout(async () => {
+      const item = visibleItems(actor).get(key);
+      if (!item || !anchor.isConnected) return;
+      const doc = root.ownerDocument;
+      const gm = game.user.isGM;
+      const concealed = !gm && item.system.identified===false;
+      const raw = concealed ? item.system.unidentified?.description : item.system.description?.value;
+      const template = doc.createElement("template");
+      try {
+        const html = await enrich(raw,item,gm);
+        template.innerHTML = html.replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi,"\n");
+        template.content.querySelectorAll(gm ? "script,style" : "script,style,.secret,[data-visibility=gm],[data-visibility=owner]").forEach(n=>n.remove());
+      } catch { /* Keep the visible name if native enrichment failed. */ }
+      if (current!==anchor || !anchor.isConnected || visibleItems(actor).get(key)!==item ||
+          (!game.user.isGM && (gm || !concealed && item.system.identified===false))) return;
+      tip = doc.createElement("aside");
+      tip.className = "rpg-item-preview";
+      tip.popover = "manual";
+      tip.setAttribute("role","tooltip");
+      const heading = doc.createElement("strong");
+      heading.textContent = displayName(item,gm);
+      tip.append(heading,template.content.textContent.trim() || "暂无说明");
+      root.querySelector(".rpg-body").append(tip);
+      tip.showPopover();
+      if (tip.scrollHeight > tip.clientHeight) heading.append(" · Shift + 滚轮阅读");
+      const rect = anchor.getBoundingClientRect(), view = doc.defaultView;
+      const x = rect.right+10+tip.offsetWidth <= view.innerWidth-8 ? rect.right+10 : rect.left-tip.offsetWidth-10;
+      tip.style.left = Math.max(8,x)+"px";
+      tip.style.top = Math.max(8,Math.min(rect.top,view.innerHeight-tip.offsetHeight-8))+"px";
+    },180);
+  });
+  root.addEventListener("pointerout", e=>{
+    if (current?.contains(e.target) && !current.contains(e.relatedTarget)) hide();
+  });
+  root.addEventListener("wheel", event => {
+    if (!tip || !event.shiftKey || tip.scrollHeight<=tip.clientHeight) return;
+    event.preventDefault();
+    event.stopPropagation();
+    tip.scrollTop += event.deltaY || event.deltaX;
+  }, {capture:true,passive:false});
+  root.addEventListener("scroll", e=>{ if (e.target!==tip) hide(); },true);
+  root.addEventListener("keydown", e=>{ if (e.key!=="Shift") hide(); },true);
+  root.addEventListener("pointerdown",hide,true);
+  return hide;
 }
 
 function canDeleteItem(actor, item) {
@@ -130,9 +205,11 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   #baseline = new Map();
   #unlocked = false;
   #filterType = "all";
+  #selection = {features:"all",spells:"all",preparation:"all"};
   #queries = new Map();
   #moving = false;
   #cancelDrag;
+  #hideDescription;
   #useView;
 
   static async #lock() {
@@ -144,6 +221,12 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
 
   static #filter(_event, button) {
     const type = button.dataset.filter;
+    const group = button.dataset.group;
+    if (group) {
+      if (!Object.hasOwn(pageFilters,group) || !Object.hasOwn(pageFilters[group],type)) return;
+      this.#selection[group] = type;
+      return this.render();
+    }
     if (!Object.hasOwn(filters,type)) return;
     this.#filterType = type;
     return this.render();
@@ -187,6 +270,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
 
   _onRender(context,options) {
     super._onRender(context,options);
+    this.#hideDescription?.();
     // The standard frame survives Handlebars part redraws. Keep one switch in it.
     const header = this.element.querySelector(".window-header");
     const mode = this.element.querySelector(".rpg-top > .rpg-mode");
@@ -227,12 +311,14 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     this.#useView = undefined;
     this.#cancelDrag?.();
     this.#cancelDrag = null;
+    this.#hideDescription?.();
     return super._onClose(options);
   }
 
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    this.#hideDescription = bindDescriptions(root,this.document);
     root.addEventListener("pointerdown", event=>{
       const menu = root.querySelector(".rpg-resources[open]");
       if (menu && !menu.contains(event.target)) menu.open = false;
@@ -307,11 +393,24 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
         event.preventDefault();
         return RPGCharacterSheet.#proficiency.call(this,event,rank);
       }
-      const cell = event.target.closest(".rpg-equipment [data-item-id],.rpg-grid [data-item-id],.rpg-container-info");
+      if (event.target.closest(".rpg-attune,.rpg-quick")) return;
+      const cell = event.target.closest("[data-item-id],[data-container-id]");
       if (!cell || this.#saving) return;
       event.preventDefault();
-      RPGCharacterSheet.#item.call(this,event,cell.querySelector(".rpg-quick") ??
-        {dataset:{id:cell.dataset.itemId ?? cell.dataset.containerId,operation:"more"}});
+      event.stopPropagation();
+      const id = cell.dataset.itemId ?? cell.dataset.containerId;
+      const item = visibleItems(this.document).get(id);
+      if (!item || this.#moving) return;
+      const gear = ["equipment","weapon"].includes(item.type) && "equipped" in item.system;
+      const operation = item.type==="container" || !canAct(this.document) || item.isOwner===false ? "more"
+        : gear ? "equip" : "use";
+      RPGCharacterSheet.#item.call(this,event,{dataset:{id,operation}}).catch(error=>ui.notifications.warn(error.message));
+    });
+    root.addEventListener("dblclick", event=>{
+      const cell = event.target.closest("[data-item-id]");
+      if (!cell || this.#moving || this.#saving || event.button!==0 || event.target.closest(".rpg-quick,.rpg-attune")) return;
+      event.preventDefault();
+      RPGCharacterSheet.#item.call(this,event,{dataset:{id:cell.dataset.itemId,operation:"open"}});
     });
     root.addEventListener("click", async event=>{
       const toggle = event.target.closest("[data-expand]");
@@ -366,7 +465,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       if (!root.contains(hit)) {
         return drag.deletable && outsideSheet(root,hit,event.clientX,event.clientY) ? discard : null;
       }
-      if (drag.source.matches(".rpg-container-info")) return null;
+      if (drag.source.matches("[data-container-id]")) return null;
       if (drag?.source.matches(".rpg-hands [data-slot]") && hit.closest(".rpg-reserve")) {
         return hit.closest(".rpg-reserve");
       }
@@ -502,6 +601,16 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     if (content.actions && this.#filterType!=="all") {
       content.actions = content.actions.filter(row => this.#filterType==="favorite" ? row.favorite : row.type===this.#filterType);
     }
+    if (page==="features" || page==="spells") {
+      filterRows(content,this.#selection[page],this.#selection.preparation);
+      const choices = group => Object.entries(pageFilters[group]).map(([id,label])=>({
+        id,label,group,active:id===(group==="preparation" ? content.preparation : this.#selection[group])
+      }));
+      content.actionChoices = choices(page);
+      if (page==="spells" && (content.showPreparation || content.showRitual)) {
+        content.preparationChoices = choices("preparation").filter(c=>c.id==="all" || c.id==="ritual" || content.showPreparation);
+      }
+    }
     if (page==="inventory") {
       for (const cell of data.cells ?? []) if (cell) {
         const {badge,...actions} = controls(actor,items.get(cell.id),content.das);
@@ -512,6 +621,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     return {
       ...context,
       unlocked:this.#unlocked,
+      deathOpen:!!this.element?.querySelector(".rpg-death-panel[open]"),
       resourceOpen:!!this.element?.querySelector(".rpg-resources[open]"),
       actorUuid:actor.uuid,
       noXP:game.settings.get("dnd5e","levelingMode")==="noxp",
@@ -556,6 +666,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     if (operation === "more") {
       const actions = {open:"查看详情"};
       if (canAct(actor) && item.isOwner!==false) {
+        if (item.type==="container" && item.system.container) actions.extract="取出到随身";
+        if (isPossession(item) && item.type!=="container" && item.canUse!==false && usableActivities(item).length
+          && (game.user.isGM || item.system.identified!==false)) actions.use="使用";
         if (item.displayCard) actions.share="发送到聊天";
         if (actor.system.addFavorite) actions.favorite=controls(actor,item).favorite ? "取消收藏" : "收藏";
         if (this.#unlocked) actions.edit="编辑";
@@ -568,8 +681,23 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       });
       if (!operation || visibleItems(actor).get(id)!==item) return;
     }
-    if (operation === "open") return openItem(item);
+    if (operation==="inspect" && event.detail!==0) return;
+    if (operation === "open" || operation==="inspect") return openItem(item);
     if (!canAct(actor) || item.isOwner === false) return;
+    if (operation==="equip" || operation==="extract") {
+      if (this.#moving || this.#saving) return;
+      const extract = operation==="extract";
+      if (extract && item.type!=="container") return;
+      const slot = !extract && !item.system.equipped && quickSlot(actor,visibleItems(actor),item);
+      if (!extract && !slot && !item.system.equipped) return;
+      this.#moving=true;
+      try {
+        await moveItem(actor,id,extract ? {extract:true} : slot ? {slot} : {bag:"all"});
+        await this.render();
+      } catch (error) { ui.notifications.warn(error.message); }
+      finally { this.#moving=false; }
+      return;
+    }
     if (operation==="attune") {
       const state = attunementState(item,game.user.isGM);
       if (!state.attuneType || this.#moving || button.disabled) return;

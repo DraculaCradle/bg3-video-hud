@@ -59,7 +59,7 @@ function bodySlot(item) {
   return type?.value==="clothing" ? "outer" : null;
 }
 
-function candidates(item) {
+export function candidates(item) {
   if (item.type === "weapon") return item.ranged ? ["ranged"] : ["mainHand", "offHand"];
   if (item.type !== "equipment") return [];
   switch (item.kind) {
@@ -225,6 +225,7 @@ export function isBag(item) {
 
 export function isContainer(item) {
   if (item?.type !== "container") return false;
+  if (/腰包|waist[- ]?pouch|belt[- ]?pouch/i.test(item.name ?? "")) return true;
   const source = item._stats?.compendiumSource ?? "";
   if (source.startsWith("Compendium.dnd5e.") && pouchSources.has(source.split(".").at(-1))) return false;
   const id = item.system.identifier?.toLowerCase().replace(/[ _-]/g,"");
@@ -311,8 +312,10 @@ function possessions(actor, bag, isGM, items) {
     const data = item.system;
     if (!isPossession(item)) continue;
     if (isContainer(item)) {
-      if (isBag(item)) containers.set(item.id, displayName(item,isGM));
-      if (!data.equipped) continue;
+      if (isBag(item)) {
+        containers.set(item.id, displayName(item,isGM));
+        if (!data.equipped) continue;
+      }
     }
     const concealed = !isGM && data.identified === false;
     const view = {
@@ -328,7 +331,7 @@ function possessions(actor, bag, isGM, items) {
   }
 
   const bags = [{id:"all", name:"全部"}, {id:"loose", name:"随身 / 未装袋"},
-    ...Array.from(containers, ([id, name]) => ({id, name}))];
+    ...Array.from(containers, ([id, name]) => ({id, name, real:true, img:items.get(id).img}))];
   const current = bags.find(entry => entry.id === bag) ?? bags[0];
   current.active = true;
   const cells = [];

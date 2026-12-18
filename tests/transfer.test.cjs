@@ -97,3 +97,35 @@ test("validate native categories, wearable names and unknown slotless equipment 
   await move(bow.id,{slot:"ranged"});
   assert.equal(view().slots.ranged[0].item.id,bow.id);
 });
+
+test("right click picks empty hand/ring slots first, then replaces only the first matching item",async()=>{
+  const {quickSlot}=require("../scripts/transfer.mjs");
+  const {visibleItems}=require("../scripts/character.mjs");
+  const {actor,get,move}=fixture();
+  const slot=id=>quickSlot(actor,visibleItems(actor),get(id));
+  actor.items.push(item("银戒","equipment",false,"ring"),item("金戒","equipment",false,"ring"));
+  assert.equal(slot("银戒"),"ring2");
+  await move("银戒",{slot:slot("银戒")});
+  assert.equal(slot("金戒"),"ring1");
+  await move("金戒",{slot:slot("金戒")});
+  assert.equal(get("守护指环").system.equipped,false);
+  assert.equal(get("银戒").system.equipped,true);
+  assert.equal(slot("硬头锤"),"mainHand");
+  await move("圣徽鸢盾",{bag:"all"});
+  assert.equal(slot("硬头锤"),"offHand");
+  await move("硬头锤",{slot:slot("硬头锤")});
+  assert.equal(get("逐光长剑").system.equipped,true);
+  assert.equal(get("硬头锤").system.equipped,true);
+});
+
+test("extract a nested bag without unequipping or losing its contents",async()=>{
+  const {actor,get,move}=fixture();
+  get("次元袋").system.container="背包";
+  get("次元袋").system.equipped=true;
+  await move("次元袋",{extract:true});
+  assert.equal(get("次元袋").system.container,null);
+  assert.equal(get("次元袋").system.equipped,true);
+  assert.equal(get("治疗药水").system.container,"次元袋");
+  actor.isOwner=false;
+  await assert.rejects(move("次元袋",{extract:true}),/权限/);
+});

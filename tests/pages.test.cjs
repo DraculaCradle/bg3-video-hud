@@ -124,3 +124,31 @@ test("pact-only spellbooks avoid phantom standard levels and missing or spent sl
   for (const spell of actor.items.filter(i=>i.type==="spell")) spell.system.method="spell";
   assert.deepEqual((await view()).map(g=>g.key),["spell0","spell1","spell2"]);
 });
+
+test("preparation only filters prepared classes, ritual and action are independent",async()=>{
+  const {filterRows}=require("../scripts/pages.mjs");
+  const actor=adventurer();
+  actor.spellcastingClasses={paladin:{},warlock:{},sorcerer:{}};
+  const spells=actor.items.filter(i=>i.type==="spell");
+  for (const spell of spells) {
+    const s=spell.system;
+    s.classIdentifier=spell.id==="护盾术" ? "sorcerer" : spell.id==="祝福术" ? "warlock" : "paladin";
+    if (s.classIdentifier==="warlock") s.method="pact";
+    spell.labels.classes=["职业","法师"];
+  }
+  spells.find(s=>s.id==="虔诚护盾").system.properties=new Set(["ritual"]);
+  const pick=async(action,prep)=>{
+    const data=await read(actor,"spells");
+    filterRows(data,action,prep);
+    const rows=data.spellGroups.flatMap(g=>g.spells);
+    assert(rows.every(r=>!r.info.includes("职业")));
+    return {names:rows.map(r=>r.name),data};
+  };
+  const {names,data}=await pick("all","unprepared");
+  assert.equal(data.showPreparation,true);
+  assert(names.includes("护盾术") && names.includes("祝福术") && names.includes("虔诚护盾") && !names.includes("援助术"));
+  assert.deepEqual((await pick("bonus","ritual")).names,["虔诚护盾"]);
+  assert.deepEqual((await pick("reaction","ritual")).names,[]);
+  for(const s of spells) s.system.classIdentifier="sorcerer";
+  assert.equal((await pick("all","prepared")).data.showPreparation,false);
+});

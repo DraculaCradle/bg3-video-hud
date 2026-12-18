@@ -454,3 +454,26 @@
 .rpg-sheet .rpg-floating [data-item-id]:has(.rpg-attune) .rpg-charges {top:0;padding-block:0}
 .rpg-sheet .rpg-doll [data-item-id]:has(.rpg-attune) .rpg-charges {max-width:calc(100% - 21px);padding-inline:2px}
 .rpg-sheet .rpg-filters { display: flex; gap: 4px; }
+
+.rpg-sheet .rpg-filter-bar {display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.rpg-sheet .rpg-filter-bar .rpg-filters button {padding:0 8px;font-size:12px}
+.rpg-sheet .rpg-death-panel {flex:none;margin:0;padding:0;border:0;background:none}
+.rpg-sheet .rpg-death-panel summary.rpg-rest {display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #6f5738;border-radius:4px;list-style:none}
+.rpg-sheet .rpg-death-panel summary::marker {content:""}
+.rpg-sheet .rpg-death-panel[open] summary,.rpg-sheet .rpg-death-panel summary:hover {color:#ffdfa0;border-color:#dfba77}
+.rpg-sheet .rpg-death-panel[open] {display:flex;align-items:center;gap:6px}
+.rpg-sheet .rpg-death-panel::details-content {display:block}
+.rpg-sheet .rpg-death-panel .rpg-death {display:flex;align-items:center;gap:7px}
+.rpg-sheet .rpg-death-panel .rpg-death span:nth-child(2) {color:#eda79a}
+.rpg-sheet .rpg-death-panel .rpg-death button {font-size:11px;height:23px}
+.rpg-sheet .rpg-body .rpg-equipment .rpg-quick {position:absolute;top:0;right:1px;z-index:2;width:14px;height:14px;border:0;background:#100d09dc;padding:0;color:var(--gold);opacity:0}
+.rpg-sheet .rpg-equipment [data-item-id]:is(:hover,:focus-within) .rpg-quick {opacity:1}
+.rpg-sheet .rpg-equipment [data-item-id]:has(.rpg-ammo) .rpg-quick {left:1px;right:auto}
+.rpg-sheet .rpg-bags button img {width:16px;height:16px;vertical-align:middle;object-fit:cover;border-radius:3px;margin-right:4px}
+.rpg-sheet .rpg-body .rpg-item-preview {
+  position:fixed;inset:auto;margin:0;pointer-events:none;width:max-content;max-width:min(350px,90vw);max-height:60vh;
+  overflow:hidden;overflow-wrap:anywhere;white-space:pre-line;padding:12px 14px;border-radius:6px;
+  border:1px solid #907343;background:linear-gradient(145deg,#241d15,#100e0c 65%);color:var(--paper);
+  font:13px/1.6 var(--display);box-shadow:0 7px 22px #000a
+}
+.rpg-sheet .rpg-item-preview strong {display:block;font-size:15px;color:#f3d18f;margin-bottom:6px;padding-bottom:5px;border-bottom:var(--line)}

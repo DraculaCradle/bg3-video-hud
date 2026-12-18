@@ -1,4 +1,4 @@
-import { fits, gearItem, isBag, isContainer, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
+import { candidates, fits, gearItem, isBag, isContainer, isPossession, MODULE_ID, visibleItems, wornPositions } from "./character.mjs";
 
 function validateBag(actor, item, bag) {
   if (!isBag(bag) || bag.isOwner === false) {
@@ -42,13 +42,27 @@ async function reorder(actor, items, item, bag, targetId) {
     updates.map(u => ({ _id:u.target.id, sort:u.update.sort })));
 }
 
+// Use the same inferred positions and atomic item update as manual drops.
+export function quickSlot(actor, items, item) {
+  if (!["weapon","equipment"].includes(item.type) || !("equipped" in item.system)) return;
+  const choices = candidates(gearItem(item));
+  if (!choices.length) return "slotless";
+  const positions = Object.values(wornPositions(actor,items).slots).flat();
+  return choices.find(key => positions.some(p => p.key === key && !p.item)) ?? choices[0];
+}
+
 // Positions are presentation metadata. Never write the inferred positions of
 // unrelated equipment, including assignments the current user cannot see.
-export async function moveItem(actor, id, { slot, bag, sortTarget }) {
+export async function moveItem(actor, id, { slot, bag, sortTarget, extract = false }) {
   if (!actor.isOwner || actor.limited || actor.pack) throw new Error("没有编辑权限。");
   const items = visibleItems(actor);
   const item = items.get(id);
   if (!item || !isPossession(item) || item.isOwner === false) throw new Error("物品不可用。");
+  if (extract) {
+    if (!item.system.container) return;
+    // The nested bag's own contents, worn state and flags remain intact.
+    return actor.updateEmbeddedDocuments("Item", [{_id:id, "system.container":null}]);
+  }
   if (sortTarget !== undefined) return reorder(actor, items, item, bag, sortTarget);
   const changes = [], undo = [];
   const patch = {};

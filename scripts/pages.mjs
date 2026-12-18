@@ -71,13 +71,57 @@ export function canPrepare(item) {
     && item.system.prepared !== 2 && !item.hasRecharge && !item.flags?.dnd5e?.cachedFor;
 }
 
+// dnd5e 6.x marks both pact and standard casting methods as preparable.
+// Resolve each spell's own class before consulting the actor-wide fallback.
+function preparationApplies(actor, item) {
+  const s = item.system;
+  if (!s.canPrepare || !s.level || item.hasRecharge || item.flags?.dnd5e?.cachedFor) return false;
+  const classes = actor.spellcastingClasses ?? actor.classes ?? {};
+  const source = s.classIdentifier || s.sourceItem?.match?.(/^class:(.+)$/)?.[1]
+    || s.advancementRootItem?.system?.classIdentifier || s.advancementRootItem?.system?.identifier;
+  const ids = Object.keys(classes);
+  const key = source || (ids.length===1 ? ids[0] : "");
+  const cls = classes[key];
+  const casting = cls?.spellcasting ?? cls?.system?.spellcasting;
+  if (typeof casting?.prepares === "boolean") return casting.prepares;
+  if (s.method==="pact" || s.preparation?.mode==="pact") return false;
+  const known = /^(bard|sorcerer|warlock|ranger|fighter|rogue)$/i;
+  if (key) return !known.test(cls?.system?.identifier || key);
+  return !ids.length || ids.every(id=>!known.test(id));
+}
+
+function activationTypes(item) {
+  const types = Array.from(item.system.activities ?? []).filter(a=>!a.isHidden)
+    .map(a=>a.activation?.type || item.system.activation?.type || "none");
+  if (item.system.activation?.type) types.push(item.system.activation.type);
+  if (!types.length) types.push("none");
+  return [...new Set(types)];
+}
+
+export function filterRows(content, action, preparation) {
+  const match = row => action==="all" || row.types.includes(action);
+  if (content.featureGroups && action!=="all") {
+    content.featureGroups = content.featureGroups.map(g=>({...g, rows:g.rows.filter(match)})).filter(g=>g.rows.length);
+  }
+  if (!content.spellGroups) return;
+  const rows = content.spellGroups.flatMap(g=>g.spells);
+  content.showPreparation = rows.some(row=>row.requiresPreparation && row.canPrepare);
+  content.showRitual = rows.some(row=>row.ritual);
+  if (preparation==="ritual" ? !content.showRitual : !content.showPreparation) preparation="all";
+  content.preparation = preparation;
+  if (action==="all" && preparation==="all") return;
+  const matchesSpell = row => match(row) && (preparation==="ritual" ? row.ritual
+    : preparation==="all" || !row.requiresPreparation || row.prepared===(preparation==="prepared"));
+  content.spellGroups = content.spellGroups.map(g=>({...g, spells:g.spells.filter(matchesSpell)})).filter(g=>g.spells.length);
+}
+
 function spellbook(actor, items, config, das) {
   const {attributes:a={}, spells={}, abilities:stats={}} = actor.system ?? {};
   const casters = [];
   for (const cls of Object.values(actor.spellcastingClasses ?? {})) {
     const sc = cls.spellcasting;
     if (sc?.ability) casters.push({
-      label:cls.name, ability:abilities[sc.ability] ?? sc.ability,
+      ability:abilities[sc.ability] ?? sc.ability,
       dc:sc.save ?? stats[sc.ability]?.dc ?? "—", attack:signed(sc.attack ?? stats[sc.ability]?.attack?.value)
     });
   }
@@ -137,10 +181,12 @@ function spellbook(actor, items, config, das) {
     const editor = usageEditor(actor,items,{id:item.id});
     group.spells.push({
       ...tools,editor,level,id:item.id, name:item.name, prep, roll, concentration,
+      types:activationTypes(item), requiresPreparation:preparationApplies(actor,item),
+      ritual:!!(s.properties?.has?.("ritual") || s.properties?.includes?.("ritual") || s.components?.ritual),
       time:labels.activation || activations[s.activation?.type] || "—", range:labels.range || "—",target:target || "—",
       canPrepare:canPrepare(item), prepared:!!s.prepared,
       directUse:tools.owner && item.canUse !== false && typeof item.use === "function",
-      info:join([pact && level+" 环",concentration && "专注",Array.isArray(labels.classes) ? labels.classes.join("/") : labels.classes,
+      info:join([pact && level+" 环",concentration && "专注",
         labels.components?.vsm,labels.duration,s.properties?.has?.("ritual") && "仪式",!editor && uses(s)])
     });
   }
@@ -195,6 +241,7 @@ function features(actor,items, isGM,das) {
   }
   const rows = entries.map(({group,item}) => ({
     ...controls(actor,item,das), group, id:item.id, name:item.name,
+    types:item.type==="feat" ? activationTypes(item) : [],
     editor:item.type==="feat" ? usageEditor(actor,items,{id:item.id}) : undefined,
     order:item.type==="subclass" ? 1 : 0,
     info:item.type==="class" ? "职业 Lv." + item.system.levels : item.type==="subclass" ? "子职业 · " + (actor.classes?.[item.system.classIdentifier]?.name ?? item.system.classIdentifier ?? "") : uses(item.system),

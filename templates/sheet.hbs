@@ -84,6 +84,19 @@
     </button>
   {{/if}}
 {{/inline}}
+{{#*inline "quickMenu"}}
+  <button type="button" class="rpg-quick" data-action="rpgItem" data-operation="more" data-id="{{id}}" {{#if badgeInfo}}data-das="true"{{/if}} title="更多 · {{name}}" aria-label="更多 · {{name}}">⋮</button>
+{{/inline}}
+{{#*inline "filterBar"}}
+  <div class="rpg-filter-bar">
+    {{#if preparationChoices}}<div class="rpg-filters" role="group" aria-label="准备与仪式">
+      {{#each preparationChoices}}<button type="button" data-action="rpgFilter" data-group="{{group}}" data-filter="{{id}}" aria-pressed="{{active}}">{{label}}</button>{{/each}}
+    </div>{{/if}}
+    <div class="rpg-filters" role="group" aria-label="动作类型">
+      {{#each actionChoices}}<button type="button" data-action="rpgFilter" data-group="{{group}}" data-filter="{{id}}" aria-pressed="{{active}}">{{label}}</button>{{/each}}
+    </div>
+  </div>
+{{/inline}}
 {{#*inline "rpgSlot"}}
   <div class="{{#if key}}rpg-slot{{else}}rpg-reserve{{/if}}" {{#if key}}data-slot="{{key}}"{{/if}}
     {{#if item}}data-item-id="{{item.id}}" data-rarity="{{item.rarity}}" title="{{label}} · {{item.name}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}}{{/if}}>
@@ -91,7 +104,7 @@
     {{#if item}}
       {{#if item.ammo}}{{> ammoBadge item.ammo}}{{/if}}{{> chargeBadge item}}
       {{#if item.img}}<img draggable="false" src="{{item.img}}" alt="">{{/if}}
-      {{> attuneButton item}}<b>{{item.name}}</b>
+      {{> quickMenu item}}{{> attuneButton item}}<b>{{item.name}}</b>
     {{/if}}
   </div>
 {{/inline}}
@@ -164,10 +177,15 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><path fill="currentColor" d="m12 9 3 3-3 3-3-3Z"/></svg>
         专注 {{concentration}}
       </button>
-      <button type="button" class="rpg-rest" data-action="rpgRoll" data-roll="death" title="死亡豁免" aria-label="死亡豁免" {{#unless canAct}}disabled{{/unless}}>
+      <details class="rpg-death-panel" {{#if deathOpen}}open{{/if}}>
+        <summary class="rpg-rest" title="展开或收起死亡豁免" aria-label="死亡豁免">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C1 2-2 15 7 18v3h3v-3h1v3h2v-3h1v3h3v-3C26 15 23 2 12 2ZM8 9a2.5 2.5 0 1 0 .01 0Zm8 0a2.5 2.5 0 1 0 .01 0ZM12 13l-1.5 3h3Z"/></svg>
-      </button>
-      <span class="rpg-death"><span>成功 {{death.success}}</span>　<span>失败 {{death.failure}}</span></span>
+        </summary>
+        <div class="rpg-death">
+          <span>成功 {{death.success}}</span><span>失败 {{death.failure}}</span>
+          <button type="button" data-action="rpgRoll" data-roll="death" {{#unless canAct}}disabled{{/unless}}>掷死亡豁免</button>
+        </div>
+      </details>
       {{#if canRest}}
         <button type="button" class="rpg-rest" data-action="rpgRest" data-rest="short" title="短休" aria-label="短休">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 2h1.5v6H6V2h1.6v6H9V2h1.5v7q0 2-2.4 2.8V22H5.3V11.8Q3 11 3 9ZM20 2v20h-3V14h-3C14 7 16 2 20 2Z"/></svg>
@@ -261,7 +279,7 @@
         <b>无槽位 / 悬浮装备</b> <small>（艾恩石 · 奇物 · 纹身）</small>
         <div>
           {{#each floating}}
-          <span data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}}">{{> chargeBadge}}{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}{{> attuneButton}}<b>{{name}}</b></span>
+          <span data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}}">{{> chargeBadge}}{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}{{> quickMenu}}{{> attuneButton}}<b>{{name}}</b></span>
           {{/each}}
           {{#each emptyFloating}}<span>空位</span>{{/each}}<span class="rpg-add" title="拖动无槽位装备到这里追加">＋</span>
         </div>
@@ -308,7 +326,7 @@
       {{#if active.inventory}}
       <section data-rpg-panel="inventory">
         <div class="rpg-bags">
-          {{#each bags}}<button type="button" data-action="rpgBag" data-bag="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{name}}">{{name}}</button>{{/each}}
+          {{#each bags}}<button type="button" data-action="rpgBag" data-bag="{{id}}" {{#if real}}data-container-id="{{id}}" {{#if @root.canMove}}data-rpg-movable{{/if}}{{/if}} aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{name}}">{{#if img}}<img draggable="false" src="{{img}}" alt="">{{/if}}{{name}}</button>{{/each}}
         </div>
         {{#if container}}
           <div class="rpg-container-info" data-container-id="{{container.id}}" {{#if canMove}}data-rpg-movable{{/if}} title="{{container.name}}">
@@ -322,14 +340,11 @@
           {{#if this}}
             <div data-match="{{name}}" data-item-id="{{id}}" data-rarity="{{rarity}}" draggable="false" {{#if @root.canMove}}data-rpg-movable{{/if}} title="{{name}} × {{quantity}} · {{bag}}">
               {{#if badge}}<small>{{badge}}</small>{{/if}}{{#if ammo}}{{> ammoBadge ammo}}{{else}}<span>×{{quantity}}</span>{{/if}}
-              <button type="button" class="rpg-cell-icon" data-action="rpgItem" data-id="{{id}}"
-                {{#if usable}} {{#if @root.canAct}}data-operation="use" title="使用 {{name}}"{{else}}data-operation="open" title="查看 {{name}}"{{/if}}
-                {{else}}data-operation="open" title="查看 {{name}}"{{/if}}>
+              <button type="button" class="rpg-cell-icon" data-action="rpgItem" data-id="{{id}}" data-operation="inspect" aria-label="双击查看 {{name}}">
                 {{#if img}}<img draggable="false" src="{{img}}" alt="" loading="lazy">{{else}}◇{{/if}}
               </button>
-              {{> itemName}}
-              {{> chargeBadge}}{{> attuneButton}}
-              <button type="button" class="rpg-quick" data-action="rpgItem" data-operation="more" data-id="{{id}}" {{#if badgeInfo}}data-das="true"{{/if}} title="更多 · {{name}}">{{#if favorite}}{{> bookmark}}{{else}}⋮{{/if}}</button>
+              <button type="button" class="rpg-item-name" data-action="rpgItem" data-operation="inspect" data-id="{{id}}">{{name}}</button>
+              {{> chargeBadge}}{{> attuneButton}}{{> quickMenu}}
             </div>
           {{else}}<div></div>{{/if}}
           {{/each}}
@@ -352,6 +367,7 @@
       {{/if}}
       {{#if active.features}}
       <section data-rpg-panel="features">
+        {{> filterBar}}
         {{#each featureGroups}}
         <div data-search-group>
           <div class="rpg-heading">{{label}} <small>{{rows.length}} 项</small></div>
@@ -365,14 +381,15 @@
           </div>
           {{/each}}
         </div>
-        {{else}}<small>该角色尚无特性或专长</small>{{/each}}
+        {{else}}<small>没有匹配的特性或专长</small>{{/each}}
       </section>
       {{/if}}
       {{#if active.spells}}
       <section data-rpg-panel="spells">
+        {{> filterBar}}
         <div class="rpg-casting">
           {{#each casters}}
-          <div class="rpg-heading"><span>{{label}}　施法属性 {{ability}}</span><span>法术豁免 DC {{dc}}</span><span>法术攻击 {{attack}}</span></div>
+          <div class="rpg-heading"><span>施法属性 {{ability}}</span><span>法术豁免 DC {{dc}}</span><span>法术攻击 {{attack}}</span></div>
           {{/each}}
           {{#each otherSlots}}{{> spellSlots}}{{/each}}
         </div>
@@ -403,7 +420,7 @@
           </div>
           {{else}}<small>此栏暂无法术</small>{{/each}}
         </div>
-        {{else}}<small>该角色尚未学习法术</small>{{/each}}
+        {{else}}<small>没有匹配的法术</small>{{/each}}
       </section>
       {{/if}}
       {{#if active.effects}}

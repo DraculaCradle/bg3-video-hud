@@ -16,9 +16,76 @@ body.pw-party-active #players {
 .pw-party-hud *, .pw-party-hud *::before { box-sizing: border-box; }
 .pw-party-hud[hidden], .pw-party-hud[data-compact="true"] .pw-party-list { display: none; }
 
+.pw-party-footer { display: flex; align-items: center; flex: 0 0 28px; }
+.pw-party-hud button.pw-player-settings {
+  flex: 0 0 28px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  color: var(--pw-accent);
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pw-party-hud button.pw-player-settings:hover { background: var(--pw-hover); border-color: var(--pw-line-strong); }
+.pw-party-hud .pw-player-picker {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(244px, 100vw - 16px);
+  max-height: min(380px, 100vh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 5px;
+  border-radius: 7px;
+  border: 1px solid var(--pw-line-strong);
+  background: var(--pw-surface-raised);
+  box-shadow: 0 6px 24px #0009;
+  color: var(--pw-text);
+  font: 13px/1.35 var(--pw-sans);
+}
+.pw-party-hud .pw-player-picker > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px 9px;
+  color: var(--pw-accent);
+  font-family: var(--pw-display);
+  overflow-wrap: anywhere;
+}
+.pw-party-hud .pw-player-picker button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 48px;
+  gap: 8px;
+  padding: 7px 9px;
+  margin: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-top: 1px solid var(--pw-line);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.pw-party-hud .pw-player-picker button:hover { background: var(--pw-selected); }
+.pw-party-hud .pw-player-picker button > span { display: grid; min-width: 0; gap: 2px; }
+.pw-party-hud .pw-player-picker button > span > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-party-hud .pw-player-picker small { color: var(--pw-muted); font-size: 11px; flex: none; }
+.pw-party-hud .pw-player-picker .pw-player-connected { color: #8db79a; }
+
 .pw-party-hud button.pw-party-drag {
   display: flex;
-  flex: 0 0 28px;
+  flex: 1;
+  height: 28px;
   justify-content: flex-start;
   align-items: center;
   gap: 6px;

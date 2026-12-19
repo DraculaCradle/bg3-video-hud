@@ -1,3 +1,4 @@
+import { bindPlayerMenu, partyPlayers, playerButton } from './party-players.js';
 import { bindPartyPreview } from './status-preview.js';
 import { LEGACY_ID, MODULE_ID, baseActorId, canUseActor, nativeItemVisible, portraitColor, slotPools, useCount, values } from './model.js';
 import { portraitConditions } from './conditions.js';
@@ -83,10 +84,9 @@ export function partyActors(game, canvas, selectedToken) {
       ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);
     const displayActor = token?.actor ?? actor;
-    const assigned = users.filter(entry => baseActorId(entry.character) === key);
-    const players = assigned.length ? assigned : users.filter(entry =>
-      !entry.isGM && displayActor.testUserPermission?.(entry, 'OWNER'));
+    const players = partyPlayers(users, displayActor, key);
     return {
+      id: key,
       actor: displayActor,
       token: token && canUseActor(token.actor, user) ? token : null,
       offline: players.length > 0 && players.every(entry => !entry.active)
@@ -195,6 +195,7 @@ function unit(member, selected, selectedToken, api, game, canvas, ledger) {
   const { actor, token, offline } = member;
   const dom = el(token ? 'button' : 'div', 'pw-party-unit');
   dom.dataset.actor = actor.id;
+  bindPlayerMenu(dom, game, member);
   if (offline) dom.classList.add('pw-party-offline');
   if (token) {
     dom.type = 'button';
@@ -254,9 +255,10 @@ function unit(member, selected, selectedToken, api, game, canvas, ledger) {
     partyHealth(hp, wounded), resourceRow(actor), flags.children.length && flags));
 }
 
-function unassignedUnit(user) {
+function unassignedUnit(user, game) {
   const dom = el('div', 'pw-party-unit pw-party-user');
   dom.dataset.user = user.id;
+  bindPlayerMenu(dom, game, { userId: user.id });
   const name = el('strong', '', user.name);
   name.title = user.name;
   const status = el('span', 'pw-party-presence pw-party-online');
@@ -289,24 +291,14 @@ export class PartyHud {
     this.list.tabIndex = 0;
     this.list.setAttribute('role', 'group');
     this.list.setAttribute('aria-label', '队员');
-    this.node.append(this.list, this.handle);
+    this.footer = append(el('div', 'pw-party-footer'), this.handle);
+    this.settings = playerButton(this.node, game);
+    this.node.append(this.list, this.footer);
     this.bindDrag();
   }
 
   bindDrag() {
-    this.handle.oncontextmenu = event => {
-      const user = document.querySelector('#players .player[data-user-id="' + CSS.escape(this.game.user.id) + '"]');
-      if (!user) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const rect = this.handle.getBoundingClientRect();
-      // Foundry positions the original user menu at the pointer, even if its native row is hidden.
-      user.dispatchEvent(new MouseEvent('contextmenu', {
-        bubbles: true, cancelable: true, button: 2,
-        clientX: event.clientX || Math.max(1, rect.left + 8),
-        clientY: event.clientY || Math.max(1, rect.bottom)
-      }));
-    };
+    bindPlayerMenu(this.handle, this.game);
     this.handle.onpointerdown = event => {
       if (event.button !== 0) return;
       const rect = this.node.getBoundingClientRect();
@@ -366,6 +358,12 @@ export class PartyHud {
     const rosterSize = members.length + unassigned.length;
     if (!rosterSize) return this.hide();
     if (!this.visible) document.body.append(this.node);
+    if (this.game.user.isGM) {
+      if (!this.settings.isConnected) this.footer.append(this.settings);
+    } else {
+      this.settings.remove();
+      this.node.querySelector('.pw-player-picker')?.remove();
+    }
     const gmOnline = users.some(user => user.isGM && user.active);
     this.presence.classList.toggle('pw-party-online', gmOnline);
     this.handle.classList.toggle('pw-party-gm-offline', !gmOnline);
@@ -373,7 +371,7 @@ export class PartyHud {
     const focused = this.list.contains(document.activeElement) ? document.activeElement.dataset.actor : null;
     const scroll = this.list.scrollTop;
     this.list.replaceChildren(...members.map(member => unit(member, selected, selectedToken, api, this.game, canvas, ledger)),
-      ...unassigned.map(unassignedUnit));
+      ...unassigned.map(user => unassignedUnit(user, this.game)));
     if (scroll) this.list.scrollTop = scroll;
     if (focused) [...this.list.children].find(node => node.dataset.actor === focused)?.focus({ preventScroll: true });
   }
@@ -391,6 +389,7 @@ export class PartyHud {
   }
 
   hide() {
+    this.node.querySelector('.pw-player-picker')?.remove();
     this.node.remove();
     document.body.classList.remove('pw-party-active');
   }

@@ -81,6 +81,72 @@ try {
       const style = getComputedStyle(document.querySelector(selector));
       return [style.backgroundColor, style.backgroundImage, style.color, style.borderColor, style.fontFamily];
     }));
+    await page.goto(url + '&solo-gm=1&roster=1');
+    await loaded();
+    await page.evaluate(() => {
+      const ally = game.users.find(u => u.id === 'fixture-ally');
+      Object.assign(ally, { name: '夜航', character: fixture.ally });
+      game.users.push(
+        { id: 'mage-user', name: '晨曦', active: false, character: fixture.mage },
+        { id: 'guest', name: '新加入的玩家', active: true },
+        { id: 'away', name: '山风', active: false, character: { id: 'elsewhere', name: '远方的旅人' } }
+      );
+      foundry.applications.sheets = { UserConfig: class {
+        constructor({ document }) { this.user = document; }
+        render({ force }) { fixture.calls.push({ name: 'UserConfig', user: this.user.id, force }); }
+      } };
+      const row = document.createElement('span');
+      row.className = 'player';
+      row.dataset.userId = ally.id;
+      document.querySelector('#players').append(row);
+      fixture.emit('updateUser', ally, { character: 'ally' });
+    });
+    const settings = page.getByRole('button', { name: '玩家设置', exact: true });
+    const playerList = page.locator('.pw-player-picker');
+    const partyMember = id => page.locator('.pw-party-unit[data-actor="' + id + '"]');
+    const memberSettings = id => playerList.locator('[data-player-id="' + id + '"]');
+    await settings.waitFor();
+    await partyMember('ally').locator('img').click({ button: 'right' });
+    assert.equal((await calls('players.context')).at(-1).user, 'fixture-ally');
+    await page.locator('.pw-party-drag').click({ button: 'right' });
+    assert.equal((await calls('players.context')).at(-1).user, 'fixture-user');
+    assert.deepEqual(await calls('UserConfig'), []);
+    await partyMember('mage').press('Shift+F10');
+    await page.locator('.pw-party-user[data-user="guest"]').click({ button: 'right' });
+    assert.deepEqual((await calls('UserConfig')).map(c => [c.user, c.force]), [['mage-user', true], ['guest', true]]);
+    assert.equal(await page.evaluate(() => canvas.tokens.controlled[0].actor.id), 'mage');
+    await settings.click();
+    await playerList.waitFor();
+    assert.equal(await playerList.locator('button').count(), 4);
+    assert(await playerList.locator('button').evaluateAll(rows => rows.every(row =>
+      row.clientHeight >= 46 && row.scrollHeight <= row.clientHeight)));
+    assert.match(await memberSettings('away').innerText(), /离线/);
+    assert.match(await memberSettings('guest').innerText(), /未分配角色/);
+    assert(await playerList.evaluate(node => {
+      const r = node.getBoundingClientRect();
+      return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && node.scrollWidth <= node.clientWidth;
+    }));
+    if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'party-settings.png'), animations: 'disabled' });
+    await memberSettings('away').click();
+    assert.equal((await calls('UserConfig')).at(-1).user, 'away');
+    await page.evaluate(() => game.users.push({ id: 'second', name: '另一位玩家', character: fixture.ally, active: false }));
+    await partyMember('ally').click({ button: 'right' });
+    assert.equal(await playerList.locator('button').count(), 2);
+    await page.keyboard.press('Escape');
+    await playerList.waitFor({ state: 'hidden' });
+    await partyMember('ally').click({ button: 'right' });
+    await memberSettings('second').click();
+    assert.equal((await calls('UserConfig')).at(-1).user, 'second');
+    await settings.click();
+    await page.evaluate(() => { game.user.isGM = false; });
+    await memberSettings('away').click();
+    assert.equal((await calls('UserConfig')).length, 4);
+    await page.evaluate(() => fixture.emit('updateUser', game.user, { role: 1 }));
+    await settings.waitFor({ state: 'detached' });
+    await partyMember('ally').click({ button: 'right' });
+    assert.equal((await calls('players.context')).length, 2);
+    assert.deepEqual(errors, []);
+    passed(viewport, 'GM 右键玩家菜单、离线及未分配玩家、共享角色选择、撤权与普通玩家隔离');
     await page.goto(url);
     await loaded();
     await page.addStyleTag({ content: `

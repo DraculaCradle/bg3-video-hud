@@ -1,3 +1,4 @@
+import { partyPlayers, openPlayerSettings } from '../scripts/party-players.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { partyActors, partyPlacement, partyResources } from '../scripts/party-hud.js';
@@ -93,4 +94,37 @@ test('party placement reduces to the handle in tight gaps and has no target when
   assert.equal(placed.compact, true);
   assert(placed.top + placed.height <= drawer.top);
   assert.equal(partyPlacement(bounds, [bounds], { x: 12, y: 54 }, 170), null);
+});
+
+test('player settings resolve assigned PCs, then shared owners, never a GM or observer', () => {
+  const gm = { id: 'gm', isGM: true, character: { id: 'pc' } };
+  const owner = { id: 'owner', active: true };
+  const assigned = { id: 'offline', active: false, character: { id: 'pc' } };
+  const observer = { id: 'observer' };
+  const users = [gm, owner, assigned, observer];
+  const actor = { id: 'synthetic', token: { actorId: 'pc' },
+    testUserPermission: (user, level) => user !== observer && level === 'OWNER' };
+  assert.deepEqual(partyPlayers(users, actor), [assigned]);
+  owner.character = { id: 'pc' };
+  assert.deepEqual(partyPlayers(users, actor), [owner, assigned]);
+  owner.character = assigned.character = null;
+  assert.deepEqual(partyPlayers(users, actor), [owner, assigned]);
+  assert.deepEqual(partyPlayers([gm, observer], actor), []);
+});
+
+test('player settings recheck the caller and target before invoking the native user sheet', async () => {
+  const rendered = [];
+  const gm = { id: 'gm', isGM: true };
+  const player = { id: 'pc', sheet: { render: options => rendered.push(options) } };
+  const game = { user: player, users: new Map([['gm', gm], ['pc', player]]) };
+  await openPlayerSettings(game, 'pc');
+  game.user = gm;
+  await openPlayerSettings(game, 'gm');
+  await openPlayerSettings(game, 'missing');
+  player.canUserModify = () => false;
+  await openPlayerSettings(game, 'pc');
+  assert.deepEqual(rendered, []);
+  player.canUserModify = (user, action) => user === gm && action === 'update';
+  await openPlayerSettings(game, 'pc');
+  assert.deepEqual(rendered, [{ force: true }]);
 });

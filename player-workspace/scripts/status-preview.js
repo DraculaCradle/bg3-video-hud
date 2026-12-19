@@ -1,3 +1,4 @@
+import { hasStatusTexture } from './token-status.js';
 import { portraitConditions } from './conditions.js';
 import { canUseActor, nativeItemVisible } from './model.js';
 import { visibleDescription } from './action-preview.js';
@@ -79,8 +80,21 @@ function iconEntry(token, icon) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-// Read Pixi's screen bounds without changing sprite eventMode or swallowing
-// native token gestures. Icons may extend beyond the token's own hit area.
+// Sprite.getBounds traverses children (including counters being replaced)
+// and calculates render vertices. Hit-test only the live sprite's own frame.
+function hitIcon(icon, x, y) {
+  if (!hasStatusTexture(icon) || !icon.anchor || !icon.containsPoint?.({ x, y })) return;
+  const { a, b, c, d, tx, ty } = icon.worldTransform;
+  const { width, height } = icon.texture.orig;
+  const cx = (0.5 - icon.anchor.x) * width;
+  const cy = (0.5 - icon.anchor.y) * height;
+  const centerX = tx + a * cx + c * cy;
+  const centerY = ty + b * cx + d * cy;
+  const halfW = (Math.abs(a) * width + Math.abs(c) * height) / 2;
+  const halfH = (Math.abs(b) * width + Math.abs(d) * height) / 2;
+  return { left: centerX - halfW, right: centerX + halfW, top: centerY - halfH };
+}
+
 function atPointer(event, canvas, view) {
   const rect = view.getBoundingClientRect();
   const scaleX = rect.width / (canvas.app.screen?.width || rect.width);
@@ -88,11 +102,11 @@ function atPointer(event, canvas, view) {
   const x = (event.clientX - rect.left) / scaleX, y = (event.clientY - rect.top) / scaleY;
   for (const token of canvas.tokens?.placeables ?? []) {
     const effects = token.effects;
-    if (!effects?.children?.length || !effects.worldVisible || !effects.renderable || !effects.worldAlpha) continue;
+    if (token.destroyed || effects?.destroyed || !effects?.children?.length || !effects.worldVisible || !effects.renderable || !effects.worldAlpha) continue;
     for (const icon of effects.children) {
-      if (!icon.texture || icon === effects.overlay || !icon.visible || !icon.renderable || icon.destroyed || !icon.worldAlpha) continue;
-      const box = icon.getBounds(true);
-      if (!box.contains(x,y)) continue;
+      if (icon === effects.overlay || !icon.visible || !icon.renderable || !icon.worldAlpha) continue;
+      const box = hitIcon(icon, x, y);
+      if (!box) continue;
       if (!readable(token.actor,token,game.user)) continue;
       if (anchor === icon) return;
       const entry = iconEntry(token,icon);
@@ -117,7 +131,7 @@ export function bindCanvasPreviews() {
     }
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      if (canvas.ready && view.isConnected && document.body.classList.contains('pw-workspace-theme')) atPointer(event,canvas,view);
+      if (canvas.ready && !canvas.loading && view.isConnected && document.body.classList.contains('pw-workspace-theme')) atPointer(event,canvas,view);
     });
   }, {passive:true});
   document.addEventListener('pointerdown',cancel,true);

@@ -245,7 +245,14 @@ async function run(action, subject = actor, subjectToken = token) {
   if (pending) return warn(pending);
   state.busy = true;
   try { return await action(subject, subjectToken); }
-  catch (error) { warn(error); }
+  catch (error) {
+    // A native use may already have spent its resource before a canvas
+    // extension fails. Preserve the stack and never replay the action.
+    if (error?.message?.includes('uvsFloat32')) {
+      console.error(MODULE_ID, 'Action failed during texture update', error);
+      warn('画布纹理更新失败，动作可能已结算。请先核对聊天记录和剩余次数。');
+    } else warn(error);
+  }
   finally { state.busy = false; refresh(); }
 }
 

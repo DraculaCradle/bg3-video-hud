@@ -25,7 +25,7 @@ export class TokenHover {
     const { user } = this.game;
     const canvas = globalThis.canvas;
     const actor = token.actor;
-    if (!canvas?.ready || canvas.tokens?.get(token.id) !== token || token.visible === false || token.isPreview
+    if (token.destroyed || !canvas?.ready || canvas.tokens?.get(token.id) !== token || token.visible === false || token.isPreview
       || (token.document?.hidden && !user.isGM) || !actor
       || !(user.isGM || actor.testUserPermission?.(user, 'OBSERVER') || canUseActor(actor, user))) return this.hide();
     const { hp, ac } = actor.system?.attributes ?? {};
@@ -42,11 +42,12 @@ export class TokenHover {
   position(canvas = globalThis.canvas) {
     const token = this.token;
     if (!token) return;
-    const bounds = token.bounds;
-    if (!bounds || token.visible === false || !canvas?.ready || typeof canvas.clientCoordinatesFromCanvas !== 'function') {
-      this.node.remove();
-      return;
-    }
+    if (token.destroyed || token.visible === false || !canvas?.ready || canvas.loading
+      || typeof canvas.clientCoordinatesFromCanvas !== 'function') return this.hide();
+    // Use the token footprint, independent of transient effect sprites.
+    const bounds = [token.x, token.y, token.w, token.h].every(Number.isFinite)
+      ? { x: token.x, y: token.y, width: token.w, height: token.h } : token.bounds;
+    if (!bounds) return this.hide();
     const a = canvas.clientCoordinatesFromCanvas({ x: bounds.x, y: bounds.y });
     const b = canvas.clientCoordinatesFromCanvas({ x: bounds.x + bounds.width, y: bounds.y + bounds.height });
     if (![a.x, a.y, b.x, b.y].every(Number.isFinite)

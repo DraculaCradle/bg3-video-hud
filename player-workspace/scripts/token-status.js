@@ -26,6 +26,15 @@ export function statusArc(width, height, count, grid, das) {
   });
 }
 
+// During effect replacement the sprite can still be attached after Pixi
+// has released its texture. Even its width setter reads texture.orig.
+export function hasStatusTexture(icon) {
+  if (!icon || icon.destroyed) return false;
+  const texture = icon.texture;
+  return Boolean(texture?.valid && !texture.destroyed && texture.baseTexture?.valid
+    && !texture.baseTexture.destroyed && texture.orig?.width > 0 && texture.orig.height > 0);
+}
+
 // Reuse Foundry's existing sprites, including their events, tint and counters.
 // Never add extra siblings to effects.children, which Foundry enumerates as icons.
 export class TokenStatus {
@@ -57,12 +66,13 @@ export class TokenStatus {
     const view = this.#views.get(token);
     const bg = effects.bg ?? effects.children[0];
     const reserveCorner = Boolean(token.detectionFilter && this.game.modules?.get(DAS_ID)?.active);
+    const icons = effects.children.filter(child => child instanceof Sprite && child !== effects.overlay
+      && child.visible && child.renderable && hasStatusTexture(child));
     if (flags && !flags.refreshEffects && !flags.refreshSize && !flags.refreshShape && !flags.refreshVisibility
-      && view?.effects === effects && view.length === effects.children.length
+      && view?.effects === effects && view.entries.size === icons.length
+      && icons.every(icon => view.entries.get(icon)?.mask === icon.mask)
       && view.reserveCorner === reserveCorner && view.bg === bg) return;
 
-    const icons = effects.children.filter(child => child instanceof Sprite && child !== effects.overlay
-      && !child.destroyed && child.visible && child.renderable && child.texture?.valid);
     if (!icons.length || !(bg instanceof Graphics) || bg.destroyed || bg.mask
       || icons.some(icon => icon.mask && icon.mask !== view?.entries.get(icon)?.mask)) {
       return this.remove(token);
@@ -79,7 +89,7 @@ export class TokenStatus {
         entries.delete(icon);
       }
     }
-    this.#views.set(token, { effects, reserveCorner, bg, length: effects.children.length, entries });
+    this.#views.set(token, { effects, reserveCorner, bg, entries });
     bg.clear();
     icons.forEach((icon, i) => {
       let entry = entries.get(icon);
@@ -125,8 +135,10 @@ function restore(icon, entry) {
   if (!icon.destroyed && icon.mask === entry.mask) {
     icon.mask = null;
     icon.position.set(entry.x, entry.y);
-    icon.width = entry.width;
-    icon.height = entry.height;
+    if (hasStatusTexture(icon)) {
+      icon.width = entry.width;
+      icon.height = entry.height;
+    }
   }
   if (!entry.mask.destroyed) entry.mask.destroy();
 }

@@ -82,6 +82,56 @@ export async function testStatus(browser, origin, artifactDir) {
   });
   await page.locator('#arc').screenshot({ path:resolve(artifactDir,'token-status.png') });
   const tooltip = page.locator('.pw-status-preview');
+  // The effects container can outlive the texture during an item use. Pixi
+  // 7 clears the UVs and orig on destroy, even when the sprite is still live.
+  await page.evaluate(() => {
+    const { token, sprites } = samples[0];
+    const item = fixture.mage.items.get('rapier');
+    const use = item.use;
+    window.used = 0;
+    // Some token implementations derive bounds from the composite display
+    // list. A redraw while hovered must not traverse those effect children.
+    token.w = token.h = 180;
+    Object.defineProperty(token, 'bounds', { get() { return token.effects.getBounds(); } });
+    item.use = async () => {
+      fixture.emit('hoverToken', token, true);
+      window.used++;
+      const icon = sprites[0];
+      window.previousArt = icon.texture;
+      icon.texture = PIXI.Texture.from(document.createElement('canvas'));
+      icon.texture.destroy(false);
+      fixture.emit('updateActiveEffect', fixture.mage.temporaryEffects[0]);
+      item.use = use;
+    };
+  });
+  await page.locator('[data-focus="tile:rapier"]').click({ timeout: 3000 });
+  await page.mouse.move(125, 56);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate(() => window.used), 1);
+  assert.deepEqual(await page.evaluate(() => fixture.warnings), []);
+  assert(await page.locator('.pw-dock').isVisible());
+  assert(await page.locator('.pw-token-hover').isVisible());
+  assert.deepEqual(errors, []);
+  assert.equal(await tooltip.count(), 0);
+  await page.evaluate(() => {
+    const { token, sprites } = samples[0];
+    fixture.emit('hoverToken', token, false);
+    fixture.emit('refreshToken', token, { refreshPosition: true });
+    if (sprites[0].mask) throw Error('Retired texture still has a status mask');
+    sprites[0].texture = window.previousArt;
+    fixture.emit('refreshToken', token, { refreshEffects: true });
+    // A child counter can be between destruction and removal, too.
+    const counter = sprites[0].addChild(new PIXI.Sprite(PIXI.Texture.from(document.createElement('canvas'))));
+    counter.texture.destroy(false);
+    window.retiredCounter = counter;
+  });
+  await page.mouse.move(126, 56);
+  await tooltip.waitFor({ timeout: 2500 });
+  await page.evaluate(() => window.retiredCounter.destroy());
+  assert.deepEqual(errors, []);
+  assert.deepEqual(await page.evaluate(() => fixture.warnings), []);
+  await page.mouse.move(125, 147);
+  await tooltip.waitFor({ state: 'detached', timeout: 2500 });
   await page.mouse.move(125,56);
   await tooltip.waitFor({timeout:2500});
   assert.match(await tooltip.innerText(), /抵挡伤害/);
@@ -104,6 +154,26 @@ export async function testStatus(browser, origin, artifactDir) {
   assert.doesNotMatch(await tooltip.innerText(), /只有 GM 可见/);
   await page.evaluate(()=>{ canvas.tokens.placeables.pop(); fixture.emit('canvasPan',canvas); });
   await tooltip.waitFor({state:'detached',timeout:2500});
+  // A native/third-party use can still reject after it spent a charge.
+  // The HUD must report the uncertainty and must not replay the use.
+  await page.evaluate(() => {
+    window.nativeUses = 0;
+    fixture.mage.items.get('rapier').use = async () => {
+      window.nativeUses++;
+      const sprite = new PIXI.Sprite(PIXI.Texture.from(document.createElement('canvas')));
+      sprite.texture.destroy(false);
+      sprite.getBounds(true);
+    };
+  });
+  await Promise.all([
+    page.waitForEvent('console', { timeout: 6000, predicate: m =>
+      m.type() === 'error' && m.text().includes('uvsFloat32') }),
+    page.locator('[data-focus="tile:rapier"]').click({ timeout: 3000 })
+  ]);
+  await page.waitForFunction(() => fixture.warnings.length > 0);
+  assert.match(await page.evaluate(() => fixture.warnings.at(-1)), /可能已结算/);
+  assert.equal(await page.evaluate(() => window.nativeUses), 1);
+  assert.deepEqual(errors, []);
   const checks = await page.evaluate(async () => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
     const { token, sprites } = samples[2];
@@ -151,5 +221,5 @@ export async function testStatus(browser, origin, artifactDir) {
   for (const [key, ok] of Object.entries(checks)) assert(ok, key);
   assert.deepEqual(errors, []);
   await page.close();
-  console.log('PASS PixiJS · 圆形状态、居中重排、覆盖图、外部遮罩、隐藏与清理');
+  console.log('PASS PixiJS · 动作后纹理销毁与替换、悬浮恢复、圆形状态、居中重排、覆盖图、外部遮罩、隐藏与清理');
 }

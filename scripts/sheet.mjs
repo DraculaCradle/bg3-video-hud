@@ -313,6 +313,23 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     input.focus();
   }
 
+  _toggleDisabled(disabled) {
+    super._toggleDisabled(disabled);
+    if (!disabled || this.isEditable || this.document.limited) return;
+    // DocumentSheetV2 also disables navigation buttons. These controls only
+    // change this window's view, never the Actor or its embedded documents.
+    const pages = this.element.querySelector(".rpg-pages");
+    if (!pages) return;
+    for (const control of pages.querySelectorAll(`
+      .rpg-nav > button[data-action=rpgPage],
+      .rpg-search > input:not([name]), .rpg-search > button[data-action=rpgClear],
+      .rpg-filters > button[data-action=rpgFilter],
+      .rpg-bags > button[data-action=rpgBag],
+      .rpg-heading > button[data-action=rpgStacks],
+      .rpg-entry button.rpg-icon[data-expand]:not([data-action])
+    `)) control.disabled = false;
+  }
+
   _onRender(context,options) {
     super._onRender(context,options);
     this.#hideDescription?.();

@@ -176,7 +176,17 @@ test("PC registration, layout, navigation and window isolation", async t => {
     }},applications:{
       ux:{TextEditor:{implementation:{enrichHTML:async html=>html}}},
       api: {HandlebarsApplicationMixin: Base => Base},
-      sheets:{ActorSheetV2:class { async close() { window.closedSheet=true; } _onFirstRender() {} _onRender() {} async _prepareContext() {return {};} }},
+      sheets:{ActorSheetV2:class {
+        async close() { window.closedSheet=true; }
+        _onFirstRender() {}
+        get isEditable() { return this.document.isOwner && !this.document.limited; }
+        // DocumentSheetV2 disables form controls on every read-only render.
+        _toggleDisabled(disabled) {
+          for (const field of this.element.querySelectorAll(".window-content :is(button,input,select,textarea)")) field.disabled=disabled;
+        }
+        _onRender() { if (!this.isEditable) this._toggleDisabled(true); }
+        async _prepareContext() {return {};}
+      }},
       apps:{DocumentSheetConfig:{registerSheet(type, id, Class) {
         window.sheet = new Class();
         sheet.element = document.querySelector("form");
@@ -309,6 +319,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   };
   await snapshot("inventory");
   assert.equal(await page.locator(".rpg-resources").count(),0);
+  await checkObserver(page,snapshot);
 
   await checkBookActivities(page);
 
@@ -1212,9 +1223,59 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await verifyGrid(14,true);
   packed.limited=true;
   const restricted=render(await other._prepareContext());
+  assert.ok(!restricted.includes("rpgPage"));
   assert.ok(!restricted.includes("晨曦战盔")&&!restricted.includes("rpgRoll"));
   assert.deepEqual(errors,[]);
 });
+
+async function checkObserver(page,snapshot) {
+  const before=await page.evaluate(async()=>{
+    sheet.document.isOwner=false;
+    await sheet.render();
+    return calls.length;
+  });
+  const enabledTabs=page.locator(".rpg-nav button:enabled");
+  assert.equal(await enabledTabs.count(),7);
+  const select=async selector=>{
+    await page.locator(selector).click({timeout:2000});
+    await page.waitForSelector(selector+'[aria-pressed=true]',{timeout:2000});
+  };
+  for (const id of ["actions","features","spells","background","effects","traits","inventory"]) {
+    const tab='[data-action=rpgPage][data-page="'+id+'"]';
+    if (id==="background") await page.locator(tab).press("Enter");
+    else await select(tab);
+    await page.waitForSelector('[data-rpg-panel="'+id+'"]',{timeout:2000});
+    assert.equal(await enabledTabs.count(),7);
+    assert.ok(await page.locator("[data-action=rpgLock]").isDisabled());
+    assert.equal(await page.locator("input:enabled:not(.rpg-search input),textarea:enabled,select:enabled,[data-rpg-movable]").count(),0);
+    assert.equal(await page.locator("button:enabled:is([data-action=rpgItem],[data-action=rpgRoll],[data-action=rpgEffect],[data-action=rpgRest],[data-action=rpgConfigure])").count(),0);
+    if (id==="actions") {
+      await select("[data-filter=reaction]");
+      await select("[data-filter=all]");
+      await page.locator(".rpg-search input").fill("不存在的动作");
+      assert.ok(await page.locator(".rpg-no-results").isVisible());
+      await page.locator("[data-action=rpgClear]").click({timeout:2000});
+      assert.equal(await page.locator(".rpg-search input").inputValue(),"");
+    }
+    if (id==="features") {
+      const expand=page.locator("button[data-expand]").first();
+      await expand.click({timeout:2000});
+      assert.equal(await expand.getAttribute("aria-expanded"),"true");
+    }
+    if (id==="spells") {
+      await page.evaluate(()=>sheet.render());
+      assert.equal(await page.locator(tab).getAttribute("aria-pressed"),"true");
+      await page.mouse.move(1,1);
+      await snapshot("observer");
+    }
+    if (id==="inventory") {
+      await select('[data-bag="背包"]');
+      await select("[data-bag=all]");
+    }
+  }
+  assert.equal(await page.evaluate(()=>calls.length),before);
+  await page.evaluate(async()=>{sheet.document.isOwner=true;await sheet.render();});
+}
 
 // Use a mock canvas and mock Item documents. A deleteDialog call alone must not remove anything.
 async function checkDiscard(page,snapshot) {

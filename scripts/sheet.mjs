@@ -1,4 +1,4 @@
-import { canAct, chooseAmmo, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, registerItemDetails, sceneToken, toggleFavorite, updateNumber, updateUses, usageEditor, useItem } from "./native.mjs";
+import { canAct, chooseAmmo, configure, controls, cycleProficiency, dasReport, editImage, effectDocuments, handleEffect, openItem, registerItemDetails, sceneToken, toggleFavorite, updateNumber, updateSpellSlots, updateUses, usageEditor, useItem } from "./native.mjs";
 import { abilities, attunementState, characterData, displayName, isPossession, MODULE_ID, usableActivities, visibleItems } from "./character.mjs";
 import { mergePlan, mergeStack, moveItem, quickSlot } from "./transfer.mjs";
 import { activations, canPrepare, editFields, enrich, filterRows, pageData } from "./pages.mjs";
@@ -218,6 +218,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     actions: {
       rpgConfigure: RPGCharacterSheet.#configure,
       rpgEffect: RPGCharacterSheet.#effect,
+      rpgSpellSlot(_event,button) {
+        return this.#changeSlots(button,Number(button.dataset.remaining));
+      },
       rpgClear: RPGCharacterSheet.#clear,
       rpgInspire() {
         const actor = this.document;
@@ -256,6 +259,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
   #cancelDrag;
   #hideDescription;
   #useView;
+  #slotPending = false;
 
   static async #lock() {
     if (!canAct(this.document) || this.#saving || this.#moving) return;
@@ -305,6 +309,32 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     return handleEffect(this.document,button.dataset);
   }
 
+  #rememberUseView() {
+    const root = this.element;
+    this.#useView = {
+      page:this.#page, top:root.querySelector("[data-rpg-panel]")?.scrollTop ?? 0,
+      resourceTop:root.querySelector(".rpg-resource-panel")?.scrollTop ?? 0,
+      expanded:new Set(Array.from(root.querySelectorAll('[data-expand][aria-expanded="true"]'),b=>b.dataset.expand))
+    };
+  }
+
+  async #changeSlots(control,value) {
+    const group = control.closest(".rpg-spellslot");
+    if (!group || this.#page!=="spells" || !this.isEditable || this.#saving || this.#slotPending) return false;
+    const {pool,current} = group.dataset;
+    this.#slotPending = true;
+    this.#rememberUseView();
+    try {
+      if (await updateSpellSlots(this.document,pool,Number(current),value)) return true;
+    } catch (error) {
+      ui.notifications.warn(error.message);
+    } finally {
+      this.#slotPending = false;
+    }
+    this.#useView = undefined;
+    return false;
+  }
+
   static #clear() {
     const input = this.element.querySelector(".rpg-search input");
     input.value = "";
@@ -342,7 +372,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     }
     const text = this.#queries.get(this.#page);
     if (text) searchPanel(this.element,text);
-    // An embedded document update redraws the whole sheet. Keep the DM's
+    // A resource or spell slot update redraws the whole sheet. Keep the user's
     // place without reusing old descriptions or resource values.
     const view = this.#useView;
     this.#useView = undefined;
@@ -385,7 +415,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const menu = root.querySelector(".rpg-resources[open]");
       if (menu && !menu.contains(event.target)) menu.open = false;
     },true);
-    const inlineInputs = "input[data-rpg-number],input[data-rpg-name],input[data-rpg-uses]";
+    const inlineInputs = "input[data-rpg-number],input[data-rpg-name],input[data-rpg-uses],input[data-rpg-slots]";
     root.addEventListener("focusin",event=>{
       if (event.target.matches("input[data-rpg-uses]")) event.target.select();
     });
@@ -415,16 +445,14 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       const reset = ()=>{input.value=input.defaultValue;};
       if (this.#saving || !input.checkValidity()) return reset();
       try {
-        if (input.hasAttribute("data-rpg-uses")) {
+        if (input.hasAttribute("data-rpg-slots")) {
+          if (input.valueAsNumber === Number(input.defaultValue)) return reset();
+          if (!await this.#changeSlots(input,input.valueAsNumber)) return reset();
+        } else if (input.hasAttribute("data-rpg-uses")) {
           const {rpgUses,useActivity:activityId,resource} = input.dataset;
           const ref = {id:rpgUses || undefined,activityId,resource};
           if (input.valueAsNumber === Number(input.defaultValue)) return reset();
-          const panel = root.querySelector("[data-rpg-panel]");
-          this.#useView = {
-            page:this.#page, top:panel?.scrollTop ?? 0,
-            resourceTop:root.querySelector(".rpg-resource-panel")?.scrollTop ?? 0,
-            expanded:new Set(Array.from(root.querySelectorAll('[data-expand][aria-expanded="true"]'),b=>b.dataset.expand))
-          };
+          this.#rememberUseView();
           if (!await updateUses(this.document,ref,input.valueAsNumber)) {
             this.#useView = undefined;
             return reset();

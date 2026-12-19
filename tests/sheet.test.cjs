@@ -239,7 +239,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
               const obj=parts.reduce((o,k)=>o[k]??={},actor);
               if (leaf.startsWith("-=")) delete obj[leaf.slice(2)];
               else obj[leaf]=value;
-              if (key.startsWith("system.resources.")) return sheet.render();
+              if (key.startsWith("system.resources.") || key.startsWith("system.spells.")) return sheet.render();
               if (leaf==="proficient") {
                 obj.save.prof.multiplier=value;
                 obj.save.value=obj.mod+value*actor.system.attributes.prof;
@@ -880,6 +880,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
       assert.equal(await page.locator("[data-pool=pact]").count(),1);
       assert.equal(await pact.locator("[data-pool=pact] i").count(),3);
       assert.equal(await pact.locator("[data-pool=pact] .filled").count(),2);
+      await checkSpellSlots(page,snapshot);
       await page.locator(".rpg-search input").fill("迷 步");
       assert.equal(await page.locator("[data-spell-group]:visible").count(),1);
       await click("[data-spell-group=pact] [data-id=step][data-operation=use] b");
@@ -1228,6 +1229,46 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.deepEqual(errors,[]);
 });
 
+async function checkSpellSlots(page,snapshot) {
+  const adjust=async(key,n,expected,keyboard=false)=>{
+    const button=page.locator("[data-pool="+key+"] button").nth(n-1);
+    if (keyboard) await button.press("Space");
+    else await button.click();
+    await page.waitForSelector('[data-pool='+key+'][data-current="'+expected+'"]');
+    assert.equal(await page.locator("[data-pool="+key+"] i.filled").count(),expected);
+    assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{["system.spells."+key+".value"]:expected});
+  };
+  await adjust("pact",2,1);
+  await page.mouse.move(1,1);
+  await snapshot("spell-slots");
+  await adjust("pact",1,0,true);
+  await adjust("pact",3,3);
+  await adjust("spell1",4,4);
+  await adjust("spell1",4,3);
+  await page.evaluate(async()=>{
+    sheet.document.system.spells.spell5={max:2,value:1};
+    sheet.document.system.spells.spell9={max:15,value:12};
+    await sheet.render();
+  });
+  assert.equal(await page.locator("[data-pool=pact] i.filled").count(),3);
+  await adjust("spell5",1,0);
+  assert.equal(await page.locator("[data-pool=pact] i.filled").count(),3);
+  const large=page.locator("[data-pool=spell9] input");
+  await large.fill("15");
+  await large.press("Enter");
+  await page.waitForSelector('[data-pool=spell9][data-current="15"]');
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{"system.spells.spell9.value":15});
+  await page.evaluate(async()=>{
+    delete sheet.document.system.spells.spell9;
+    delete sheet.document.system.spells.spell5;
+    await sheet.render();
+  });
+  await page.locator(".rpg-search input").fill("迷 步");
+  await adjust("pact",2,2);
+  assert.equal(await page.locator(".rpg-search input").inputValue(),"迷 步");
+  await page.locator("[data-action=rpgClear]").click();
+}
+
 async function checkObserver(page,snapshot) {
   const before=await page.evaluate(async()=>{
     sheet.document.isOwner=false;
@@ -1266,6 +1307,8 @@ async function checkObserver(page,snapshot) {
       await page.evaluate(()=>sheet.render());
       assert.equal(await page.locator(tab).getAttribute("aria-pressed"),"true");
       await page.mouse.move(1,1);
+      assert.ok(await page.locator(".rpg-spellslot button").count()>0);
+      assert.equal(await page.locator(".rpg-spellslot :enabled").count(),0);
       await snapshot("observer");
     }
     if (id==="inventory") {

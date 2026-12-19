@@ -17,6 +17,25 @@ export async function updateNumber(actor,key,value,unlocked) {
   return true;
 }
 
+// A fifth-level pact pool and spell5 are independent, even for the same actor.
+export function canAdjustSlots(actor,key) {
+  if (!canAct(actor) || actor.canUserModify?.(game.user,"update") === false
+    || typeof key !== "string" || !/^(?:spell[1-9]|pact)$/.test(key)) return false;
+  const slot = actor.system.spells?.[key];
+  const max = slot?.override ?? slot?.max;
+  return Number.isSafeInteger(max) && max >= 0 && Number.isSafeInteger(slot.value) && slot.value >= 0;
+}
+
+export async function updateSpellSlots(actor,key,previous,value) {
+  if (!canAdjustSlots(actor,key) || !Number.isSafeInteger(value) || value < 0) return false;
+  const slot = actor.system.spells[key];
+  // Reject stale clicks. Temporary slots above the normal maximum can be spent,
+  // but a manual adjustment must never create more of them.
+  if (slot.value !== previous || value > Math.max(slot.override ?? slot.max, slot.value)) return false;
+  if (value !== previous) await actor.update({["system.spells."+key+".value"]:value});
+  return true;
+}
+
 // Resolve the native pool again on commit. Activity uses and item uses are
 // independent even when both are present. Only the prepared maximum is numeric.
 export function usageEditor(actor, items, {id, activityId, resource}) {

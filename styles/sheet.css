@@ -325,7 +325,10 @@
 .rpg-sheet .rpg-spell-head>div,.rpg-sheet .rpg-spell-id {text-align:left}
 .rpg-sheet .rpg-spell-id small {font-size:10px}
 .rpg-sheet .rpg-pools,.rpg-sheet .rpg-spellslot {display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
-.rpg-sheet .rpg-spellslot {font:11px var(--sans);color:#f1d7a8;padding:0 4px;min-height:16px}
+.rpg-sheet .rpg-spellslot {font:11px var(--sans);color:#f1d7a8;padding:0 2px;min-height:20px;gap:0}
+.rpg-sheet .rpg-body .rpg-spellslot[data-pool] button {width:20px;height:20px;padding:0;border:0;color:inherit;background:none;opacity:1}
+.rpg-sheet .rpg-body .rpg-spellslot button:enabled:is(:hover,:focus-visible) {background:#fff1ce1a;filter:brightness(1.25)}
+.rpg-sheet .rpg-body .rpg-spellslot input {width:48px;padding:1px 3px;margin-right:4px;text-align:center;color:inherit}
 .rpg-sheet .rpg-spellslot i {width:8px;height:8px;transform:rotate(45deg);border-radius:1px;border:1px solid currentColor}
 .rpg-sheet .rpg-spellslot i.filled {background:currentColor;box-shadow:0 0 5px #f0c27244}
 .rpg-sheet .rpg-spellslot[data-pool=pact] {color:#d9a5ff}

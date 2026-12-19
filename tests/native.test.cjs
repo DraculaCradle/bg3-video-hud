@@ -403,3 +403,35 @@ test("remaining uses reject stale permissions, hidden pools, invalid targets and
     assert.equal(await updateUses(actor,ref,2),false);
   }
 });
+
+test("spell slot writes keep pact separate, respect overrides and never grant temporary slots",async()=>{
+  const {updateSpellSlots}=require("../scripts/native.mjs");
+  const actor=adventurer();
+  const calls=[];
+  actor.update=async patch=>calls.push(patch);
+  actor.system.spells.spell5={max:1,override:2,value:0};
+  actor.system.spells.pact={level:5,max:3,value:1};
+  assert.ok(await updateSpellSlots(actor,"pact",1,0));
+  assert.ok(await updateSpellSlots(actor,"spell5",0,2));
+  actor.system.spells.spell1={max:4,value:6};
+  assert.ok(await updateSpellSlots(actor,"spell1",6,5));
+  assert.equal(await updateSpellSlots(actor,"spell1",6,7),false);
+  assert.deepEqual(calls,[{"system.spells.pact.value":0},{"system.spells.spell5.value":2},{"system.spells.spell1.value":5}]);
+});
+
+test("spell slots reject lost permission, stale state, unsafe paths and invalid counts",async()=>{
+  const {updateSpellSlots}=require("../scripts/native.mjs");
+  global.game={user:{isGM:false}};
+  const actor=adventurer();
+  actor.update=async()=>assert.fail("unexpected spell slot update");
+  for(const flags of [{pack:"test"},{limited:true},{isOwner:false},{canUserModify:()=>false}]) {
+    assert.equal(await updateSpellSlots({...actor,...flags},"pact",1,2),false);
+  }
+  for(const key of ["spell0","spell10","spell9","pact.level","__proto__","spell1.value","custom",["pact"]]) {
+    assert.equal(await updateSpellSlots(actor,key,1,2),false);
+  }
+  for(const value of [-1,0.5,NaN,Infinity,"1",null,3]) assert.equal(await updateSpellSlots(actor,"pact",1,value),false);
+  assert.equal(await updateSpellSlots(actor,"pact",2,0),false);
+  actor.system.spells.pact.override=0;
+  assert.equal(await updateSpellSlots(actor,"pact",1,2),false);
+});

@@ -40,8 +40,18 @@
   </label>
 {{/inline}}
 {{#*inline "spellSlots"}}
-  <span class="rpg-spellslot" role="img" aria-label="{{label}} 法术位 {{value}} / {{max}}" title="{{label}} 法术位 {{value}} / {{max}}" data-pool="{{key}}">
-    {{prefix}}{{#each pips}}<i class="{{#if filled}}filled{{/if}}"></i>{{/each}}{{#if overflow}}{{value}}/{{max}}{{/if}}
+  <span class="rpg-spellslot" role="group" aria-label="{{label}} 法术位 {{value}} / {{max}}" title="{{label}} 法术位 {{value}} / {{max}}" data-pool="{{key}}" data-current="{{value}}">
+    {{prefix}}
+    {{#if overflow}}
+      {{#if adjustable}}<input type="number" min="0" max="{{limit}}" required step="1" value="{{value}}" data-rpg-slots aria-label="{{label}} 剩余法术位">{{else}}{{value}}{{/if}} / {{max}}
+    {{else}}
+      {{#each pips}}
+        <button type="button" aria-pressed="{{filled}}" aria-label="{{../label}} 法术位，剩余 {{../value}} / {{../max}}{{#if ../adjustable}}，点击设为 {{next}}{{/if}}"
+          {{#if ../adjustable}}data-action="rpgSpellSlot" data-remaining="{{next}}" title="{{../label}} · 剩余 {{../value}} / {{../max}}，点击设为 {{next}}"{{else}}disabled{{/if}}>
+          <i aria-hidden="true" class="{{#if filled}}filled{{/if}}"></i>
+        </button>
+      {{/each}}
+    {{/if}}
   </span>
 {{/inline}}
 {{#*inline "proficiency"}}

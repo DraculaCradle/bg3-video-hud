@@ -1,4 +1,4 @@
-import { controls, dasAdapter, effectData, favoriteKey, usageEditor } from "./native.mjs";
+import { canAdjustSlots, controls, dasAdapter, effectData, favoriteKey, usageEditor } from "./native.mjs";
 import { abilities, proficiency, attunementState, charges, isPossession, isBag, displayName, isUnarmedStrike, signed, usableActivities } from "./character.mjs";
 
 const skillNames = {
@@ -152,8 +152,12 @@ function spellbook(actor, items, config, das) {
     const label = level ? level+"环" : key === "pact" ? pactLabel
       : config.spellcasting?.[key]?.label ?? key;
     const value=slot.value ?? 0;
-    const pips=Array.from({length:Math.min(12,Math.max(max,value))},(_,i)=>({filled:i<value}));
-    const pool={label,key,pips,overflow:Math.max(max,value)>pips.length,level:Number(level ?? slot.level ?? 0),
+    const limit=Math.max(max,value);
+    // Match dnd5e: select the number remaining, or click the last filled pip to spend one.
+    const pips=Array.from({length:Math.min(12,limit)},(_,i)=>({
+      filled:i<value, next:i+1===value ? i : i+1
+    }));
+    const pool={label,key,pips,adjustable:canAdjustSlots(actor,key),limit,overflow:limit>pips.length,level:Number(level ?? slot.level ?? 0),
       prefix:level || key==="pact" ? "" : label, order:Number(level ?? 10),max,value};
     slots.push(pool);
     if (key==="pact") section(key,pactLevel).slots.push(pool);

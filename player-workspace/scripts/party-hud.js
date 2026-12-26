@@ -57,29 +57,33 @@ export function partyActors(game, canvas, selectedToken) {
   const users = values(game.users);
   const readablePC = actor => actor?.type === 'character' && canRead(actor, user);
   const members = values(game.actors?.party?.system?.members).map(member => member?.actor).filter(readablePC);
-  const tokens = canvas?.ready ? values(canvas.tokens?.placeables).filter(token =>
-    readablePC(token.actor) && !token.isPreview
-    && (!token.document?.parent || token.document.parent === canvas.scene)
-    && (user.isGM || (token.visible !== false && !token.document?.hidden))) : [];
-  const tokensByActor = new Map();
-  for (const token of tokens) {
-    const key = token.document?.actorId ?? baseActorId(token.actor);
-    if (!tokensByActor.has(key)) tokensByActor.set(key, []);
-    tokensByActor.get(key).push(token);
+  if (!canvas?.ready) return [];
+  // Fog and walls affect control, not membership. Scene documents also cover
+  // tokens whose placeable has not been drawn on this client yet.
+  const scenePCs = new Map();
+  const documents = canvas.scene?.tokens;
+  const entries = documents ? values(documents).map(doc => [doc, doc.object])
+    : values(canvas.tokens?.placeables).map(token => [token.document, token]);
+  for (const [doc, token] of entries) {
+    if (token?.isPreview || (doc?.parent && doc.parent !== canvas.scene) || (!user.isGM && doc?.hidden)) continue;
+    const actor = doc?.actor ?? token?.actor;
+    if (!readablePC(actor)) continue;
+    const key = doc?.actorId ?? baseActorId(actor);
+    if (!scenePCs.has(key)) scenePCs.set(key, { actor, tokens: [] });
+    if (token && (user.isGM || token.visible !== false)) scenePCs.get(key).tokens.push(token);
   }
-  // Scene tokens supply fallback PCs in actor order regardless of token selection or canvas stacking.
-  const candidates = members.length ? members : [
-    ...users.map(entry => entry.character), user?.character,
-    ...tokens.filter(token => canUseActor(token.actor, user)).map(token => token.actor)
-      .sort((a, b) => String(baseActorId(a)).localeCompare(String(baseActorId(b))))
-  ].filter(readablePC);
+  // Preserve party and assignment order, then append other readable scene PCs.
+  const candidates = [...members, ...users.map(entry => entry.character), user.character].filter(readablePC);
   const roster = new Map();
   for (const actor of candidates) {
     const key = baseActorId(actor);
-    if (tokensByActor.has(key) && !roster.has(key)) roster.set(key, actor);
+    if (scenePCs.has(key) && !roster.has(key)) roster.set(key, actor);
+  }
+  for (const key of [...scenePCs.keys()].sort()) {
+    if (!roster.has(key)) roster.set(key, scenePCs.get(key).actor);
   }
   return [...roster].map(([key, actor]) => {
-    const matching = tokensByActor.get(key);
+    const matching = scenePCs.get(key).tokens;
     const token = matching.find(entry => entry === selectedToken || entry.controlled)
       ?? matching.find(entry => entry.actor.uuid === actor.uuid)
       ?? (matching.length === 1 ? matching[0] : null);

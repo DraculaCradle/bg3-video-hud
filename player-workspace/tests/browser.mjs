@@ -890,18 +890,20 @@ try {
     assert.equal(await party.locator('[data-actor="ally"] .pw-party-debuff').getAttribute('aria-label'), '中毒 · 1 轮');
     await page.evaluate(() => {
       const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      ally.actor = { ...fixture.ally, name: '场景盟友' };
       ally.visible = false;
       fixture.emit('refreshToken', ally, { refreshVisibility: true });
     });
-    await allyRow.waitFor({ state: 'detached' });
+    await allyRow.getByText('巡林盟友', { exact: true }).waitFor();
     await page.evaluate(() => {
       const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
       ally.visible = true;
       fixture.emit('refreshToken', ally, { refreshVisibility: true });
     });
-    await allyRow.waitFor();
+    await allyRow.getByText('场景盟友', { exact: true }).waitFor();
     await page.evaluate(() => {
       const ally = fixture.tokens.find(entry => entry.id === 'ally-token');
+      ally.actor = fixture.ally;
       ally.document.hidden = true;
       fixture.emit('updateToken', ally.document);
     });
@@ -998,6 +1000,28 @@ try {
     assert.equal(Math.round((await party.boundingBox()).x - moved.x), 16);
     await partyDrag.press('Home');
     assert.equal((await party.boundingBox()).x, startParty.x);
+    await page.evaluate(() => {
+      fixture.setPartySize(7);
+      const last = game.actors.party.system.members.splice(6, 1)[0].actor;
+      game.users.push({ id: 'seventh', active: true, name: '第七位玩家', character: last });
+      canvas.tokens.placeables.find(t => t.actor.id === 'ally-5').visible = false;
+      canvas.tokens.placeables.find(t => t.actor.id === last.id).visible = false;
+      fixture.emit('updateUser', game.users.at(-1));
+    });
+    await party.getByText('GM 主持人在线 · 7 名队员', { exact: true }).waitFor();
+    assert.equal(await party.locator('[data-actor]').count(), 7);
+    await partyMember('ally-6').scrollIntoViewIfNeeded();
+    assert.equal(await partyMember('ally-6').evaluate(el => el.tagName), 'DIV');
+    if (width === 1280) await page.screenshot({ path: resolve(artifactDir, 'party-seven.png'), animations: 'disabled' });
+    await page.evaluate(() => {
+      const user = game.users.at(-1);
+      user.character.testUserPermission = () => false;
+      fixture.emit('updateActor', user.character, { ownership: {} });
+    });
+    await partyMember('ally-6').waitFor({ state: 'detached' });
+    await party.getByText('GM 主持人在线 · 6 名队员', { exact: true }).waitFor();
+    await page.evaluate(() => fixture.emit('deleteUser', game.users.pop()));
+    passed(viewport, '七人名单、五个可见 Token、视野外队员、撤销权限后移除');
     await page.evaluate(() => fixture.setPartySize(10));
     await page.waitForFunction(() => document.querySelectorAll('.pw-party-unit').length === 10);
     const roster = party.getByRole('group', { name: '队员' });

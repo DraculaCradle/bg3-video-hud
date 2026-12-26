@@ -25,7 +25,7 @@ test('party presence prefers assigned users, handles shared owners and keeps GM-
   assert.deepEqual(presence(), [['assigned', false], ['shared', false], ['gm-only', false]]);
 });
 
-test('party characters require a readable token on the viewed scene, even if assigned or in the main party', () => {
+test('party PCs outside vision remain listed, but hidden, off-scene and unreadable tokens do not', () => {
   const scene = { id: 'viewed' };
   const otherScene = { id: 'other' };
   const user = { id: 'player', isGM: false };
@@ -40,16 +40,42 @@ test('party characters require a readable token on the viewed scene, even if ass
   const members = [away, fog, here, hidden, privatePC].map(actor => ({ actor }));
   const game = { user, users: [user, { character: here }], actors: { party: { system: { members } } } };
   const names = () => partyActors(game, canvas).map(({ actor }) => actor.id);
-  assert.deepEqual(names(), ['here']);
+  tokens[4].actor = { ...fog, name: 'secret', uuid: 'Scene.world.Token.fog.Actor.fog' };
+  assert.deepEqual(names(), ['fog', 'here']);
+  assert.equal(partyActors(game, canvas)[0].actor, fog);
+  assert.ok(partyActors(game, canvas).every(entry => !entry.token));
   user.isGM = true;
   assert.deepEqual(names(), ['fog', 'here', 'hidden', 'private']);
   user.isGM = false;
   game.actors.party = null;
-  assert.deepEqual(names(), ['here']);
+  assert.deepEqual(names(), ['here', 'fog']);
   canvas.scene = otherScene;
   assert.deepEqual(names(), ['away']);
   tokens.splice(2, 1);
   assert.deepEqual(names(), []);
+});
+
+test('seven PCs remain in party order with five visible tokens and partial party membership', () => {
+  const pcs = Array.from({ length: 7 }, (_, i) => ({
+    id: 'pc' + i, type: 'character', isOwner: true
+  }));
+  const users = pcs.map(character => ({ character, active: true }));
+  const game = { user: users[0], users, actors: { party: { system: {
+    members: pcs.slice(0, 6).map(actor => ({ actor }))
+  } } } };
+  const tokens = pcs.map((actor, i) => ({ actor, visible: i < 5, document: { actorId: actor.id } }));
+  const canvas = { ready: true, tokens: { placeables: [...tokens, tokens[0]] } };
+  const rows = partyActors(game, canvas, tokens[6]);
+  assert.deepEqual(rows.map(row => row.actor), pcs);
+  assert.deepEqual(rows.map(row => row.token), [...tokens.slice(0, 5), null, null]);
+  tokens[6].visible = true;
+  assert.equal(partyActors(game, canvas)[6].token, tokens[6]);
+  canvas.scene = { tokens: tokens.map(t => ({ ...t.document, actor: t.actor, object: t })) };
+  canvas.scene.tokens[6].object = null;
+  assert.equal(partyActors(game, canvas).length, 7);
+  assert.equal(partyActors(game, canvas)[6].token, null);
+  pcs[5].isOwner = false;
+  assert.equal(partyActors(game, canvas).length, 6);
 });
 
 test('party resources prefer the named native pools and use legacy counters only as a fallback', () => {

@@ -435,3 +435,25 @@ test("spell slots reject lost permission, stale state, unsafe paths and invalid 
   actor.system.spells.pact.override=0;
   assert.equal(await updateSpellSlots(actor,"pact",1,2),false);
 });
+
+test("current HP is independent of temporary HP, checks effective maximum and rechecks ownership",async()=>{
+  const {updateNumber}=require("../scripts/native.mjs");
+  global.game={user:{isGM:false}};
+  const actor=adventurer();
+  const writes=[];
+  actor.update=patch=>writes.push(patch);
+  const edit=value=>updateNumber(actor,"hp",value,false);
+  assert.ok(await edit(0));
+  assert.ok(await edit(68));
+  for (const value of [-1,69,12.5,NaN,null,Infinity]) assert.equal(await edit(value),false);
+  actor.system.attributes.hp.effectiveMax=25;
+  assert.equal(await edit(26),false);
+  delete actor.system.attributes.hp.effectiveMax;
+  assert.equal(await edit(66),false);
+  for (const state of [{isOwner:false},{limited:true},{pack:"actors"},{canUserModify:()=>false}]) {
+    assert.equal(await updateNumber({...actor,...state},"hp",1,true),false);
+  }
+  delete actor.system.attributes.hp;
+  assert.equal(await edit(1),false);
+  assert.deepEqual(writes,[{"system.attributes.hp.value":0},{"system.attributes.hp.value":68}]);
+});

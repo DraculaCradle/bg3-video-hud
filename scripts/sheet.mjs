@@ -417,7 +417,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     },true);
     const inlineInputs = "input[data-rpg-number],input[data-rpg-name],input[data-rpg-uses],input[data-rpg-slots]";
     root.addEventListener("focusin",event=>{
-      if (event.target.matches("input[data-rpg-uses]")) event.target.select();
+      if (event.target.matches("input[data-rpg-uses],input[data-rpg-number=hp]")) event.target.select();
     });
     root.addEventListener("keydown", event=>{
       if (event.isComposing || event.keyCode===229) return;

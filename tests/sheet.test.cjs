@@ -160,6 +160,10 @@ test("PC registration, layout, navigation and window isolation", async t => {
     window.Actor = class {};
     window.game = {world:{id:"preview"},user:{isGM:false,can:()=>true},settings:{get:()=>true},system:{id:"dnd5e"}, modules:new Map([["${manifest.id}",{version:"${manifest.version}"}]])};
     window.dnd5e={applications:{actor:{
+      HitPointsConfig:class {
+        constructor({document}){this.actor=document;}
+        render({force}){calls.push(["hp-config",this.actor===sheet.document,force]);}
+      },
       ToolsConfig:class {render(){calls.push("tools")}},
       SkillToolConfig:class {
         constructor({key,trait}){this.id=trait+":"+key}
@@ -239,7 +243,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
               const obj=parts.reduce((o,k)=>o[k]??={},actor);
               if (leaf.startsWith("-=")) delete obj[leaf.slice(2)];
               else obj[leaf]=value;
-              if (key.startsWith("system.resources.") || key.startsWith("system.spells.")) return sheet.render();
+              if (key==="system.attributes.hp.value" || key.startsWith("system.resources.") || key.startsWith("system.spells.")) return sheet.render();
               if (leaf==="proficient") {
                 obj.save.prof.multiplier=value;
                 obj.save.value=obj.mod+value*actor.system.attributes.prof;
@@ -320,6 +324,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   await snapshot("inventory");
   assert.equal(await page.locator(".rpg-resources").count(),0);
   await checkObserver(page,snapshot);
+  await checkHP(page,snapshot);
 
   await checkBookActivities(page);
 
@@ -558,6 +563,8 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.equal(await page.locator(".rpg-ability input,.rpg-config,[data-rpg-name]").count(),0);
   await page.locator('[data-action=rpgLock]').click();
   await page.waitForSelector('[data-action=rpgLock][aria-pressed=true]',{timeout:2000});
+  await page.locator("[data-config=hitPoints]").click();
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),["hp-config",true,true]);
   const nameInput=page.getByRole("textbox",{name:"角色名称"});
   const originalName=await nameInput.inputValue();
   const beforeRename=await page.evaluate(()=>calls.length);
@@ -1175,6 +1182,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.ok(await attune("守护指环").isDisabled());
   assert.ok(await attune("草药工具").isDisabled());
   assert.ok(await page.locator("[data-rpg-number=temp]").isDisabled());
+  assert.ok(await page.locator("[data-rpg-number=hp]").isDisabled());
   assert.equal(await page.locator(".rpg-coins input:enabled,[data-rpg-number=xp]:enabled,[data-action=rpgInspire]:enabled").count(),0);
   assert.equal(await page.locator("[data-upload]").count(),0);
   assert.equal(await page.locator("[data-rpg-movable]").count(),0);
@@ -1267,6 +1275,34 @@ async function checkSpellSlots(page,snapshot) {
   await adjust("pact",2,2);
   assert.equal(await page.locator(".rpg-search input").inputValue(),"迷 步");
   await page.locator("[data-action=rpgClear]").click();
+}
+
+async function checkHP(page,snapshot) {
+  const hp=page.locator("[data-rpg-number=hp]");
+  assert.equal(await page.locator("[data-config=hitPoints]").count(),0);
+  assert.equal(await hp.inputValue(),"58");
+  const before=await page.evaluate(()=>calls.length);
+  for (const [text,key] of [["42","Escape"],["","Enter"],["69","Enter"],["-4","Enter"],["0.5","Enter"]]) {
+    await hp.fill(text);
+    await hp.press(key);
+    assert.equal(await hp.inputValue(),"58");
+  }
+  assert.equal(await page.evaluate(()=>calls.length),before);
+  for (const n of [0,68,42,58]) {
+    await hp.fill(String(n));
+    if (n===0) await hp.blur();
+    else await hp.press("Enter");
+    await page.waitForSelector('[data-rpg-number=hp][value="'+n+'"]');
+    assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{"system.attributes.hp.value":n});
+    assert.equal(await page.locator("[data-rpg-number=temp]").inputValue(),"8");
+    assert.ok(Math.abs(await page.locator(".rpg-hp i").evaluate(el=>parseFloat(el.style.width))-100*n/68)<0.01);
+    if (n===42) {
+      await page.evaluate(()=>sheet.render());
+      assert.equal(await hp.inputValue(),"42");
+      await hp.focus();
+      await snapshot("hit-points");
+    }
+  }
 }
 
 async function checkObserver(page,snapshot) {

@@ -8,7 +8,14 @@ export function canAct(actor) {
 export async function updateNumber(actor,key,value,unlocked) {
   if (!canAct(actor) || !Number.isSafeInteger(value) || value<0) return false;
   let path;
-  if (key==="temp") path="system.attributes.hp.temp";
+  if (key==="hp") {
+    const hp=actor.system.attributes?.hp;
+    const max=hp?.effectiveMax ?? hp?.max;
+    if (!Number.isSafeInteger(max) || !Number.isSafeInteger(hp.value) || value>max
+      || actor.canUserModify?.(game.user,"update")===false) return false;
+    if (hp.value===value) return true;
+    path="system.attributes.hp.value";
+  } else if (key==="temp") path="system.attributes.hp.temp";
   else if (currencyCodes.includes(key)) path="system.currency."+key;
   else if (key==="xp" && unlocked && game.settings.get("dnd5e","levelingMode")!=="noxp") path="system.details.xp.value";
   else if (unlocked && Object.hasOwn(abilities,key) && actor.system.abilities?.[key]) path="system.abilities."+key+".value";
@@ -409,6 +416,9 @@ export async function configure(actor,event,button) {
   const {config,key} = button.dataset;
   const apps = (globalThis.dnd5e ?? game.dnd5e)?.applications?.actor;
   const options = {document:actor};
+  if (config==="hitPoints" && apps?.HitPointsConfig && actor.canUserModify?.(game.user,"update")!==false) {
+    return new apps.HitPointsConfig(options).render({force:true});
+  }
   if (config==="tools" && apps?.ToolsConfig) return new apps.ToolsConfig(options).render({force:true});
   if (["skill","tool"].includes(config) && Object.hasOwn(actor.system[config+"s"] ?? {},key)) {
     return new apps.SkillToolConfig({...options,trait:config==="skill"?"skills":"tool",key}).render({force:true});

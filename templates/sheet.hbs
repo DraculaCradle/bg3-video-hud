@@ -153,7 +153,14 @@
       </div>
       <div class="rpg-vitals">
         <div class="rpg-hp">
-          <b>生命值　{{hp.value}} / {{hp.max}}</b>
+          <b class="rpg-current-hp">生命值
+            {{#if hp.hasValues}}
+              <input type="number" data-rpg-number="hp" min="0" max="{{hp.max}}" step="1" required value="{{hp.value}}" aria-label="当前生命值"
+                {{#if canAct}}title="修改当前生命值（0–{{hp.max}}），回车或移开焦点保存，Esc 还原"{{else}}disabled{{/if}}>
+            {{else}}{{hp.value}}{{/if}}
+            /
+            {{#if unlocked}}<button type="button" data-action="rpgConfigure" data-config="hitPoints" aria-label="配置生命值上限" title="打开原生生命值配置">{{hp.max}}</button>{{else}}<span>{{hp.max}}</span>{{/if}}
+          </b>
           <label title="临时生命值">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 21 5Q21 17 12 22 3 17 3 5Z"/><path d="M12 7v9M7.5 11.5h9"/></svg>
             <input type="number" data-rpg-number="temp" min="0" step="1" required value="{{hp.temp}}" aria-label="临时生命值" {{#unless canAct}}disabled{{/unless}}></label>

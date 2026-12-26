@@ -582,7 +582,7 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
     summary: summary.filter(Boolean).join(" · ") || "—",
     concentration: signed(a.concentration?.save),
     inspiration: a.inspiration, exhaustion: system.conditions?.exhaustion ?? 0,
-    hp: { value: hp.value ?? "—", max: max ?? "—", temp: hp.temp ?? 0, pct: percentage(hp.value, max) },
+    hp: { value: hp.value ?? "—", max: max ?? "—", hasValues: Number.isSafeInteger(hp.value) && Number.isSafeInteger(max) && max>=0, temp: hp.temp ?? 0, pct: percentage(hp.value, max) },
     death: { success: dots(a.death?.success), failure: dots(a.death?.failure) },
     resources:resourceList(system,items,isGM),
     speedDetail:speeds.breakdown,

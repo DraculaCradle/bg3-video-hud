@@ -83,6 +83,13 @@
 .rpg-sheet .rpg-body input[data-rpg-number] {appearance:textfield;text-align:center;padding:1px 2px;width:41px;font:700 14px var(--sans);color:#ffe1a2;border-color:#876d43}
 .rpg-sheet .rpg-body input[data-rpg-number]::-webkit-inner-spin-button {appearance:none}
 .rpg-sheet .rpg-body .rpg-hp input {height:22px;width:37px;font-size:13px;color:#cbedff;border:0;background:transparent}
+.rpg-sheet .rpg-current-hp {display:flex;align-items:center;gap:4px}
+.rpg-sheet .rpg-body .rpg-current-hp :is(input,button) {
+  height:21px;padding:0 3px;color:inherit;background:transparent;border:0;border-radius:3px;font:inherit;text-shadow:inherit
+}
+.rpg-sheet .rpg-body .rpg-current-hp input {width:44px;opacity:1}
+.rpg-sheet .rpg-body .rpg-current-hp :enabled {box-shadow:inset 0 -1px #ead39888}
+.rpg-sheet .rpg-body .rpg-current-hp :enabled:is(:hover,:focus) {background:#0a130fb3;color:#ffebb5;box-shadow:inset 0 -1px #ffda85}
 .rpg-sheet .rpg-body .rpg-rest {color:#ebcf98;background:linear-gradient(145deg,#2f271d,#17130f);height:26px;min-width:30px;padding:0 6px;border-color:#6f5738}
 .rpg-sheet .rpg-body [data-roll=concentration] {color:#c6dbec;border-color:#57677b;background:linear-gradient(130deg,#243346,#14191f);font-weight:650}
 .rpg-sheet .rpg-body [data-roll=death] {color:#e4d5b8}

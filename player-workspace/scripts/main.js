@@ -1028,3 +1028,4 @@ document.addEventListener('keydown', event => {
       'combat-log': 'search', more: 'search', 'global-library': 'search' })[state.popup] ?? state.popup);
   }
 });
+Hooks.on('updateWorldTime', () => { if (store) refresh(); });

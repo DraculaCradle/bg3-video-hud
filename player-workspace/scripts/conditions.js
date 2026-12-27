@@ -1,3 +1,4 @@
+import {formatConditionDuration} from './condition-duration.js';
 import { values } from './model.js';
 
 const harmfulStatuses = new Set(['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened',
@@ -30,9 +31,7 @@ export function portraitConditions(actor, token, registry = globalThis.CONFIG?.s
     const name = effect.name || effect.label || definition?.name || definition?.label;
     if (!img && !name) continue;
     const key = effect.uuid || `${effect.parent?.uuid ?? 'actor'}.${effect.id ?? effect._id ?? result.length}`;
-    const rounds = effect.duration?.remaining;
-    const duration = effect.duration?.type === 'turns' && Number.isFinite(rounds) ? '剩余 ' + rounds + ' 轮'
-      : effect.duration?.label;
+    const duration = formatConditionDuration(effect.duration);
     add({ key, effect, name: label(name, registeredId || '状态'), img, duration,
       harmful: statuses.some(id => harmfulStatuses.has(id)) });
     statuses.forEach(id => seen.add(id));

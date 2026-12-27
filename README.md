@@ -1,8 +1,12 @@
-# RPG 三栏人物卡 · 0.16.5
+# RPG 三栏人物卡 · 0.16.6
+
+## 0.16.6 更新
+
+修复资源次数、数值和法术位更新被拒绝时仍显示成功的问题。未确认保存时提示重新打开人物卡核对。
 
 适用于 Foundry VTT 14.370 / 14.371 和 dnd5e 6.1.2 的独立 PC 人物卡。可与原生人物卡并存，无需安装战术工作台。
 
-## 0.16.5 操作指南
+## 0.16.6 操作指南
 
 - **查看队友**　具有观察者（OBSERVER）权限的玩家可切换全部七个页签、搜索、筛选、切换容器、展开各叠和阅读条目说明。浏览只改变当前窗口的显示，不能修改角色、使用物品或切换效应。有限（LIMITED）权限仍只显示姓名和头像。
 - **物品叠加**　同一位置、同一来源且物品数据一致的未装备物品自动合计显示。三瓶治疗药水为 ×3，充能 1/1 仍是每瓶的使用次数。不同容器、品质、效果、鉴定或充能状态分开显示，容器和同调物品也单独显示。点「展开各叠」可分别操作。叠加时拖到容器会移动整组，使用、穿戴、查看、编辑和删除针对首叠，删除仍需确认。
@@ -73,7 +77,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/rpg-character-shee
 
 进入世界后由 GM 启用「RPG Character Sheet · 三栏人物卡」。打开 PC，点击右上角菜单中的「表单配置」，选择「RPG 三栏人物卡」并保存。
 
-此模组使用独立更新清单。若此前手动安装了同版本的本地测试包，请在关闭世界后用[在线版安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/rpg-character-sheet-v0.16.5/rpg-character-sheet-0.16.5.zip)覆盖模组目录，确保清单包含后续更新地址。
+此模组使用独立更新清单。若此前手动安装了同版本的本地测试包，请在关闭世界后用[在线版安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/rpg-character-sheet-v0.16.6/rpg-character-sheet-0.16.6.zip)覆盖模组目录，确保清单包含后续更新地址。
 
 ## 手动安装
 

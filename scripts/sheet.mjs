@@ -326,6 +326,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     this.#rememberUseView();
     try {
       if (await updateSpellSlots(this.document,pool,Number(current),value)) return true;
+      ui.notifications.warn("未确认法术位更新，请重新打开人物卡核对。");
     } catch (error) {
       ui.notifications.warn(error.message);
     } finally {
@@ -454,6 +455,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
           if (input.valueAsNumber === Number(input.defaultValue)) return reset();
           this.#rememberUseView();
           if (!await updateUses(this.document,ref,input.valueAsNumber)) {
+            ui.notifications.warn("未确认资源更新，请重新打开人物卡核对。");
             this.#useView = undefined;
             return reset();
           }
@@ -463,6 +465,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
           if (name!==this.document.name) await this.document.update({name});
           input.value = this.document.name;
         } else if (!await updateNumber(this.document,input.dataset.rpgNumber,input.valueAsNumber,this.#unlocked)) {
+          ui.notifications.warn("未确认数值更新，请重新打开人物卡核对。");
           return reset();
         }
         input.defaultValue=input.value;

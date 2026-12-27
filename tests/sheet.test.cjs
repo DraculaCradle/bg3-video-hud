@@ -235,7 +235,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
           for (const [key,value] of Object.entries(changes)) {
             if(key==="name") {
               actor.name=value;
-              return sheet.render();
+              { await sheet.render(); return actor; }
             }
             if(key.startsWith("system.") || key.startsWith("flags.dnd5e.")) {
               const parts=key.split(".");
@@ -243,15 +243,15 @@ test("PC registration, layout, navigation and window isolation", async t => {
               const obj=parts.reduce((o,k)=>o[k]??={},actor);
               if (leaf.startsWith("-=")) delete obj[leaf.slice(2)];
               else obj[leaf]=value;
-              if (key==="system.attributes.hp.value" || key.startsWith("system.resources.") || key.startsWith("system.spells.")) return sheet.render();
+              if (key==="system.attributes.hp.value" || key.startsWith("system.resources.") || key.startsWith("system.spells.")) { await sheet.render(); return actor; }
               if (leaf==="proficient") {
                 obj.save.prof.multiplier=value;
                 obj.save.value=obj.mod+value*actor.system.attributes.prof;
-                return sheet.render();
+                { await sheet.render(); return actor; }
               }
               if (["skills","tools"].includes(parts[1]) && leaf==="value") {
                 obj.total=actor.system.abilities[obj.ability].mod+Math.floor(value*actor.system.attributes.prof);
-                return sheet.render();
+                { await sheet.render(); return actor; }
               }
               if (key==="system.details.xp.value") {
                 obj.pct=Math.max(0,Math.min(100,Math.round(100*(value-obj.min)/(obj.max-obj.min))));
@@ -259,6 +259,7 @@ test("PC registration, layout, navigation and window isolation", async t => {
             }
             if(key.startsWith("flags.rpg-character-sheet.")) sheet.document.flags["rpg-character-sheet"][key.split(".").at(-1)]=value;
           }
+          return actor;
         };
         sheet.document.updateEmbeddedDocuments=async (_,changes)=>{
           for (const {_id,...delta} of changes) {
@@ -1502,14 +1503,16 @@ async function checkUseCounts(page,snapshot) {
     };
     feature.updateActivity=async(id,delta)=>{
       calls.push([id,delta]);
-      return apply(activity.uses,delta["uses.spent"]);
+      await apply(activity.uses,delta["uses.spent"]);
+      return feature;
     };
     for(const item of actor.items.filter(i=>i.system.uses)){
       const original=item.update;
       item.update=async delta=>{
         if(!("system.uses.spent" in delta)) return original(delta);
         calls.push([item.id,delta]);
-        return apply(item.system.uses,delta["system.uses.spent"]);
+        await apply(item.system.uses,delta["system.uses.spent"]);
+        return item;
       };
     }
     await sheet.render();
@@ -1527,9 +1530,18 @@ async function checkUseCounts(page,snapshot) {
     assert.equal(await input.inputValue(),"1");
   }
   await input.fill("2");
-  await page.evaluate(()=>game.user.isGM=false);
+  await page.evaluate(()=>{
+    game.user.isGM=false;
+    window.previousWarning=ui.notifications.warn;
+    window.permissionWarnings=[];
+    ui.notifications.warn=message=>permissionWarnings.push(message);
+  });
   await input.blur();
-  await page.evaluate(()=>game.user.isGM=true);
+  assert.deepEqual(await page.evaluate(()=>{
+    game.user.isGM=true;
+    ui.notifications.warn=previousWarning;
+    return permissionWarnings;
+  }),["未确认资源更新，请重新打开人物卡核对。"]);
   assert.equal(await input.inputValue(),"1");
   assert.equal(await page.evaluate(()=>calls.length),count);
   await input.fill("0");

@@ -194,7 +194,7 @@ test("the file browser rechecks ownership and exact scene target before updating
 test("XP respects milestone rules and coins can only update the owner's five native denominations", async()=>{
   const {updateNumber}=require("../scripts/native.mjs");
   const actor=sample(),updates=[];
-  actor.update=delta=>updates.push(delta);
+  actor.update=confirmedUpdate(actor,updates);
   let mode="noxp";
   global.game={settings:{get:()=>mode}};
   assert.equal(await updateNumber(actor,"xp",500,true),false);
@@ -364,10 +364,19 @@ test("GM edits use the calculated limit and update only the native pool that own
   feat._source={system:{uses:{max:"@abilities.wis.mod",recovery:[{period:"lr"}]}}};
   feat.system.uses={value:1,max:2,spent:1};
   feat.system.activities[0].uses={max:"6",spent:5};
-  feat.update=delta=>writes.push(delta);
-  feat.updateActivity=(id,delta)=>writes.push([id,delta]);
+  feat.update=delta=>{
+    writes.push(delta);
+    feat.system.uses.spent=delta["system.uses.spent"];
+    feat.system.uses.value=feat.system.uses.max-feat.system.uses.spent;
+    return feat;
+  };
+  feat.updateActivity=(id,delta)=>{
+    writes.push([id,delta]);
+    feat.system.activities[0].uses.spent=delta["uses.spent"];
+    return feat;
+  };
   actor.system.resources={primary:{label:"圣疗",value:15,max:20}};
-  actor.update=delta=>writes.push(delta);
+  actor.update=confirmedUpdate(actor,writes);
   assert.ok(await updateUses(actor,{id:feat.id},2));
   assert.ok(await updateUses(actor,{id:feat.id},0));
   assert.ok(await updateUses(actor,{id:feat.id,activityId:"感知"},3));
@@ -408,7 +417,7 @@ test("spell slot writes keep pact separate, respect overrides and never grant te
   const {updateSpellSlots}=require("../scripts/native.mjs");
   const actor=adventurer();
   const calls=[];
-  actor.update=async patch=>calls.push(patch);
+  actor.update=confirmedUpdate(actor,calls);
   actor.system.spells.spell5={max:1,override:2,value:0};
   actor.system.spells.pact={level:5,max:3,value:1};
   assert.ok(await updateSpellSlots(actor,"pact",1,0));
@@ -441,7 +450,7 @@ test("current HP is independent of temporary HP, checks effective maximum and re
   global.game={user:{isGM:false}};
   const actor=adventurer();
   const writes=[];
-  actor.update=patch=>writes.push(patch);
+  actor.update=confirmedUpdate(actor,writes);
   const edit=value=>updateNumber(actor,"hp",value,false);
   assert.ok(await edit(0));
   assert.ok(await edit(68));
@@ -457,3 +466,16 @@ test("current HP is independent of temporary HP, checks effective maximum and re
   assert.equal(await edit(1),false);
   assert.deepEqual(writes,[{"system.attributes.hp.value":0},{"system.attributes.hp.value":68}]);
 });
+
+// Simulate Foundry applying the field before resolving with the document.
+function confirmedUpdate(doc, writes) {
+  return async patch => {
+    writes.push(patch);
+    for (const [key,value] of Object.entries(patch)) {
+      const path=key.split(".");
+      const last=path.pop();
+      path.reduce((obj,k)=>obj[k]??={},doc)[last]=value;
+    }
+    return doc;
+  };
+}

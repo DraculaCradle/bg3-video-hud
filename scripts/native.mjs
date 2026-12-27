@@ -20,8 +20,8 @@ export async function updateNumber(actor,key,value,unlocked) {
   else if (key==="xp" && unlocked && game.settings.get("dnd5e","levelingMode")!=="noxp") path="system.details.xp.value";
   else if (unlocked && Object.hasOwn(abilities,key) && actor.system.abilities?.[key]) path="system.abilities."+key+".value";
   else return false;
-  await actor.update({[path]:value});
-  return true;
+  const result = await actor.update({[path]:value});
+  return result === actor && path.split(".").reduce((o,k)=>o?.[k],actor) === value;
 }
 
 // A fifth-level pact pool and spell5 are independent, even for the same actor.
@@ -39,8 +39,9 @@ export async function updateSpellSlots(actor,key,previous,value) {
   // Reject stale clicks. Temporary slots above the normal maximum can be spent,
   // but a manual adjustment must never create more of them.
   if (slot.value !== previous || value > Math.max(slot.override ?? slot.max, slot.value)) return false;
-  if (value !== previous) await actor.update({["system.spells."+key+".value"]:value});
-  return true;
+  if (value === previous) return true;
+  const result = await actor.update({["system.spells."+key+".value"]:value});
+  return result === actor && actor.system.spells?.[key]?.value === value;
 }
 
 // Resolve the native pool again on commit. Activity uses and item uses are
@@ -74,14 +75,17 @@ export async function updateUses(actor, ref, value) {
   const pool = usageEditor(actor,items,ref);
   if (!pool || value > pool.max) return false;
   if (value === pool.value) return true;
-  if (pool.resource) await actor.update({["system.resources."+pool.resource+".value"]:value});
+  let confirmed;
+  if (pool.resource) confirmed = (await actor.update({["system.resources."+pool.resource+".value"]:value})) === actor;
   else {
     const item = items.get(pool.id);
     const spent = pool.max - value;
-    if (pool.activityId) await item.updateActivity(pool.activityId,{"uses.spent":spent});
-    else await item.update({"system.uses.spent":spent});
+    const result = pool.activityId
+      ? await item.updateActivity(pool.activityId,{"uses.spent":spent})
+      : await item.update({"system.uses.spent":spent});
+    confirmed = result === item;
   }
-  return true;
+  return confirmed && usageEditor(actor,visibleItems(actor),ref)?.value === value;
 }
 
 export async function cycleProficiency(actor,kind,key,unlocked,reverse=false) {

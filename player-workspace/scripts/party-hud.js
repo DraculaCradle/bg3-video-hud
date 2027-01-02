@@ -62,15 +62,21 @@ export function partyActors(game, canvas, selectedToken) {
   // tokens whose placeable has not been drawn on this client yet.
   const scenePCs = new Map();
   const documents = canvas.scene?.tokens;
-  const entries = documents ? values(documents).map(doc => [doc, doc.object])
-    : values(canvas.tokens?.placeables).map(token => [token.document, token]);
-  for (const [doc, token] of entries) {
-    if (token?.isPreview || (doc?.parent && doc.parent !== canvas.scene) || (!user.isGM && doc?.hidden)) continue;
-    const actor = doc?.actor ?? token?.actor;
+  for (const entry of values(documents ?? canvas.tokens?.placeables)) {
+    const doc = documents ? entry : entry.document;
+    if ((doc?.parent && doc.parent !== canvas.scene) || (!user.isGM && doc?.hidden)) continue;
+    // Reading TokenDocument.actor may construct an unlinked actor and all its items.
+    // Check the cheap world record before touching either the placeable or its actor.
+    const base = doc?.actorId && game.actors?.get?.(doc.actorId);
+    if (base && base.type !== 'character') continue;
+    const token = documents ? doc.object : entry;
+    if (token?.isPreview) continue;
+    const visible = token && (user.isGM || token.visible !== false);
+    const actor = (!visible && base) || doc?.actor || token?.actor;
     if (!readablePC(actor)) continue;
     const key = doc?.actorId ?? baseActorId(actor);
     if (!scenePCs.has(key)) scenePCs.set(key, { actor, tokens: [] });
-    if (token && (user.isGM || token.visible !== false)) scenePCs.get(key).tokens.push(token);
+    if (visible) scenePCs.get(key).tokens.push(token);
   }
   // Preserve party and assignment order, then append other readable scene PCs.
   const candidates = [...members, ...users.map(entry => entry.character), user.character].filter(readablePC);

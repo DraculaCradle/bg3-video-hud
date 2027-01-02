@@ -154,3 +154,13 @@ test('player settings recheck the caller and target before invoking the native u
   await openPlayerSettings(game, 'pc');
   assert.deepEqual(rendered, [{ force: true }]);
 });
+
+test('scene roster skips synthetic NPCs and undrawn PC actors without losing the PC', () => {
+  const pc = {id:'pc', type:'character', isOwner:true};
+  const actors = new Map([['pc',pc], ['npc',{type:'npc'}]]);
+  const tokens = [...actors.keys()].map(actorId => ({
+    actorId, object:null, get actor() { throw Error('materialized an undrawn actor'); }
+  }));
+  const roster = partyActors({actors, user:{}, users:[]}, {ready:true,scene:{tokens}});
+  assert.deepEqual(roster.map(row => [row.actor, row.token]), [[pc,null]]);
+});

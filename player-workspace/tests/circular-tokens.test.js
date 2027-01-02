@@ -46,6 +46,7 @@ test('circular token artwork follows native scale, visibility and owner color, t
   assert.deepEqual(token.children.slice().sort((a, b) => a.zIndex - b.zIndex),
     [token.voidMesh, token.detectionFilterMesh, ring, bars]);
   const mask = token.mesh.mask;
+  assert.equal(mask.eventMode, "none");
   assert.equal(mask.circles[0].radius, 40);
   assert.deepEqual([mask.scale.x, mask.scale.y], [-0.5, 0.25]);
   assert.deepEqual([ring.position.x, ring.position.y, ring.alpha], [60, 40, 0.7]);

@@ -64,6 +64,7 @@ export class CircularTokens {
 
     if (!view) {
       const mask = mesh.addChild(new Graphics());
+      mask.eventMode = 'none';
       const ring = new Graphics();
       ring.eventMode = 'none';
       // The native bars follow the ERASE and detection passes in the token's display list.

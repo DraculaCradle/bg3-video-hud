@@ -23,6 +23,8 @@
 }
 
 body.pw-workspace-theme {
+  /* Keep floating controls below Foundry applications, including roll prompts. */
+  --pw-hud-top: min(65, calc(var(--z-index-app, 30) - 1));
   --pw-surface: rgb(15 14 12 / .90);
   --pw-surface-raised: #181613;
   --pw-field: #12110e;
@@ -70,7 +72,7 @@ body.pw-workspace-theme::before {
   --pw-gap: 3px;
   position: fixed;
   inset: 12px var(--pw-right) 17px var(--pw-left);
-  z-index: 61;
+  z-index: calc(var(--pw-hud-top) - 4);
   color: var(--pw-text);
   color-scheme: dark;
   font: 13px/1.4 var(--pw-sans);
@@ -136,8 +138,12 @@ body.pw-workspace-active #hotbar { visibility: hidden !important; }
   max-width: min(100%, var(--pw-dock-clearance, 100%));
   height: var(--pw-dock-height);
   padding: 6px;
-  pointer-events: auto;
+  pointer-events: none;
 }
+
+/* Do not intercept the board in unused space around the bar or beyond the last tile. */
+#player-workspace .pw-dock :is(button, .pw-character-text, .pw-tabs),
+#player-workspace .pw-lane:not([data-page-count="1"]) { pointer-events: auto; }
 
 #player-workspace .pw-identity {
   min-width: 0;
@@ -717,7 +723,7 @@ body.pw-workspace-theme > .pw-status-preview {
   overflow-wrap: anywhere;
   pointer-events: none;
 }
-body.pw-workspace-theme > .pw-status-preview { position: fixed; z-index: 65; }
+body.pw-workspace-theme > .pw-status-preview { position: fixed; z-index: var(--pw-hud-top); }
 body.pw-workspace-theme:has(> .pw-status-preview) > .pw-token-hover { visibility: hidden; }
 body.pw-workspace-theme > .pw-status-preview strong,
 #player-workspace .pw-action-tooltip .pw-preview-head strong { color: #f3d18f; }
@@ -773,7 +779,7 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
   inset: 12px var(--pw-nav-right) auto 16px;
   width: max-content;
   max-width: var(--pw-nav-space);
-  z-index: 62;
+  z-index: calc(var(--pw-hud-top) - 3);
   color: var(--pw-text);
   font-family: var(--pw-display);
   pointer-events: none;
@@ -975,7 +981,7 @@ body.pw-scene-bar-ready #scene-navigation { display: none; }
 
 .pw-initiative-bar {
   position: fixed;
-  z-index: 58;
+  z-index: calc(var(--pw-hud-top) - 7);
   display: flex;
   align-items: center;
   gap: 8px;

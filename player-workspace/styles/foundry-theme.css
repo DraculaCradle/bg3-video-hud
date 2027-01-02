@@ -471,6 +471,18 @@ body.pw-workspace-theme #sidebar #chat .pw-chat-dice > button {
   color: var(--pw-muted);
 }
 
+body.pw-workspace-theme #sidebar #chat .pw-chat-dice > button:is([aria-busy="true"], .pw-chat-resume) {
+  border-color: var(--pw-accent);
+  color: var(--pw-focus);
+  opacity: 1;
+}
+body.pw-workspace-theme #sidebar #chat .pw-chat-dice > button[aria-busy="true"] {
+  cursor: progress;
+}
+body.pw-workspace-theme #sidebar #chat .pw-chat-dice > button[aria-busy="true"]::after {
+  content: "…";
+}
+
 body.pw-workspace-theme #chat-notifications:has(> .chat-input) {
   grid-template-rows: minmax(0, 1fr) auto auto;
 }

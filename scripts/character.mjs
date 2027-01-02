@@ -433,11 +433,11 @@ export function inventoryStacks(items) {
   return stacks;
 }
 
-function possessions(actor, bag, isGM, items, expanded) {
+function possessions(actor, bag, isGM, items, expanded, inventory) {
   const worn = [], carried = [], containers = new Map();
   for (const item of items.values()) {
     const data = item.system;
-    if (!isPossession(item)) continue;
+    if ((!inventory && !data.equipped) || !isPossession(item)) continue;
     if (isContainer(item)) {
       if (isBag(item)) {
         containers.set(item.id, displayName(item,isGM));
@@ -457,6 +457,9 @@ function possessions(actor, bag, isGM, items, expanded) {
     else carried.push(view);
   }
 
+  // Only the inventory tab uses stacks, container filters and grid cells.
+  const gear = equipment(worn, actor.flags?.[MODULE_ID]);
+  if (!inventory) return gear;
   const bags = [{id:"all", name:"全部"}, {id:"loose", name:"随身 / 未装袋"},
     ...Array.from(containers, ([id, name]) => ({id, name, real:true, img:items.get(id).img}))];
   const current = bags.find(entry => entry.id === bag) ?? bags[0];
@@ -483,7 +486,7 @@ function possessions(actor, bag, isGM, items, expanded) {
   }
   const count = cells.length;
   while (cells.length < (Math.ceil(count / 8) + 2) * 8) cells.push(null);
-  return { ...equipment(worn, actor.flags?.[MODULE_ID]), bags, count, cells, hasStacks, expanded, currentBag: current.id };
+  return { ...gear, bags, count, cells, hasStacks, expanded, currentBag: current.id };
 }
 
 export function signed(n) {
@@ -529,7 +532,7 @@ export function originItem(actor, items, key) {
   return current?.type === key ? current : Array.from(items.values()).find(i=>i.type===key);
 }
 
-export function characterData(actor, bag, config, isGM, items = visibleItems(actor), expanded = false) {
+export function characterData(actor, bag, config, isGM, items = visibleItems(actor), expanded = false, {inventory = true} = {}) {
   const identity = { name: actor.name, img: actor.img, limited: actor.limited };
   if (actor.limited) return identity;
   const system = actor.system ?? {};
@@ -611,6 +614,6 @@ export function characterData(actor, bag, config, isGM, items = visibleItems(act
       label: key.toUpperCase(), value: system.currency?.[key] ?? 0
     })),
     weight: loadData(system, config),
-    ...possessions(actor, bag, isGM, items, expanded)
+    ...possessions(actor, bag, isGM, items, expanded, inventory)
   };
 }

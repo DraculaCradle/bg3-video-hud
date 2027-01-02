@@ -374,6 +374,17 @@ test("PC registration, layout, navigation and window isolation", async t => {
   assert.match(await page.locator(".rpg-item-preview").innerText(),/恢复生命/);
   assert.doesNotMatch(await page.locator(".rpg-item-preview").innerText(),/不可公开/);
   await snapshot("item-preview");
+  // A non-modal system roll request can appear without pointer movement.
+  await page.evaluate(()=>{
+    const input = document.createElement("input");
+    input.id="test-roll";
+    input.style.cssText="position:fixed;inset:200px auto auto 500px;z-index:99";
+    document.body.append(input);
+    input.focus();
+  });
+  assert.equal(await page.locator(".rpg-item-preview").count(),0);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"test-roll");
+  await page.evaluate(()=>document.getElementById("test-roll").remove());
   await checkTablePreview(page,snapshot);
   await page.locator('[data-item-id="临时戒指"] .rpg-cell-icon').click({button:"right"});
   await page.waitForSelector('[data-slot=ring2][data-item-id="临时戒指"]');

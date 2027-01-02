@@ -97,9 +97,12 @@ function previewBody(doc, html, gm) {
 // layer so the scrollable equipment and spell lists cannot clip it.
 function bindDescriptions(root, actor) {
   const selector = ".rpg-cell-icon,.rpg-primary .rpg-thumb,.rpg-equipment [data-item-id]>img,.rpg-bags img";
-  let current, tip, timer, titled, title;
+  let current, tip, timer, titled, title, owner;
+  const onFocus = event => { if (!root.contains(event.target)) hide(); };
   const hide = () => {
     clearTimeout(timer);
+    owner?.removeEventListener("focusin",onFocus,true);
+    owner = null;
     if (titled && !titled.hasAttribute("title")) titled.title = title;
     titled = current = null;
     tip?.remove();
@@ -110,6 +113,10 @@ function bindDescriptions(root, actor) {
     if (!anchor || anchor===current || event.buttons) return;
     hide();
     current = anchor;
+    // Manual popovers sit above ordinary Foundry windows. Dismiss even when
+    // the pointer stays still while a roll prompt takes focus or enrichment waits.
+    owner = root.ownerDocument;
+    owner.addEventListener("focusin",onFocus,true);
     titled = anchor.closest("[title]");
     if (titled && root.contains(titled)) {
       title = titled.title;
@@ -684,7 +691,9 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
     const context = await super._prepareContext(options);
     const actor = this.document;
     const items = visibleItems(actor);
-    const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items, this.#expandedStacks);
+    const page = this.#page;
+    const data = characterData(actor, this.#bag, CONFIG.DND5E, game.user.isGM, items, this.#expandedStacks,
+      {inventory:page==="inventory"});
     if (game.user.isGM && data.resources) {
       for (const row of data.resources.rows) row.editor = usageEditor(actor,items,row);
     }
@@ -694,8 +703,7 @@ class RPGCharacterSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheet
       data.sceneToken = token.id;
     }
     if (!canAct(actor)) this.#unlocked = false;
-    if (!actor.limited) this.#bag = data.currentBag;
-    const page = this.#page;
+    if (!actor.limited && page==="inventory") this.#bag = data.currentBag;
     const editing = this.#unlocked && ["traits","background"].includes(page);
     const fields = editing ? editFields(actor,page,CONFIG.DND5E,true) : [];
     // Keep only local edits across an unrelated native actor refresh.

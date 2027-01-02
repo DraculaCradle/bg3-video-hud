@@ -1,4 +1,8 @@
-# 战术工作台 v1.2.5
+# 战术工作台 v1.2.6
+
+## 1.2.6 更新 · 聊天掷骰
+
+快捷骰等待原生结算时会显示省略号，同一按钮暂时不可重复提交。若手动掷骰窗口被其他窗口挡住或已最小化，点击聊天栏的「返回掷骰窗口」即可继续原来的输入。有多个窗口时按编号分别找回。这个入口只在本机有打开的 Foundry 原生掷骰窗口时显示。暗骰和其他消息模式沿用 Foundry 设置。
 
 ## 1.2.5 更新
 
@@ -22,7 +26,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/player-
 
 ### 手动安装
 
-下载 [v1.2.5 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.2.5/player-workspace-v1.2.5.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.2.6 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.2.6/player-workspace-v1.2.6.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ### 从旧版升级
 
@@ -87,4 +91,4 @@ npm run test:browser
 npm run package
 ```
 
-设置 `PW_ROLL_ONLY=1` 可单独验证聊天刷新、弹窗焦点、Token 双击和生命值同步。可用 `PW_CHROMIUM=/path/to/chromium` 指定已有的 Chromium。浏览器测试默认运行 dnd5e 6.1.2 夹具，设置 `PW_DND5E_VERSION=6.1.1` 可运行 6.1.1 夹具。浏览器脚本默认把截图和布局测量写入 `artifacts/`，可用 `PW_ARTIFACT_DIR` 覆盖。安装包仅含运行文件与安装说明。验收与已知限制见 [测试报告](https://github.com/DraculaCradle/bg3-video-hud/blob/player-workspace/player-workspace/TEST_REPORT.md)。
+设置 `PW_ROLL_ONLY=1` 可单独验证快捷骰、消息模式、手动窗口找回、聊天刷新、弹窗焦点、Token 双击和生命值同步。可用 `PW_CHROMIUM=/path/to/chromium` 指定已有的 Chromium。浏览器测试默认运行 dnd5e 6.1.2 夹具，设置 `PW_DND5E_VERSION=6.1.1` 可运行 6.1.1 夹具。浏览器脚本默认把截图和布局测量写入 `artifacts/`，可用 `PW_ARTIFACT_DIR` 覆盖。安装包仅含运行文件与安装说明。验收与已知限制见 [测试报告](https://github.com/DraculaCradle/bg3-video-hud/blob/player-workspace/player-workspace/TEST_REPORT.md)。

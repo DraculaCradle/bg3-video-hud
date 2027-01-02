@@ -1,3 +1,4 @@
+import { testChatDice } from './chat-browser.mjs';
 import { testRollRefresh } from './roll-browser.mjs';
 import { testStatus } from './token-status-browser.mjs';
 import assert from 'node:assert/strict';
@@ -35,6 +36,7 @@ try {
   await mkdir(artifactDir, { recursive: true });
   const base = 'http://127.0.0.1:' + server.address().port;
   if (!process.env.PW_STATUS_ONLY) await testRollRefresh(browser, base + '/tests/fixture/index.html?system=' + systemVersion);
+  if (!process.env.PW_STATUS_ONLY) await testChatDice(browser, base + '/tests/fixture/index.html?system=' + systemVersion);
   if (!process.env.PW_ROLL_ONLY) await testStatus(browser, base, artifactDir);
   if (!process.env.PW_ROLL_ONLY && !process.env.PW_STATUS_ONLY) for (const [width, height, spells] of [[1280, 720, 120], [1920, 1080, 200]]) {
     const viewport = width + '×' + height;

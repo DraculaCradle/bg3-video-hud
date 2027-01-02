@@ -1052,6 +1052,9 @@ Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
 Hooks.on('renderChatLog', () => { if (document.body.classList.contains('pw-workspace-theme')) chatSidebar?.render(); });
+for (const event of ['renderRollResolver', 'closeRollResolver']) {
+  Hooks.on(event, () => chatSidebar?.updateResolvers());
+}
 Hooks.on('renderChatInput', () => {
   if (!document.body.classList.contains('pw-workspace-theme')) return;
   chatSidebar?.render();

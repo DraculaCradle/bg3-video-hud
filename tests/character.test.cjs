@@ -236,3 +236,14 @@ test("attunement follows prepared item eligibility, visibility and native slot l
   actor.system.attributes.attunement.max=5;
   assert.equal(view(actor).overAttuned,false);
 });
+
+test("non-inventory redraw skips carried equipment and keeps worn items and resources live", () => {
+  const actor = sample();
+  const full = view(actor);
+  const potion = actor.items.find(i=>i.name==="治疗药水");
+  Object.defineProperty(potion.system, "rarity", {get(){throw Error("unexpected grid build");}});
+  const active = characterData(actor, "all", {}, false, undefined, false, {inventory:false});
+  assert.equal(active.cells, undefined);
+  assert.deepEqual(worn(active), worn(full));
+  assert.deepEqual(active.resources,full.resources);
+});

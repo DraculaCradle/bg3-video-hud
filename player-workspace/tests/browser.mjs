@@ -1,3 +1,4 @@
+import { testRollRefresh } from './roll-browser.mjs';
 import { testStatus } from './token-status-browser.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -32,8 +33,10 @@ try {
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
   console.log('Chromium ' + browser.version() + ' · dnd5e ' + systemVersion + ' fixture');
   await mkdir(artifactDir, { recursive: true });
-  await testStatus(browser, 'http://127.0.0.1:' + server.address().port, artifactDir);
-  if (!process.env.PW_STATUS_ONLY) for (const [width, height, spells] of [[1280, 720, 120], [1920, 1080, 200]]) {
+  const base = 'http://127.0.0.1:' + server.address().port;
+  if (!process.env.PW_STATUS_ONLY) await testRollRefresh(browser, base + '/tests/fixture/index.html?system=' + systemVersion);
+  if (!process.env.PW_ROLL_ONLY) await testStatus(browser, base, artifactDir);
+  if (!process.env.PW_ROLL_ONLY && !process.env.PW_STATUS_ONLY) for (const [width, height, spells] of [[1280, 720, 120], [1920, 1080, 200]]) {
     const viewport = width + '×' + height;
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     page.setDefaultTimeout(6000);
@@ -2296,7 +2299,7 @@ try {
       sceneLayout, toolbar: { full: fullTools, short: shortTools, scrolled: scrolledTools } });
     await page.close();
   }
-  await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({
+  if (results.length) await writeFile(resolve(artifactDir, 'viewport-measurements.json'), JSON.stringify({
     chromium: browser.version(), environment: 'Chromium with mock Foundry fixture', dnd5eFixture: systemVersion, results
   }, null, 2) + '\n');
 } finally {

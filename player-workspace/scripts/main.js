@@ -3,7 +3,7 @@ import {
   LEGACY_ID, MODULE_ID, attackTimings, canUseActor, portraitColor, reorder, selectActor, slotPools, toggleId, values
 } from './model.js';
 import { endTurn, canEndTurn, rechargeOwned, useOwnedItem } from './actions.js';
-import { DAS_ID, dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
+import { dasBasicActivity, dasCanTakeBasic, dasCell, dasCombatState, dasPending, dasRitual, dasStatus } from './das.js';
 import { LayoutStore } from './persistence.js';
 import { TurnLedger } from './turn-ledger.js';
 import { rollCheck, signed, unarmedActivity } from './checks.js';
@@ -46,19 +46,32 @@ const state = {
 };
 let root, dock, float, actor, token, store, party, sceneBar, initiativeBar, chatSidebar, tokenHover, currentKey, dockPage, sidebarObserver, watching = [];
 let circularTokens, tokenStatus;
-let queued = false, focusNext;
+let queued = false, focusNext, documentTimer, lastRender = -Infinity;
+let panelQueued = false;
 
 const localize = text => game.i18n?.localize?.(text) || text;
 const warn = error => globalThis.ui?.notifications?.warn?.('战术工作台：' + (error?.message ?? error));
 const refresh = () => {
-  if (queued) return;
+  if (queued || !state.active) return;
+  clearTimeout(documentTimer);
+  documentTimer = undefined;
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
+    lastRender = performance.now();
     try { render(); }
     catch (error) { clear(); console.error(MODULE_ID, error); warn(error); }
   });
 };
+
+// A single use may spend a slot, create effects and advance combat in separate
+// frames. Bound background work without postponing direct input or losing the last update.
+function documentsChanged() {
+  if (!store || !state.active || queued || documentTimer !== undefined) return;
+  const delay = 80 - (performance.now() - lastRender);
+  if (delay <= 0) refresh();
+  else documentTimer = setTimeout(refresh, delay);
+}
 
 function selectedSubject() {
   if (!globalThis.canvas?.ready) return {};
@@ -76,6 +89,7 @@ function stillSelected(subject, subjectToken) {
 }
 
 function clearDock() {
+  focusNext = null;
   root?.remove();
   root = dock = float = dockPage = null;
   currentKey = null;
@@ -83,6 +97,8 @@ function clearDock() {
 }
 
 function clearCanvasUi() {
+  clearTimeout(documentTimer);
+  documentTimer = undefined;
   hideStatusPreview();
   clearDock();
   party?.hide();
@@ -475,7 +491,7 @@ function layoutDeck() {
   const pages = Math.max(1, Math.ceil(rows.length / capacity));
   state.page = Math.max(0, Math.min(pages - 1, state.page));
   const visible = rows.slice(state.page * capacity, (state.page + 1) * capacity);
-  const key = document.activeElement?.dataset.focus;
+  const key = dock.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   if (dockPage.capacity !== capacity || dockPage.page !== state.page) {
     clearActionPreview(root);
     dockPage.capacity = capacity;
@@ -696,7 +712,10 @@ function renderQuickPanel(data, resources) {
     if (!slots.length && !pools.length && !turn.length && !multi?.length) {
       node.append(el('p', 'pw-empty', '暂无可显示的法术位或有限资源'));
     }
-  } else node.append(combatHistory(data.log, openChat, 'quick-chat'));
+  } else {
+    const log = actorWorkflows(game.messages, actor, token, canvas.scene?.id);
+    node.append(combatHistory(log, openChat, 'quick-chat'));
+  }
   return node;
 }
 
@@ -849,19 +868,18 @@ function render() {
   }
   if (!root) create();
   const focused = document.activeElement;
-  const focusKey = focused?.dataset.focus;
+  const focusKey = root.contains(focused) ? focused.dataset.focus : null;
   const caret = focused?.tagName === 'INPUT' && [focused.selectionStart, focused.selectionEnd];
   const libraryScroll = root.querySelector('.pw-library-scroll')?.scrollTop ?? 0;
   const automation = dasCombatState(api, actor, token);
   const data = workspaceRows(actor, layout, localize, api);
-  const log = actorWorkflows(game.messages, actor, token, canvas.scene?.id);
   clearActionPreview(root);
   dock.replaceChildren(renderIdentity(automation), renderDeck(data), renderTools());
   if (state.popup === 'more') float.replaceChildren(renderMore(layout));
   else if (['library', 'spell-library', 'edit', 'global-library'].includes(state.popup)) {
     float.replaceChildren(renderLibrary(data, state.popup));
   } else if (state.popup === 'resources' || state.popup === 'combat-log') {
-    float.replaceChildren(renderQuickPanel({ ...data, log, automation }, state.popup === 'resources'));
+    float.replaceChildren(renderQuickPanel({ ...data, automation }, state.popup === 'resources'));
   }
   else if (state.popup === 'search') float.replaceChildren(append(el('section', 'pw-popup pw-quick-search'),
     searchInput('quick-search'), button('清空搜索', () => { state.query = ''; state.page = 0; refresh(); }, {
@@ -883,10 +901,36 @@ function render() {
   const restore = focus(focusNext ?? focusKey)
     ?? (focusNext === 'context-attack' ? focus('context-use') ?? focus('context-cancel') : null);
   focusNext = null;
-  if (restore) {
+  // A native roll dialog may have taken focus since the button queued this frame.
+  if (restore && (document.activeElement === document.body || root.contains(document.activeElement))) {
     restore.focus({ preventScroll: true });
     if (caret && restore === focus(focusKey) && restore.tagName === 'INPUT') restore.setSelectionRange(...caret);
   }
+}
+
+// Chat and targeting data only feed the open history / linked attack chooser.
+// Do not rebuild the party, action bar or DAS catalogue for every roll message.
+function refreshPanel() {
+  const linked = state.popup === 'context' && state.pending?.row.linked;
+  if (!root || queued || panelQueued || (state.popup !== 'combat-log' && !linked)) return;
+  panelQueued = true;
+  requestAnimationFrame(() => {
+    panelQueued = false;
+    if (queued || !root || !stillSelected(actor, token)) return;
+    const history = state.popup === 'combat-log';
+    if (!history && !(state.popup === 'context' && state.pending?.row.linked)) return;
+    const key = float.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+    try {
+      const panel = history ? renderQuickPanel(null, false) : renderContext();
+      float.replaceChildren(panel);
+    } catch (error) {
+      console.error(MODULE_ID, error);
+      warn(error);
+      return dismiss('search');
+    }
+    if (key && document.activeElement === document.body) focus(key)?.focus({ preventScroll: true });
+    fit();
+  });
 }
 
 function toggle() {
@@ -978,18 +1022,32 @@ Hooks.on('hoverToken', (token, hovered) => {
 });
 Hooks.on('canvasPan', canvas => tokenHover?.position(canvas));
 for (const event of [
-  'controlToken', 'createToken', 'updateToken', 'deleteToken', 'createActor', 'updateActor', 'deleteActor',
+  'createToken', 'updateToken', 'deleteToken', 'createActor', 'updateActor', 'deleteActor',
   'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene',
   'createLevel', 'updateLevel', 'deleteLevel',
   'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect', 'updateCombat', 'createCombat', 'deleteCombat',
   'createUser', 'updateUser', 'deleteUser', 'userConnected', 'updateCombatant', 'createCombatant', 'deleteCombatant',
-  'renderCombatTracker',
-  'createChatMessage', 'updateChatMessage',
-  'deleteChatMessage', 'targetToken', DAS_ID + '.targeting', DAS_ID + '.awaiting'
-]) Hooks.on(event, () => { if (store) refresh(); });
+  'renderCombatTracker', 'updateWorldTime'
+]) Hooks.on(event, documentsChanged);
+Hooks.on('controlToken', () => {
+  if (!store || !state.active || queued) return;
+  // A release and a control can occur in the same event. Compare the final
+  // selection once Foundry has finished updating its controlled collection.
+  queueMicrotask(() => {
+    if (queued || !state.active) return;
+    const { selected, selectedToken } = selectedSubject();
+    if (!root || selected !== actor || selectedToken !== token) refresh();
+  });
+});
+for (const event of ['createChatMessage', 'updateChatMessage', 'deleteChatMessage']) Hooks.on(event, refreshPanel);
+Hooks.on('targetToken', user => {
+  if (user?.id === game.user.id && state.pending?.row.linked) refreshPanel();
+});
+// Read DAS targeting/awaiting live in run() and the Escape handler. Neither
+// flag contributes to the rendered HUD.
 Hooks.on('dnd5e.postUseActivity', (activity, config, results) => {
   ledger.observe(activity, config, results, game.user, game.combat);
-  if (store) refresh();
+  documentsChanged();
 });
 Hooks.on('renderSidebar', fit);
 Hooks.on('collapseSidebar', fit);
@@ -1028,4 +1086,3 @@ document.addEventListener('keydown', event => {
       'combat-log': 'search', more: 'search', 'global-library': 'search' })[state.popup] ?? state.popup);
   }
 });
-Hooks.on('updateWorldTime', () => { if (store) refresh(); });

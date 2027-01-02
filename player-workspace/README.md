@@ -1,4 +1,10 @@
-# 战术工作台 v1.2.4
+# 战术工作台 v1.2.5
+
+## 1.2.5 更新
+
+- 聊天消息只刷新已打开的战斗记录或攻击附加面板。自动化连续修改资源、效果和角色数据时合并后台刷新，直接操作仍在下一帧处理。
+- 组队栏先按世界角色类型排除 NPC，再读取场景角色。视野外有查看权限的队员仍在名单中，GM 隐藏的 Token 不向普通玩家显示。
+- 快捷栏空白处允许点击地图。工作台按 Foundry 的窗口层级显示，刷新时保留原生掷骰输入框的焦点。掷骰方式和超时仍由系统与 DAS 控制。
 
 ## 1.2.4 更新
 
@@ -16,7 +22,7 @@ https://raw.githubusercontent.com/DraculaCradle/bg3-video-hud/refs/heads/player-
 
 ### 手动安装
 
-下载 [v1.2.4 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.2.4/player-workspace-v1.2.4.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
+下载 [v1.2.5 安装包](https://github.com/DraculaCradle/bg3-video-hud/releases/download/player-workspace-v1.2.5/player-workspace-v1.2.5.zip)，解压，将其中的 `player-workspace` 目录放入 Foundry User Data 的 `Data/modules/`。确认 `Data/modules/player-workspace/module.json` 存在，在世界中启用「战术工作台」。若世界同时启用 BG3 Video HUD，工作台让出界面，原生人物卡与地图可以照常使用。
 
 ### 从旧版升级
 
@@ -81,4 +87,4 @@ npm run test:browser
 npm run package
 ```
 
-可用 `PW_CHROMIUM=/path/to/chromium` 指定已有的 Chromium。浏览器测试默认运行 dnd5e 6.1.2 夹具，设置 `PW_DND5E_VERSION=6.1.1` 可运行 6.1.1 夹具。浏览器脚本默认把截图和布局测量写入 `artifacts/`，可用 `PW_ARTIFACT_DIR` 覆盖。安装包仅含运行文件与安装说明。验收与已知限制见 [测试报告](https://github.com/DraculaCradle/bg3-video-hud/blob/player-workspace/player-workspace/TEST_REPORT.md)。
+设置 `PW_ROLL_ONLY=1` 可单独验证聊天刷新、弹窗焦点、Token 双击和生命值同步。可用 `PW_CHROMIUM=/path/to/chromium` 指定已有的 Chromium。浏览器测试默认运行 dnd5e 6.1.2 夹具，设置 `PW_DND5E_VERSION=6.1.1` 可运行 6.1.1 夹具。浏览器脚本默认把截图和布局测量写入 `artifacts/`，可用 `PW_ARTIFACT_DIR` 覆盖。安装包仅含运行文件与安装说明。验收与已知限制见 [测试报告](https://github.com/DraculaCradle/bg3-video-hud/blob/player-workspace/player-workspace/TEST_REPORT.md)。
